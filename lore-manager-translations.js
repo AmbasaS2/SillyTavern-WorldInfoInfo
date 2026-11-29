@@ -47,13 +47,34 @@ export async function readManagerTranslationBook(book, request, headers = null) 
     }
 }
 
+// Match the Manager's stable language identities without importing another
+// extension. No new fetches, storage, observers, or UI-language fallback.
+const MANAGER_TRANSLATION_LANGUAGES = new Set([
+    'English', 'Korean', 'Japanese', 'French', 'Spanish', 'Chinese (Simplified)',
+    'Chinese (Traditional)', 'German', 'Italian', 'Portuguese', 'Portuguese (Brazil)',
+    'Russian', 'Ukrainian', 'Arabic', 'Hebrew', 'Hindi', 'Thai', 'Vietnamese',
+    'Indonesian', 'Turkish', 'Polish', 'Dutch', 'Swedish',
+]);
+function isManagerTranslationLanguage(value) {
+    if (MANAGER_TRANSLATION_LANGUAGES.has(value)) return true;
+    if (typeof value !== 'string' || value.length > 1100) return false;
+    const match = value.match(/^custom:([^:]+):([^:]*)$/);
+    if (!match) return false;
+    try {
+        const name = decodeURIComponent(match[1]);
+        if (!name || name !== name.trim().normalize('NFC') || name.length > 80
+            || !/^[\p{L}\p{M}\p{N} .,'’()\-]+$/u.test(name)) return false;
+        return !match[2] || Intl.getCanonicalLocales(match[2])[0] === match[2];
+    } catch { return false; }
+}
+
 function recordForEntry(entry, snapshot, legacySettings) {
     const key = String(entry?.world ?? '') + SEPARATOR + String(entry?.uid ?? '');
     const fileRecord = snapshot?.records?.[key];
     const record = fileRecord ?? legacySettings?.translations?.[key];
     const language = snapshot?.pairs?.[key]?.translationLanguage
         ?? legacySettings?.entryLanguagePairs?.[key]?.translationLanguage;
-    if (!record || !['Korean', 'English'].includes(record.language)
+    if (!record || !isManagerTranslationLanguage(record.language)
         || (language && language !== record.language)) return null;
     return record;
 }
