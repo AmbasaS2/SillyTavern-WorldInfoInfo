@@ -142,5 +142,15 @@
   "worldInfoInfo.insight.explain.jev.source.adaptive-anchors": "近期對話與標題或關鍵字的符合線索使此項目進入候選。",
   "worldInfoInfo.insight.explain.jev.source.adaptive-recent": "記錄的近期對話來源使此項目進入候選。",
   "worldInfoInfo.insight.explain.jev.score": "Jev選擇此記憶時回傳的納入分數。",
-  "worldInfoInfo.insight.explain.jev.accepted": "在設定的設定Token上限內選中的記憶。"
+  "worldInfoInfo.insight.explain.jev.accepted": "在設定的設定Token上限內選中的記憶。",
+  "worldInfoInfo.settings.library.label": "連結世界書書庫",
+  "worldInfoInfo.settings.library.hint": "啟用後，點擊已注入的條目會在世界書管理器的獨立書庫中開啟對應記錄；若無法使用，則開啟原有閱讀視窗。",
+  "worldInfoInfo.panel.tokens.total": "合計 {0}",
+  "worldInfoInfo.nav.bookMissing": "世界書已不存在。",
+  "worldInfoInfo.nav.entryMissing": "條目已不存在。",
+  "worldInfoInfo.nav.selectionChanged": "所選世界書已變更。",
+  "worldInfoInfo.nav.editorTimeout": "世界資訊編輯器未完成載入。",
+  "worldInfoInfo.nav.controlMissing": "找不到條目控制項。",
+  "worldInfoInfo.nav.contentMissing": "找不到條目內容輸入欄。",
+  "worldInfoInfo.nav.entryUnavailable": "此條目在編輯器中無法使用。"
 }
