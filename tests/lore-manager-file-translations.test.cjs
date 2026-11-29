@@ -133,3 +133,25 @@ test('viewer-only integration retains legacy and RT fallback; no background poll
     const revision = /^1\.7\.1-ambasa\.(\d+)$/.exec(version);
     assert.ok(revision && Number(revision[1]) >= 9, `Unexpected integration version: ${version}`);
 });
+
+test('multilingual Manager records remain per book/UID and reject mismatched or invalid language', async () => {
+    const { managerTranslatedBody, managerTranslatedTitle } = await api();
+    const entry = { world: 'Book A', uid: 20, comment: 'Title', content: 'Source' };
+    const key = 'Book A\u241f20';
+    for (const language of ['Japanese','Chinese (Simplified)','Chinese (Traditional)','Spanish','French','German','Portuguese (Brazil)','custom:Esperanto:eo']) {
+        const file = snapshot(entry.world, entry);
+        file.records[key].language = language;
+        file.pairs[key].translationLanguage = language;
+        assert.equal(managerTranslatedBody(entry,file,null),'번역한 본문');
+        assert.equal(managerTranslatedTitle(entry,file,null),'번역한 제목');
+        assert.equal(managerTranslatedBody({...entry,content:'changed'},file,null),null);
+        file.pairs[key].translationLanguage = 'Korean';
+        assert.equal(managerTranslatedBody(entry,file,null),null);
+    }
+    const file = snapshot(entry.world, entry);
+    for (const language of ['unknown','custom:%ZZ:eo','custom:bad%0Aname:eo']) {
+        file.records[key].language = language;
+        file.pairs[key].translationLanguage = language;
+        assert.equal(managerTranslatedBody(entry,file,null),null);
+    }
+});
