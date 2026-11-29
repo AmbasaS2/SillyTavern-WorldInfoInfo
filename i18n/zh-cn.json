@@ -142,5 +142,15 @@
   "worldInfoInfo.insight.explain.jev.source.adaptive-anchors": "近期对话与标题或关键词的匹配线索使此条目进入候选。",
   "worldInfoInfo.insight.explain.jev.source.adaptive-recent": "记录的近期对话来源使此条目进入候选。",
   "worldInfoInfo.insight.explain.jev.score": "Jev选择此记忆时返回的纳入分数。",
-  "worldInfoInfo.insight.explain.jev.accepted": "在设定的设定Token上限内选中的记忆。"
+  "worldInfoInfo.insight.explain.jev.accepted": "在设定的设定Token上限内选中的记忆。",
+  "worldInfoInfo.settings.library.label": "关联世界书书库",
+  "worldInfoInfo.settings.library.hint": "启用后，点击已注入的条目将在世界书管理器的独立书库中打开对应记录；若不可用，则打开原有阅读窗口。",
+  "worldInfoInfo.panel.tokens.total": "合计 {0}",
+  "worldInfoInfo.nav.bookMissing": "世界书已不存在。",
+  "worldInfoInfo.nav.entryMissing": "条目已不存在。",
+  "worldInfoInfo.nav.selectionChanged": "所选世界书已更改。",
+  "worldInfoInfo.nav.editorTimeout": "世界信息编辑器未完成加载。",
+  "worldInfoInfo.nav.controlMissing": "无法找到条目控件。",
+  "worldInfoInfo.nav.contentMissing": "无法找到条目内容输入框。",
+  "worldInfoInfo.nav.entryUnavailable": "该条目在编辑器中不可用。"
 }

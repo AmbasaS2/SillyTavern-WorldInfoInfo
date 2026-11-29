@@ -38,6 +38,14 @@ const WI_UI_EN = {
     "settings.library.hint": "When available, open the clicked injected lore in the independent Lorebook Library. Otherwise use the existing reader.",
     "panel.tokens.label": "Injected lore total",
     "panel.tokens.value": "~{0} tokens",
+    "panel.tokens.total": "Total {0}",
+    "nav.bookMissing": "Lorebook no longer exists",
+    "nav.entryMissing": "Entry no longer exists",
+    "nav.selectionChanged": "Lorebook selection changed",
+    "nav.editorTimeout": "World Info editor did not finish loading",
+    "nav.controlMissing": "Entry control unavailable",
+    "nav.contentMissing": "Entry content field unavailable",
+    "nav.entryUnavailable": "Entry is unavailable in the editor",
     "panel.tokens.calculating": "Counting…",
     "panel.tokens.waiting": "Available after generation",
     "panel.tokens.ready": "Open list to calculate",
@@ -190,9 +198,9 @@ async function openActiveEntry(world, uid) {
     navigatingEntry = true;
     try {
         const entryUid = Number(uid);
-        if (!world_names.includes(world)) throw new Error('Lorebook no longer exists');
+        if (!world_names.includes(world)) throw new Error(wiT('nav.bookMissing'));
         const data = await loadWorldInfo(world);
-        if (!data?.entries?.[entryUid]) throw new Error('Entry no longer exists');
+        if (!data?.entries?.[entryUid]) throw new Error(wiT('nav.entryMissing'));
         openWorldInfoEditor(world);
         const expected = String(world_names.indexOf(world));
         const select = document.querySelector('#world_editor_select');
@@ -200,11 +208,11 @@ async function openActiveEntry(world, uid) {
         const list = document.querySelector('#world_popup_entries_list');
         const waitFor = async (predicate) => {
             for (let i = 0; i < 100; i++) {
-                if (select?.value !== expected) throw new Error('Lorebook selection changed');
+                if (select?.value !== expected) throw new Error(wiT('nav.selectionChanged'));
                 if (predicate()) return;
                 await delay(50);
             }
-            throw new Error('World Info editor did not finish loading');
+            throw new Error(wiT('nav.editorTimeout'));
         };
         await waitFor(() => pagination.data('pagination')?.initialized &&
             list?.querySelectorAll('.world_entry').length === pagination.pagination('getCurrentPageData')?.length);
@@ -215,10 +223,10 @@ async function openActiveEntry(world, uid) {
                 await waitFor(() => !!list?.querySelector(`.world_entry[uid="${entryUid}"]`));
                 const target = list.querySelector(`.world_entry[uid="${entryUid}"]`);
                 const control = target.querySelector('.inline-drawer-icon');
-                if (!control) throw new Error('Entry control unavailable');
+                if (!control) throw new Error(wiT('nav.controlMissing'));
                 if (!target.querySelector('.inline-drawer-outlet')?.offsetParent) control.click();
                 const content = target.querySelector('textarea[name="content"]');
-                if (!content) throw new Error('Entry content field unavailable');
+                if (!content) throw new Error(wiT('nav.contentMissing'));
                 target.scrollIntoView({ block: 'center' });
                 content.focus();
                 flashHighlight($(target));
@@ -231,7 +239,7 @@ async function openActiveEntry(world, uid) {
                     list?.querySelectorAll('.world_entry').length === pagination.pagination('getCurrentPageData').length);
             }
         }
-        throw new Error('Entry is unavailable in the editor');
+        throw new Error(wiT('nav.entryUnavailable'));
     } catch (error) {
         toastr.warning(error.message, slothToastTitle());
     } finally {
@@ -1379,7 +1387,7 @@ const init = ()=>{
         } else if (tokenFooter !== panel.lastElementChild) {
             panel.append(tokenFooter);
         }
-        tokenFooter.lastElementChild.textContent = 'Total ' + tokenSummary.count.toLocaleString();
+        tokenFooter.lastElementChild.textContent = wiT('panel.tokens.total', tokenSummary.count.toLocaleString());
     }
     function scheduleTokenSummary() {
         if (!showTokenTotal() || currentEntryList.length === 0 ||

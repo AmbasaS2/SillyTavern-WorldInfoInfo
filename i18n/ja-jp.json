@@ -142,5 +142,15 @@
   "worldInfoInfo.insight.explain.jev.source.adaptive-anchors": "最近の会話とタイトル・キーワードの一致により判断候補に含まれました。",
   "worldInfoInfo.insight.explain.jev.source.adaptive-recent": "記録された最近の会話の出典により判断候補に含まれました。",
   "worldInfoInfo.insight.explain.jev.score": "Jev がこの記憶の選択時に返した採用スコアです。",
-  "worldInfoInfo.insight.explain.jev.accepted": "設定されたロアのトークン上限内で選択された記憶です。"
+  "worldInfoInfo.insight.explain.jev.accepted": "設定されたロアのトークン上限内で選択された記憶です。",
+  "worldInfoInfo.settings.library.label": "ロアブック書庫と連携",
+  "worldInfoInfo.settings.library.hint": "有効にすると、注入されたロアをクリックした際にロアブックマネージャーの独立した書庫で該当の項目を開きます。利用できない場合は従来の閲覧画面を開きます。",
+  "worldInfoInfo.panel.tokens.total": "合計 {0}",
+  "worldInfoInfo.nav.bookMissing": "ロアブックが存在しません。",
+  "worldInfoInfo.nav.entryMissing": "項目が存在しません。",
+  "worldInfoInfo.nav.selectionChanged": "選択中のロアブックが変更されました。",
+  "worldInfoInfo.nav.editorTimeout": "World Info エディターの読み込みが完了しませんでした。",
+  "worldInfoInfo.nav.controlMissing": "項目の操作ボタンが見つかりません。",
+  "worldInfoInfo.nav.contentMissing": "項目の本文入力欄が見つかりません。",
+  "worldInfoInfo.nav.entryUnavailable": "エディターで項目を開けません。"
 }

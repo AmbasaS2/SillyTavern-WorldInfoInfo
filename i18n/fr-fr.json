@@ -142,5 +142,15 @@
   "worldInfoInfo.insight.explain.jev.source.adaptive-anchors": "Les indices de titre ou de mots-clés dans la conversation récente ont inclus ce candidat.",
   "worldInfoInfo.insight.explain.jev.source.adaptive-recent": "Une source de conversation récente enregistrée a inclus ce candidat.",
   "worldInfoInfo.insight.explain.jev.score": "Score d’inclusion retourné par Jev pour ce souvenir.",
-  "worldInfoInfo.insight.explain.jev.accepted": "Souvenir sélectionné dans la limite de tokens de lore configurée."
+  "worldInfoInfo.insight.explain.jev.accepted": "Souvenir sélectionné dans la limite de tokens de lore configurée.",
+  "worldInfoInfo.settings.library.label": "Lier la bibliothèque de lorebooks",
+  "worldInfoInfo.settings.library.hint": "Une fois activé, un clic sur une entrée injectée ouvre son enregistrement dans la bibliothèque indépendante du gestionnaire de lorebooks. Si elle est indisponible, le lecteur habituel s’ouvre.",
+  "worldInfoInfo.panel.tokens.total": "Total {0}",
+  "worldInfoInfo.nav.bookMissing": "Le lorebook n’existe plus.",
+  "worldInfoInfo.nav.entryMissing": "L’entrée n’existe plus.",
+  "worldInfoInfo.nav.selectionChanged": "Le lorebook sélectionné a changé.",
+  "worldInfoInfo.nav.editorTimeout": "L’éditeur World Info n’a pas terminé son chargement.",
+  "worldInfoInfo.nav.controlMissing": "La commande de l’entrée est introuvable.",
+  "worldInfoInfo.nav.contentMissing": "Le champ de contenu de l’entrée est introuvable.",
+  "worldInfoInfo.nav.entryUnavailable": "L’entrée est indisponible dans l’éditeur."
 }
