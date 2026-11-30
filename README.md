@@ -30,7 +30,7 @@ Lorebook Manager and Cherry&Solti's lorebook translator are optional. The core l
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.19.**
+**Current version: 1.7.1-ambasa.22.**
 
 .14 fixes missing verified entries caused by concurrent prompt assemblies, sparse preset slots and complex depth/outlet routing. The book still lists only verified insertions; Lore Insight shows verified insertions and verified omissions from the activation list.
 
@@ -41,7 +41,7 @@ Lorebook Manager and Cherry&Solti's lorebook translator are optional. The core l
 1. Install this fork, not alongside the original, and reload. No separate AI setup is needed. Generate a normal RP reply and tap the floating book.
 2. Select an entry to read its current body and recorded cause. The configured strategy icon and actual activation cause can differ.
 3. Right-click or long-press the book for grouping, order, optional lore-only token total, dragging and library link. The list's optional footer waits until the reply ends; open **View Lore Insight** to see the analysis even while the reply is streaming, once request evidence is ready.
-4. If you use STLO 2.2.4-ambasa.1+ with Jev enabled, confirmed Jev entries show 🔮. If you have the compatible Lorebook Manager (ambasa.65+), optionally turn on the library link; otherwise use the built-in reader.
+4. If you use compatible STLO with Jev enabled, confirmed Jev entries show 🔮. With Lorebook Manager, optionally turn on the library link; otherwise use the built-in reader. See the tested versions and compatibility notes below.
 
 ## 📖 How to use
 
@@ -104,7 +104,7 @@ Select a lore entry to open the floating, read-only reader without leaving the c
 - Turn it off to return to compatible saved translations.
 - The independent Lorebook Library follows its own display setting.
 
-- **Lorebook Manager (original and fork):** reads the fork's current per-lorebook translation JSON when the reader opens, and compatible settings-based translations from the original or older fork versions. Valid translated titles and bodies are supported.
+- **Lorebook Manager (original and fork):** reads the fork's current per-lorebook translation JSON when the reader opens, and compatible settings-based translations from the original or older fork versions. Valid translated titles and bodies are supported, including the Manager's 23 built-in lore languages and valid custom language identities in .22. A mismatched language or changed original invalidates the affected saved translation.
 - **Cherry&Solti's lorebook translator (RT):** uses a valid saved body translation when no usable Manager body translation is available.
 - **No usable translation:** displays the original text. Missing, stale, or unavailable translations do not block reading.
 
@@ -178,7 +178,7 @@ Click an underlined term or a reason icon for its explanation. Entries with an u
 > [!NOTE]
 > This is a read-only estimate of the host request observed immediately before sending, not the provider's final bill. Later transformations and unsupported/unproven routes cannot be verified. Hidden lore is excluded for users without access; the overall share is omitted when visibility is incomplete. Missing measurements are not zero. Closing the window stops further scheduled counting; new generation/chat or incompatible tokenizer context invalidates old measurements.
 
-With compatible STLO 2.2.4-ambasa.6 and WorldInfo Info 1.7.1-ambasa.13, positive Jev receipts can show the candidate route, selection score and budget acceptance. They are recorded values, not a generated explanation of Jev's thoughts. Matching exact per-entry token counts can be reused, and verified RP insertion evidence is shared back with STLO. Neither extension is required for the other's basic features.
+With compatible STLO 2.2.4-ambasa.6+ and WorldInfo Info 1.7.1-ambasa.13+, positive Jev receipts can show the candidate route, selection score and budget acceptance. They are recorded values, not a generated explanation of Jev's thoughts. Matching exact per-entry token counts can be reused, and verified RP insertion evidence is shared back with STLO. Neither extension is required for the other's basic features.
 
 ### 5. Keyword and Recursion Report
 
@@ -276,7 +276,9 @@ This works with any supported lorebook enabled for Jev in STLO: memories, charac
 
 WorldInfo Info uses STLO's existing selection receipt and verified request insertion evidence. It does not call Jev again, search lorebooks again, change the prompt or bypass token budgets. Entries rejected by STLO or SillyTavern's activation rules are not added for display.
 
-**Compatibility:** The original optional Jev marker is available from WorldInfo Info .4 and STLO .1 in compatible builds. For shared metrics and verified-request evidence, use WorldInfo Info 1.7.1-ambasa.13 and STLO 2.2.4-ambasa.6. Each extension works independently.
+**Compatibility:** The original optional Jev marker is available from WorldInfo Info .4 and STLO .1 in compatible builds. Shared metrics and verified-request evidence were introduced in WorldInfo Info 1.7.1-ambasa.13 and STLO 2.2.4-ambasa.6. Each extension works independently.
+
+**Tested together (2026-11-30):** SillyTavern 1.19.1 / Chromium (desktop and 390px mobile width), WorldInfo Info 1.7.1-ambasa.22, STLO 2.2.4-ambasa.13, Lorebook Manager 1.4.85-ambasa.103. [Joint stability evidence and limits](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md). The STLO and Manager version-only checkpoint commits follow the verified runtime fixes. The host tests use deterministic provider/vector fixtures, not live services; real-device Safari/Termux and cross-device atomic writes are not certified.
 
 ---
 
@@ -306,7 +308,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 1.7.1-ambasa.19.**
+**현재 버전: 1.7.1-ambasa.22.**
 
 .14에서는 동시 프롬프트 조립, 빈 프리셋 슬롯, 복합 깊이·아웃렛 경로에서 실제 주입 항목이 누락되던 문제를 수정했어요. 책에는 실제 주입 확인 항목만 표시하고, 로어 인사이트에는 주입 확인 목록과 발동 후 미주입 확인 목록이 있습니다.
 
@@ -317,7 +319,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 1. 원본과 동시에 켜지 말고 설치·새로고침  → 별도 AI 설정 없이 일반 RP 답변 생성 → 책 버튼 누르기.
 2. 항목을 눌러 현재 저장 본문과 기록된 발동 이유를 읽습니다. 설정상 발동 방식과 실제 원인은 다를 수 있습니다.
 3. PC 우클릭·모바일 길게 누르기로 그룹화·정렬·토큰 합계·드래그·서가 연동을 선택합니다. **로어 인사이트 보기**를 누르면 답변 생성 중에도 주입 확인 결과와 토큰 추정을 볼 수 있어요. 목록 아래의 선택적 토큰 합계는 답변 종료 후 계산합니다.
-4. 호환 STLO에서 Jev를 사용하면 실제 주입이 확인된 항목에 🔮가 표시됩니다. 로어북 매니저(ambasa.65+)가 있으면 선택적으로 서가 연동을 켜고, 없으면 기본 열람창을 사용합니다.
+4. 호환 STLO에서 Jev를 사용하면 실제 주입이 확인된 항목에 🔮가 표시됩니다. 로어북 매니저가 있으면 선택적으로 서가 연동을 켜고, 없으면 기본 열람창을 사용합니다. 아래에서 함께 검증한 버전과 호환 범위를 확인하세요.
 
 ## 📖 사용 설명서
 
@@ -368,9 +370,11 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 | 호환 번역 | 읽는 내용 |
 | --- | --- |
-| 로어북 매니저 원본·포크 | 유효한 제목·본문 번역 |
+| 로어북 매니저 원본·포크 | 유효한 제목·본문 번역 (.22에서 매니저의 기본 로어 언어 23종 및 유효한 사용자 지정 언어 지원) |
 | Cherry&Solti RT | 매니저 본문 번역이 없을 때 저장 본문 번역 |
 | 사용할 수 있는 번역 없음 | 원문 |
+
+저장 번역의 언어가 맞지 않거나 해당 원문이 변경된 경우 그 번역은 사용하지 않습니다.
 
 **원문을 보고 싶다면?** 책 버튼 설정 → **원문으로 보기** 체크.
 
@@ -442,7 +446,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 **🔮 STLO도 쓰신다면?**
 
-호환 STLO 2.2.4-ambasa.6과 월드인포인포 1.7.1-ambasa.13을 함께 사용하면 Jev가 고른 항목에서 후보 경로, 선택 점수, 예산 통과 여부를 확인할 수 있어요. Jev가 직접 반환한 기록이지 새로 만들어 낸 이유는 아닙니다. 동일한 본문·토크나이저의 개별 토큰 계측을 공유하고, 주입 확인 결과는 STLO 보고서에도 전달합니다. 연동 없이도 로어 인사이트는 사용할 수 있어요.
+호환 STLO 2.2.4-ambasa.6 이상과 월드인포인포 1.7.1-ambasa.13 이상을 함께 사용하면 Jev가 고른 항목에서 후보 경로, 선택 점수, 예산 통과 여부를 확인할 수 있어요. Jev가 직접 반환한 기록이지 새로 만들어 낸 이유는 아닙니다. 동일한 본문·토크나이저의 개별 토큰 계측을 공유하고, 주입 확인 결과는 STLO 보고서에도 전달합니다. 연동 없이도 로어 인사이트는 사용할 수 있어요.
 
 ### 5. 키워드·재귀 보고서
 
@@ -480,9 +484,11 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ### 🔮 Jev 표시 연동
 
-로어 목록에서 🔮 아이콘은 Jev가 선택하고 주입이 확인된 로어를 뜻합니다. 최신 월드인포인포(.14)와 STLO(.7)는 실제 요청의 주입 확인 항목과 계측을 연동해요. 열람창·기록된 재귀 보고서와 로어 인사이트에서도 확인할 수 있습니다. 둘 중 하나만 설치하거나 구버전을 사용해도 각 확장의 기본 기능은 유지됩니다.
+로어 목록에서 🔮 아이콘은 Jev가 선택하고 주입이 확인된 로어를 뜻합니다. 월드인포인포(.13 이상)와 STLO(.6 이상)는 호환 버전 조합에서 실제 요청의 주입 확인 항목과 계측을 연동해요. 열람창·기록된 재귀 보고서와 로어 인사이트에서도 확인할 수 있습니다. 둘 중 하나만 설치하거나 구버전을 사용해도 각 확장의 기본 기능은 유지됩니다.
 
-**안내 기준:** 1.7.1-ambasa.14. 실제 요청 삽입 확인·로어 인사이트·STLO 통계 연동의 세부 범위와 검증 이력은 [개발 기록](docs/lore-insight-v1.md)을 참고하세요.
+**함께 검증한 버전 (2026-11-30):** 실리태번 1.19.1 / Chromium (PC 및 모바일 폭 390px), 월드인포인포 1.7.1-ambasa.22, STLO 2.2.4-ambasa.13, 로어북 매니저 1.4.85-ambasa.103. [통합 안정성 검증과 한계](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md)를 참고하세요. STLO와 매니저의 버전 표기 갱신은 검증한 기능 수정 이후에 이루어졌습니다. 모의 AI·벡터 응답을 사용한 검증이며 실제 Safari/Termux, 기기 간 동시 저장은 보장하지 않습니다.
+
+실제 요청 삽입 확인·로어 인사이트·STLO 통계 연동의 기존 세부 범위와 검증 이력은 [개발 기록](docs/lore-insight-v1.md)을 참고하세요.
 
 ## 🙏 Credits and License
 
