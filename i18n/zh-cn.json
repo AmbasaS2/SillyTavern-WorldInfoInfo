@@ -155,8 +155,8 @@
   "worldInfoInfo.nav.entryUnavailable": "该条目在编辑器中不可用。",
   "worldInfoInfo.toast.title": "世界书信息",
   "worldInfoInfo.nav.unexpected": "无法打开世界书条目。",
-  "worldInfoInfo.logic.AND_ANY": "至少一项匹配",
-  "worldInfoInfo.logic.AND_ALL": "全部匹配",
-  "worldInfoInfo.logic.NOT_ANY": "全部不匹配",
-  "worldInfoInfo.logic.NOT_ALL": "至少一项不匹配"
+  "worldInfoInfo.logic.AND_ANY": "AND ANY",
+  "worldInfoInfo.logic.AND_ALL": "AND ALL",
+  "worldInfoInfo.logic.NOT_ANY": "NOT ANY",
+  "worldInfoInfo.logic.NOT_ALL": "NOT ALL"
 }

@@ -64,15 +64,22 @@ test('known and unexpected navigation failures follow the host UI locale; raw er
     }
 });
 
-test('reader and report localize condition labels without translating user keywords',()=>{
+test('reader and report preserve English condition labels and user keywords',()=>{
     for(const locale of locales){
         const {ctx,logicMap}=harness(locale);
         const dict=dictionary(locale),expected=key=>dict['worldInfoInfo.'+key]||en[key];
-        for(const logic of logicKeys)assert.equal(logicMap[logic],expected('logic.'+logic),locale+' '+logic);
+        for(const logic of logicKeys)assert.equal(logicMap[logic],logic.replace('_',' '),locale+' '+logic);
         for(const logic of ['NOT_ANY','NOT_ALL']){
             ctx.chat_metadata.stwiiLastReport.added=[{world:'Book',uid:1,primary:'MY_USER_KEYWORD',logic}];
             assert.equal(ctx.describeLoreActivation({world:'Book',uid:1}),
-                '🟢 '+expected('reader.reason.keyword')+' · MY_USER_KEYWORD · '+expected('logic.'+logic),locale);
+                '🟢 '+expected('reader.reason.keyword')+' · MY_USER_KEYWORD · '+logic.replace('_',' '),locale);
         }
+    }
+});
+
+test('Korean token footer retains the original Total label',()=>{
+    for(const locale of ['ko','ko-kr']){
+        const {ctx}=harness(locale);
+        assert.equal(ctx.wiT('panel.tokens.total','1,248'),'Total 1,248',locale);
     }
 });
