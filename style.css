@@ -13,10 +13,10 @@
   filter: none;
   display: block;
 }
-.stwii--trigger:not([data-stwii--badge-count="0"]):hover::after {
+.stwii--trigger[data-stwii--badge-count]:not([data-stwii--badge-count=""]):not([data-stwii--badge-count="0"]):hover::after {
   opacity: 1;
 }
-.stwii--trigger:not([data-stwii--badge-count="0"])::after {
+.stwii--trigger[data-stwii--badge-count]:not([data-stwii--badge-count=""]):not([data-stwii--badge-count="0"])::after {
   content: attr(data-stwii--badge-count);
   position: absolute;
   bottom: 0;
@@ -29,19 +29,25 @@
   line-height: 1;
   padding: 0.25em;
   border-radius: 50%;
+  box-sizing: content-box;
+  display: grid;
+  place-items: center;
+  width: max-content;
+  min-width: 1em;
+  height: auto;
   aspect-ratio: 1 / 1;
-  height: 1lh;
+  white-space: nowrap;
   text-align: center;
   pointer-events: none;
-  transition: 200ms;
+  transition: opacity 200ms;
 }
-.stwii--trigger:not([data-stwii--badge-count="0"]).stwii--badge-in::after {
+.stwii--trigger[data-stwii--badge-count]:not([data-stwii--badge-count=""]):not([data-stwii--badge-count="0"]).stwii--badge-in::after {
   animation: stwii--badge-popin 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
-.stwii--trigger:not([data-stwii--badge-count="0"]).stwii--badge-out::after {
+.stwii--trigger[data-stwii--badge-count]:not([data-stwii--badge-count=""]):not([data-stwii--badge-count="0"]).stwii--badge-out::after {
   animation: stwii--badge-popin 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) reverse;
 }
-.stwii--trigger:not([data-stwii--badge-count="0"]).stwii--badge-bounce::after {
+.stwii--trigger[data-stwii--badge-count]:not([data-stwii--badge-count=""]):not([data-stwii--badge-count="0"]).stwii--badge-bounce::after {
   animation: stwii--badge-bounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   animation-iteration-count: 2;
 }
@@ -175,15 +181,15 @@
   }
   10% {
     opacity: 1;
-    transform: scale(1.1, 0.9) translateY(0);
+    transform: scale(1.1) translateY(0);
   }
   30% {
     opacity: 1;
-    transform: scale(0.9, 1.1) translateY(-0.5em);
+    transform: scale(0.95) translateY(-0.5em);
   }
   50% {
     opacity: 1;
-    transform: scale(1.05, 0.95) translateY(0);
+    transform: scale(1.05) translateY(0);
   }
   57% {
     opacity: 1;

@@ -812,6 +812,7 @@ const init = ()=>{
     const trigger = document.createElement('div'); {
         trigger.classList.add('stwii--trigger');
         trigger.classList.add('fa-solid', 'fa-fw', 'fa-book-atlas');
+        trigger.setAttribute('data-stwii--badge-count', '0');
         trigger.title = wiT('trigger.tooltip');
         trigger.draggable = false;
         // Disable native mobile browser dragging without touching the optional
@@ -1252,7 +1253,7 @@ const init = ()=>{
 
     let entries = [];
 
-    let count = -1;
+    let count = 0;
     let badgeToken = 0;
     const updateBadge = async(newEntries) => {
         const token = ++badgeToken;
