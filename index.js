@@ -1910,7 +1910,8 @@ const init = ()=>{
                     const ad = currentChatNoteDepth;
                     if (an?.length) {
                         const idx = entries.findIndex(e=>depthPos.includes(e.position) && e.depth <= ad);
-                        entries.splice(idx, 0, {
+                        // No matching shallower entry means append, not splice(-1).
+                        entries.splice(idx < 0 ? entries.length : idx, 0, {
                             type: 'note',
                             position: world_info_position.ANBottom,
                             depth: ad,

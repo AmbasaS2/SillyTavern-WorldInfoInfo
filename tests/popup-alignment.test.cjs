@@ -183,3 +183,14 @@ test('destroy releases active gesture, trigger handler and both timers', () => {
     assert.equal(h.state().dragging, false);
     assert.equal(h.state().suppressNextClick, false);
 });
+
+test('ungrouped injection-order view appends author note when there is no shallower lore', () => {
+    const block=extract('                    if (an?.length) {','                    const segmenter');
+    const insert=new Function('entries','an','ad','depthPos','world_info_position',
+        block+String.fromCharCode(10)+"return entries.map(x=>x.type==='note'?'note':x.uid);");
+    const apply=entries=>insert(entries,'Author note',2,[2,3,4],{ANBottom:2});
+    assert.deepEqual(apply([{uid:1,position:0},{uid:2,position:1}]),[1,2,'note']);
+    assert.deepEqual(apply([{uid:1,position:0},{uid:2,position:4,depth:5}]),[1,2,'note']);
+    assert.deepEqual(apply([{uid:1,position:0},{uid:2,position:4,depth:5},{uid:3,position:4,depth:1}]),[1,2,'note',3]);
+    assert.deepEqual(apply([]),['note']);
+});
