@@ -801,7 +801,7 @@ function captureWiCandidates(entryList,generationData,capture){
 // The badge, reader list, slash command, report and Insight all consume the
 // same verified request rows. Activation flags and arbitrary text hits are
 // never admission evidence.
-function applyConfirmedWiEntries(verifiedRows){
+function applyConfirmedWiEntries(capture,verifiedRows=verifiedInsightRows(capture)){
     return verifiedRows.map(row=>{
         const entry=row.entry;
         confirmedRenderedEntries.set(entry,row.text);
@@ -1644,7 +1644,7 @@ const init = ()=>{
             if(serial!==generationSerial||chatId!==getCurrentChatId())return;
             // Reuse the same verified rows for the badge and report completeness.
             const verifiedRows=verifiedInsightRows(capture);
-            const included=applyConfirmedWiEntries(verifiedRows);
+            const included=applyConfirmedWiEntries(capture,verifiedRows);
             renderGenerationEntries(included);
             const ids=new Set(included.map(it=>String(it.world)+':'+String(it.uid)));
             const jevIds=new Set(included.filter(entry=>entry.stwiiJevRecall===true)
