@@ -1,5 +1,5 @@
 // Read-only compatibility with Lorebook Manager's per-book translation files.
-// Called only when WorldInfo Info's original floating reader is opened.
+// Read only on demand when the floating reader or visible lore list needs it.
 const STORE_FORMAT = 'lore-manager-translations-v1';
 const SEPARATOR = '\u241f';
 
@@ -101,4 +101,36 @@ export function managerTranslatedBody(entry, snapshot, legacySettings) {
     const source = String(entry?.content ?? '');
     return record?.sourceHash === hashBody(source)
         && typeof record.text === 'string' && record.text.trim() ? record.text : null;
+}
+
+
+// A list-open session shares one read per needed book. Closing the list or
+// dropping a book releases its snapshot and aborts any outstanding read.
+export function createManagerListTitleSession(readBook) {
+    const books = new Map();
+    let closed = false;
+    return {
+        read(book) {
+            if (closed) return Promise.resolve(null);
+            if (books.has(book)) return books.get(book).promise;
+            const controller = new AbortController();
+            const promise = Promise.resolve().then(() => controller.signal.aborted
+                ? null : readBook(book, controller.signal)).catch(() => null);
+            books.set(book, { controller, promise });
+            return promise;
+        },
+        retain(needed) {
+            const keep = new Set(needed);
+            for (const [book, value] of books) {
+                if (keep.has(book)) continue;
+                value.controller.abort();
+                books.delete(book);
+            }
+        },
+        close() {
+            closed = true;
+            for (const value of books.values()) value.controller.abort();
+            books.clear();
+        },
+    };
 }
