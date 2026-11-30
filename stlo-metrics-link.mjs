@@ -138,13 +138,25 @@ export function buildStructuredProof(capture,info){
     return result;
 }
 
+// A later extension may wrap an already proven native message in extra text.
+// Only the same request message object, unchanged role/name and a unique,
+// intact full block at line boundaries qualify. A body-only hit never does.
+function retainsNativeBlock(message,block){
+    if(typeof message?.content!=='string'||typeof block.text!=='string'||!block.text.trim()||
+        message.role!==block.role||(message.name||'')!==block.name)return false;
+    const at=message.content.indexOf(block.text);
+    if(at<0||message.content.indexOf(block.text,at+1)>=0)return false;
+    const end=at+block.text.length;
+    return (at===0||message.content[at-1]==='\n'||block.text.startsWith('\n'))&&
+        (end===message.content.length||message.content[end]==='\n'||block.text.endsWith('\n'));
+}
 export function confirmStructuredProof(blocks,messages,correlatedOriginals=null){
     const proven=new Map();
     if(!Array.isArray(messages)||messages.length>4096)return proven;
     for(const block of blocks){
         const exact=m=>m?.content===block.text&&m.role===block.role&&(m.name||'')===block.name;
         const identical=messages.filter(m=>m===block.message);
-        let m=identical.length===1&&exact(block.message)?block.message:null;
+        let m=identical.length===1&&(exact(block.message)||retainsNativeBlock(block.message,block))?block.message:null;
         // A native block may survive as a unique exact copy in the same
         // request, even when another handler copies every message object.
         if(!m&&identical.length===0&&correlatedOriginals?.filter(exact).length===1){

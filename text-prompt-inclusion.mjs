@@ -71,10 +71,10 @@ function groupMatches(rows,value){
     return rows.length>0&&rows.every(r=>literal(r.text)&&r.text.trim())&&
         matchesNativeLoreGroup(rows,value,s=>s);
 }
-function confirmRows(proven,rows,payload){
+function confirmRows(proven,rows,normalizedPayload){
     for(const row of rows){
         const body=norm(row.text);
-        if(body&&norm(payload).includes(body))proven.set(metricsKey(row.entry),row.text+'\n');
+        if(body&&normalizedPayload.includes(body))proven.set(metricsKey(row.entry),row.text+'\n');
     }
 }
 function groupBy(rows,fn){
@@ -93,11 +93,12 @@ function staticStory(template,vars){
     const tokens=template.split(/(\{\{[^{}]*\}\})/);
     if(tokens.length>LIMIT)return null;
     const used=new Set(),stack=[],parts=[];
-    let enabled=true;
+    let enabled=true,size=0;
+    const append=value=>{if((size+=value.length)>CHARS)return false;parts.push(value);return true;};
     for(const token of tokens){
         if(!token.startsWith('{{')){
             if(!literal(token))return null;
-            if(enabled)parts.push(token);
+            if(enabled&&!append(token))return null;
             continue;
         }
         const name=token.slice(2,-2).trim(),condition=/^#(if|unless) ([a-zA-Z]+)$/.exec(name);
@@ -105,21 +106,50 @@ function staticStory(template,vars){
             const v=vars[condition[2]];
             if(!text(v)||stack.length>=32)return null;
             const pass=condition[1]==='if'?Boolean(v):!v;
-            stack.push({parent:enabled,pass,elseSeen:false});enabled=enabled&&pass;
+            stack.push({parent:enabled,pass,kind:condition[1],elseSeen:false});enabled=enabled&&pass;
         }else if(name==='else'){
             const frame=stack.at(-1);if(!frame||frame.elseSeen)return null;
             frame.elseSeen=true;enabled=frame.parent&&!frame.pass;
         }else if(name==='/if'||name==='/unless'){
-            const frame=stack.pop();if(!frame)return null;enabled=frame.parent;
+            const frame=stack.pop();if(!frame||name!=='/'+frame.kind)return null;enabled=frame.parent;
         }else{
-            if(!Object.hasOwn(vars,name)||!literal(vars[name]))return null;
-            if(enabled){parts.push(vars[name]);used.add(name);}
+            if(!Object.hasOwn(vars,name)||!text(vars[name]))return null;
+            if(enabled){if(!append(vars[name]))return null;used.add(name);}
         }
     }
     if(stack.length)return null;
     const output=parts.join('').replace(/^\n+/,'');
     if(output.length>CHARS)return null;
     return {output,used};
+}
+
+function nativeOutlets(rows,ext){
+    const groups=groupBy(rows.filter(r=>r.outlet&&text(r.entry.outletName)&&r.entry.outletName),r=>r.entry.outletName);
+    const outlets=new Map();
+    for(const [name,group] of groups){
+        const p=ext.get('customWIOutlet_'+name);
+        if(!p||p.position!==-1||p.dynamic||!group.every(r=>literal(r.text)&&r.text.trim()&&Number.isFinite(r.entry.order)))continue;
+        const value=group.slice().sort((a,b)=>b.entry.order-a.entry.order).map(r=>r.text).join('\n');
+        if(p.value===value)outlets.set(name,{value,rows:group});
+    }
+    return outlets;
+}
+function expandOutlets(raw,outlets){
+    if(!text(raw)||raw.length>CHARS)return null;
+    let size=0,last=0,parts=[],used=[];
+    for(const m of raw.matchAll(/\{\{outlet::([^{}]+)\}\}/gi)){
+        const outlet=outlets.get(m[1].trim());
+        if(!outlet)return null;
+        const prefix=raw.slice(last,m.index);
+        if((size+=prefix.length+outlet.value.length)>CHARS)return null;
+        parts.push(prefix,outlet.value);used.push(...outlet.rows);
+        last=m.index+m[0].length;
+    }
+    const tail=raw.slice(last);
+    if(size+tail.length>CHARS)return null;
+    parts.push(tail);
+    const output=parts.join('');
+    return literal(output)?{output,rows:[...new Set(used)]}:null;
 }
 
 export function buildTextProof(capture,trace,positions){
@@ -140,6 +170,8 @@ export function buildTextProof(capture,trace,positions){
         const nativeCombined=normalize((storyInChat?'':story)+v.mesExmString+
             (c.api==='novel'?preamble+'\n':'')+(chatStart?chatStart+'\n':'')+chatText+v.generatedPromptCache);
         if(nativeCombined!==combined)return result;
+        const normalizedPayload=norm(payload);
+        const outlets=c.skipWIAN?new Map():nativeOutlets(rows,ext);
         // The actual native lore blocks have exact entry order and boundaries.
         const before=rows.filter(r=>r.entry.position===positions.before&&!r.outlet);
         const after=rows.filter(r=>r.entry.position===positions.after&&!r.outlet);
@@ -148,9 +180,10 @@ export function buildTextProof(capture,trace,positions){
             anchorBefore:v.beforeScenarioAnchor.trim(),anchorAfter:v.afterScenarioAnchor.trim(),
             wiBefore:v.worldInfoBefore,loreBefore:v.worldInfoBefore,wiAfter:v.worldInfoAfter,loreAfter:v.worldInfoAfter};
         const rendered=staticStory(c.template,vars);
+        const expanded=rendered&&expandOutlets(rendered.output,outlets);
         const storyRows=[];
-        const storyValid=rendered&&(v.storyString===rendered.output||
-            v.storyString===rendered.output+'\n'&&rendered.output&&!rendered.output.endsWith('\n'));
+        const storyValid=expanded&&(v.storyString===expanded.output||
+            v.storyString===expanded.output+'\n'&&expanded.output&&!expanded.output.endsWith('\n'));
         const storyUnused=[];
         if(storyValid){
             for(const [group,value,names] of [[before,v.worldInfoBefore,['wiBefore','loreBefore']],[after,v.worldInfoAfter,['wiAfter','loreAfter']]]){
@@ -158,11 +191,11 @@ export function buildTextProof(capture,trace,positions){
                 if(names.some(n=>rendered.used.has(n)))storyRows.push(...group);
                 else storyUnused.push(...group);
             }
-            if(!storyInChat)confirmRows(result.proven,storyRows,payload);
+            storyRows.push(...expanded.rows);
+            if(!storyInChat)confirmRows(result.proven,storyRows,normalizedPayload);
             // Omission is established only for an unused native template
             // field whose text is also absent from the correlated request.
-            const normalized=norm(payload);
-            for(const row of storyUnused)if(!normalized.includes(norm(row.text)))result.excluded.set(metricsKey(row.entry),'preset');
+            for(const row of storyUnused)if(!normalizedPayload.includes(norm(row.text)))result.excluded.set(metricsKey(row.entry),'preset');
         }
 
         // Native depth messages carry an injected flag before flattening.
@@ -183,7 +216,7 @@ export function buildTextProof(capture,trace,positions){
         const depthGroups=new Map();
         for(const [id,p] of ext){
             if(p.position!==1)continue;
-            if(!Number.isInteger(p.depth)||![0,1,2].includes(p.role)||p.dynamic||!literal(p.value))return result;
+            if(!Number.isInteger(p.depth)||![0,1,2].includes(p.role)||p.dynamic||!text(p.value))return result;
             const slot=p.depth+':'+p.role;
             if(!depthGroups.has(slot))depthGroups.set(slot,{role:p.role,parts:[],rows:[]});
             const group=depthGroups.get(slot);group.parts.push(p.value.trim());
@@ -192,14 +225,19 @@ export function buildTextProof(capture,trace,positions){
             if(id==='2_floating_prompt')group.rows.push(...noteRows);
             if(id==='__STORY_STRING__'&&storyInChat&&storyValid&&p.value===story)group.rows.push(...storyRows);
         }
-        const candidates=[...depthGroups.values()].map(g=>{
+        const candidates=[];
+        for(const g of depthGroups.values()){
+            const expandedGroup=expandOutlets(g.parts.join('\n').trimStart(),outlets);
+            if(!expandedGroup)return result;
             const name=g.role===1?v.user:g.role===2?v.char:'';
-            return {...g,formatted:(name?name+': ':'')+g.parts.join('\n').trimStart()+'\n'};
-        });
+            candidates.push({...g,rows:[...g.rows,...expandedGroup.rows],formatted:(name?name+': ':'')+expandedGroup.output+'\n'});
+        }
+        const multiplicity=new Map(),actual=new Map();
+        for(const g of candidates)multiplicity.set(g.formatted,(multiplicity.get(g.formatted)??0)+1);
+        for(const m of messages)if(m.injected)actual.set(m.message,(actual.get(m.message)??0)+1);
         for(const group of candidates){
-            if(!group.rows.length||candidates.filter(g=>g.formatted===group.formatted).length!==1)continue;
-            if(messages.filter(m=>m.injected&&m.message===group.formatted).length!==1)continue;
-            confirmRows(result.proven,group.rows,payload);
+            if(!group.rows.length||multiplicity.get(group.formatted)!==1||actual.get(group.formatted)!==1)continue;
+            confirmRows(result.proven,group.rows,normalizedPayload);
         }
         for(const id of result.proven.keys())result.excluded.delete(id);
     }catch{return empty();}

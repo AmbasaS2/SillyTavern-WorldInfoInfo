@@ -74,3 +74,15 @@ test('format without lore content and altered request cannot prove insertion',as
  assert.equal(buildStructuredProof(capture,info).length,0);
  assert.equal(confirmStructuredProof([{message:first,role:first.role,name:'',text:first.content,entries:[{key:'["Book",1]',text:'missing\n'}]}],[first,second]).size,0);
 });
+
+test('later same-object wrapper retains a complete native block; duplicates, embedded text, clones and altered body do not',async()=>{
+ const {buildStructuredProof,confirmStructuredProof}=await mod();
+ const {capture,info,first,second}=fixture(),blocks=buildStructuredProof(capture,info),original=first.content;
+ first.content='prefix\n'+original+'\nsuffix';
+ assert.equal(confirmStructuredProof(blocks,[first,second]).size,2);
+ assert.equal(confirmStructuredProof(blocks,[{...first},second]).size,0);
+ first.content=original+'\n'+original;assert.equal(confirmStructuredProof(blocks,[first,second]).size,0);
+ first.content='prefix'+original;assert.equal(confirmStructuredProof(blocks,[first,second]).size,0);
+ first.content='prefix\n'+original.replace('first','changed')+'\nsuffix';assert.equal(confirmStructuredProof(blocks,[first,second]).size,0);
+ first.content=original;first.role='user';assert.equal(confirmStructuredProof(blocks,[first,second]).size,0);
+});

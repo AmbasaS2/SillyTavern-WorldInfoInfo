@@ -1595,7 +1595,7 @@ const init = ()=>{
         // the scan or Jev requests, or when there are no candidates to verify.
         releasePromptTrace();
         if(filtered.length&&main_api==='openai')promptTrace=observePromptAssembly(promptManager,()=>extension_prompts,generationType,noteBeforeScan,insightOpenAI.Message);
-        else if(filtered.length&&!textTraceBlocked&&['textgenerationwebui','kobold','koboldhorde','novel'].includes(main_api)){
+        else if(filtered.length&&['textgenerationwebui','kobold','koboldhorde','novel'].includes(main_api)&&!textTraceBlocked){
             promptTrace=observeTextPromptAssembly(eventSource,event_types,()=>({
                 api:main_api,type:generationType,skipWIAN:textSkipWIAN,noteBase:noteBeforeScan,
                 template:power_user.context?.story_string,storyPosition:power_user.context?.story_string_position,

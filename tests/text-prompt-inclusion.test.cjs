@@ -63,3 +63,26 @@ test('NovelAI known Erato prefix is correlated with input, not negative prompt',
  h.emit('before',{...data(),api:'novel'});h.emit('after',{prompt:'Real.'});
  assert.equal(o.take({input:'<|startoftext|><|reserved_special_token81|>Real.'}).payload,'<|startoftext|><|reserved_special_token81|>Real.');
 });
+
+test('literal outlet in a used native story value is traced, but unused/duplicate-history and unknown macros never count',async()=>{
+ const {buildTextProof}=await load();
+ const outlet={...row(3,7,'Outlet fact.',{outletName:'memo'}),outlet:true};
+ const t=trace();t.values.description='Description {{outlet::memo}}';
+ t.values.storyString='Real.\nDescription Outlet fact.\n';
+ t.ext.set('customWIOutlet_memo',{position:-1,value:'Outlet fact.',dynamic:false});
+ t.combined=t.payload=t.values.storyString+'***\n'+t.messages[0].message;
+ const cap=capture([row(1,0,'Real.'),outlet]);
+ assert.equal(buildTextProof(cap,t,positions).proven.has('["Book",3]'),true);
+ t.values.description='Description';t.values.storyString='Real.\nDescription\n';
+ t.messages[0].message='User: Outlet fact.\n';t.combined=t.payload=t.values.storyString+'***\n'+t.messages[0].message;
+ assert.equal(buildTextProof(cap,t,positions).proven.has('["Book",3]'),false);
+ t.values.description='Description {{otherMacro}}';assert.equal(buildTextProof(cap,t,positions).proven.size,0);
+});
+test('static replay rejects mismatched closing tags and oversized repeated values',async()=>{
+ const {buildTextProof}=await load();const t=trace();
+ t.config={...config,template:'{{#if wiBefore}}{{wiBefore}}{{/unless}}'};
+ assert.equal(buildTextProof(capture([row(1,0,'Real.')]),t,positions).proven.size,0);
+ t.config={...config,template:'{{description}}'.repeat(1000)};
+ t.values.description='a'.repeat(10000);
+ assert.equal(buildTextProof(capture([row(1,0,'Real.')]),t,positions).proven.size,0);
+});
