@@ -116,7 +116,7 @@ test('English target and old settings records remain supported read-only', async
     assert.equal(managerTranslatedTitle(entry, null, legacy), '번역한 제목');
 });
 
-test('viewer-only integration retains legacy and RT fallback; no background polling or watchers', () => {
+test('on-demand integration retains legacy and RT fallback; no background polling or watchers', () => {
     const index = readFileSync(join(root, 'index.js'), 'utf8');
     const helper = readFileSync(join(root, 'lore-manager-translations.js'), 'utf8');
     const manager = readFileSync(join(root, 'lore-library-link.js'), 'utf8');

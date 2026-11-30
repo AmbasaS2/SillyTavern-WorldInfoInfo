@@ -33,7 +33,7 @@ This fork uses the same internal identifier as the existing WorldInfo Info. Remo
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.28.**
+**Current version: 1.7.1-ambasa.29.**
 
 > Roleplay as usual → check the verified lore count on the book button → open the book → tap an entry you're curious about!
 >
@@ -255,7 +255,7 @@ Compared with [aikohanasaki's WorldInfo Info v1.7.0](https://github.com/aikohana
 
 **Translations**  
 **Original**: Existing lorebook entry navigation.  
-**Current version**: Reads supported saved translations in the floating reader.
+**Current version**: Reads saved Manager title translations in the list and supported title/body translations in the floating reader.
 
 **List lifecycle**  
 **Original**: Existing activated-entry list.  
@@ -280,7 +280,7 @@ This fork focuses on reading and inspecting lore directly during RP. The origina
 - **Activation tracking:** observes existing generation events, without a second lorebook activation scan.
 - **Sticky:** reads existing in-memory metadata.
 - **List:** defers closed-panel rendering; only confirmed request members are shown.
-- **Translation:** looks up the selected book when its reader opens; no new polling or automatic AI translation.
+- **Translation:** reuses loaded Manager titles, reads missing saved titles once per needed book while the list is open, and looks up the selected book when its reader opens; no polling or automatic AI translation.
 - **Token count:** optional footer after the reply ends; Lore Insight counts only on open, including during streaming. Collapsed diagnostic sections are built on demand.
 
 WorldInfo Info does not decide what lore should be activated or injected. The core activation rules, probability, budget, recursion, and prompt assembly remain SillyTavern's responsibility.
@@ -330,7 +330,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 1.7.1-ambasa.28.**
+**현재 버전: 1.7.1-ambasa.29.**
 
 평소처럼 롤플 → 책 버튼의 주입 확인 로어 수 표시 확인 → 책 버튼 누르기 → 궁금한 로어 제목 누르기!
 
@@ -375,7 +375,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 <b>🌐 이미 특정 확장을 통해 번역한 로어라면?</b>
 
-- <b>로어북 매니저 원본+게으름뱅이 포크</b>의 저장된 제목과 본문 번역을 읽을 수 있습니다.
+- <b>로어북 매니저 원본+게으름뱅이 포크</b>의 저장된 제목 번역은 목록과 열람창에서, 저장된 본문 번역은 열람창에서 읽을 수 있습니다.
 - <b>로어북 번역기</b>의 저장된 본문 번역도 지원합니다.
 - 원문을 읽고 싶다면 책 버튼을 우클릭(모바일은 길게 누르기)한 후 <b>원문으로 보기</b>를 체크하세요.
 
