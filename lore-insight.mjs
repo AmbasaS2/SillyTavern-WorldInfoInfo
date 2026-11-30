@@ -160,9 +160,9 @@ export function verifiedInsightRows(capture){
     }
     return result;
 }
-export function hasCompleteEvidence(capture){
+export function hasCompleteEvidence(capture,verifiedRows){
     if(capture?.source!=='request'||capture.truncated||capture.promptLimited&&capture.requestProofChecked!==true)return false;
-    const ids=new Set(),verified=new Set(verifiedInsightRows(capture).map(row=>metricsKey(row.entry)));
+    const ids=new Set(),verified=new Set((verifiedRows??verifiedInsightRows(capture)).map(row=>metricsKey(row.entry)));
     for(const row of capture.rows){
         const id=metricsKey(row.entry);
         if(ids.has(id))return false;ids.add(id);

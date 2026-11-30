@@ -801,8 +801,8 @@ function captureWiCandidates(entryList,generationData,capture){
 // The badge, reader list, slash command, report and Insight all consume the
 // same verified request rows. Activation flags and arbitrary text hits are
 // never admission evidence.
-function applyConfirmedWiEntries(capture){
-    return verifiedInsightRows(capture).map(row=>{
+function applyConfirmedWiEntries(capture,verifiedRows=verifiedInsightRows(capture)){
+    return verifiedRows.map(row=>{
         const entry=row.entry;
         confirmedRenderedEntries.set(entry,row.text);
         if(row.outlet)confirmedOutletEntries.add(entry);
@@ -1642,7 +1642,9 @@ const init = ()=>{
         }
         function finalizeVerified(capture){
             if(serial!==generationSerial||chatId!==getCurrentChatId())return;
-            const included=applyConfirmedWiEntries(capture);
+            // Reuse the same verified rows for the badge and report completeness.
+            const verifiedRows=verifiedInsightRows(capture);
+            const included=applyConfirmedWiEntries(capture,verifiedRows);
             renderGenerationEntries(included);
             const ids=new Set(included.map(it=>String(it.world)+':'+String(it.uid)));
             const jevIds=new Set(included.filter(entry=>entry.stwiiJevRecall===true)
@@ -1650,7 +1652,7 @@ const init = ()=>{
             const added=(captured?.added??[]).filter(ev=>ids.has(String(ev.world)+':'+String(ev.uid)))
                 .map(ev=>jevIds.has(String(ev.world)+':'+String(ev.uid))
                     ?{...ev,jevConfirmed:true,logic:'JEV',reason:'jev',primary:null,secondary:[],vectorConfirmed:false}:ev);
-            const reportComplete=complete&&capture?.rows.length===candidates.length&&hasCompleteEvidence(capture);
+            const reportComplete=complete&&capture?.rows.length===candidates.length&&hasCompleteEvidence(capture,verifiedRows);
             const originalLoops=build?.loopEntryIds;
             const loopEntryIds=Array.isArray(originalLoops)&&originalLoops.every(Array.isArray)
                 ?originalLoops.map(group=>group.filter(id=>ids.has(id))):[];

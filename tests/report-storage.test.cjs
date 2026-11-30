@@ -129,7 +129,7 @@ async function harness() {
     const { canReplaceReport, persistReport } = await api();
     const {createInsightCapture,verifiedInsightRows,hasCompleteEvidence,requestTextParts}=await import('../lore-insight.mjs');
     const metadata = legacyMetadata();
-    let pending=null;
+    let pending=null, proofPasses=0;
     const ctx = vm.createContext({
         chat_metadata: metadata, STWII: { MAX_BUILD_LOGS: 2000 }, window: { STWII: {} },
         getCurrentChatId: () => 'test', canReplaceReport, persistReport, console: { warn() {} },
@@ -141,7 +141,7 @@ async function harness() {
         world_info_position: { outlet: 7 },main_api:'test',promptTrace:null,observedLoreLists:null,noteBeforeScan:null,
         releasePromptTrace(){},hasCompleteEvidence,verifiedInsightRows,
         captureWiCandidates(list,data,cap){cap.setPrompt(['test'],null);for(const e of list)cap.add(e,e.content);},
-        applyConfirmedWiEntries:cap=>verifiedInsightRows(cap).map(row=>row.entry),
+        confirmedRenderedEntries:new WeakMap(),confirmedOutletEntries:new WeakSet(),
         renderedWiContent: e => e.content, jevRecall: { annotate: e => ({ ...e }), reset() {} },
         renderGenerationEntries(list) { ctx.visible = list; },
         syncTokenFooter() {}, releaseWorldInfoConsoleCapture() {},
@@ -152,6 +152,7 @@ async function harness() {
         finish(capture,complete,info,callback){pending={capture,callback};}
     };
     vm.runInContext(
+        between('function applyConfirmedWiEntries(', '// Only the boundary sentences') +
         between('function pushBounded(', '\nconst strategy = {') +
         between('function startBuildSession(', '    const worldInfoLogSources =') +
         between('    function captureDebug(', '    function startWorldInfoConsoleCapture(') +
@@ -159,6 +160,7 @@ async function harness() {
         between('    const onGenerateAfterData =', '    eventSource.on(event_types.GENERATE_AFTER_DATA,'), ctx);
     return {
         ctx, metadata,
+        proofPasses:()=>proofPasses,
         debug: (...args) => ctx.captureDebug(ctx.noop, ...args),
         log: (...args) => ctx.captureLog(ctx.noop, ...args),
         activate: list => vm.runInContext('onWorldInfoActivated', ctx)(list),
@@ -168,6 +170,9 @@ async function harness() {
             const {capture,callback}=pending;pending=null;
             const rows=capture.rows.filter(row=>allowed===null||allowed.includes(row.entry.uid));
             capture.setPrompt(rows.map(row=>row.text),null,'request');
+            // Count full prompt normalization passes through the real verifier.
+            const map=capture.parts.map;
+            capture.parts.map=function(...args){proofPasses++;return map.apply(this,args);};
             for(const row of rows)capture.proven.set(JSON.stringify([row.entry.world,row.entry.uid]),row.text+'\n');
             callback(capture);
         },
@@ -194,6 +199,7 @@ test('mixed real engine debug/log sequence stores one complete report without in
     assert.equal(h.ctx.visible,undefined);assert.deepEqual(h.metadata,before);
     h.send();
     assert.equal(h.ctx.lastLiveReport.incomplete, false);
+    assert.equal(h.proofPasses(),1,'verified rows are shared with report completeness');
     assert.equal(h.metadata.stwiiLastReport.added.length, 3);
     assert.equal(h.metadata.stwiiLastReport.loopCounts[0], 3);
     assert.equal(h.metadata.stwiiLastReport.loopEntryIds[0].length, 3);
