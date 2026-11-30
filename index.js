@@ -1142,16 +1142,27 @@ const init = ()=>{
     }
 
     let dragging = false;
+    let gesturePointerId = null;
     const touchDragThreshold = 12;
     let dragStartX = 0, dragStartY = 0;
     let baseLeft = 0, baseTop = 0;
     let movedEnough = false;
     let suppressNextClick = false;
+    let clickSuppressionTimer = null;
     let longPressTimer = null;
     let longPressPointerId = null;
     let longPressStartX = 0;
     let longPressStartY = 0;
     let lastLongPressMenuAt = 0;
+
+    function suppressGestureClick(duration) {
+        clearTimeout(clickSuppressionTimer);
+        suppressNextClick = true;
+        clickSuppressionTimer = setTimeout(() => {
+            clickSuppressionTimer = null;
+            suppressNextClick = false;
+        }, duration);
+    }
 
     function clearLongPress() {
         clearTimeout(longPressTimer);
@@ -1167,7 +1178,7 @@ const init = ()=>{
         longPressTimer = setTimeout(() => {
             longPressTimer = null;
             lastLongPressMenuAt = Date.now();
-            suppressNextClick = true;
+            suppressGestureClick(850);
             // A stationary long press owns this gesture, even if the optional
             // button-drag setting is enabled. Finger jitter must not move it.
             dragging = false;
@@ -1177,7 +1188,6 @@ const init = ()=>{
             // A long press opens settings rather than also toggling the entry list.
             configPanel.classList.add('stwii--isActive');
             requestAnimationFrame(ensurePanelsVisible);
-            setTimeout(() => { suppressNextClick = false; }, 850);
         }, 550);
     }
     function onLongPressPointerMove(e) {
@@ -1200,7 +1210,7 @@ const init = ()=>{
         baseTop = rect.top;
 
         trigger.style.touchAction = 'none';
-        trigger.setPointerCapture?.(e.pointerId);
+        try { trigger.setPointerCapture?.(e.pointerId); } catch {}
         e.preventDefault();
     }
 
@@ -1221,7 +1231,7 @@ const init = ()=>{
     function endDrag(e) {
         if (!dragging) return;
         dragging = false;
-        trigger.releasePointerCapture?.(e.pointerId);
+        try { trigger.releasePointerCapture?.(e.pointerId); } catch {}
         trigger.style.touchAction = '';
 
         // persist if moved
@@ -1230,22 +1240,69 @@ const init = ()=>{
             if (!extension_settings.worldInfoInfo) extension_settings.worldInfoInfo = {};
             extension_settings.worldInfoInfo.triggerPos = { left: rect.left, top: rect.top };
             saveSettingsDebounced();
-            suppressNextClick = true;
-            setTimeout(() => suppressNextClick = false, 250);
+            suppressGestureClick(250);
         }
 
         // Re-place open panels after drag
         requestAnimationFrame(ensurePanelsVisible);
     }
 
-    trigger.addEventListener('pointerdown', onLongPressPointerDown);
-    trigger.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onLongPressPointerMove);
-    window.addEventListener('pointerup', clearLongPress);
-    window.addEventListener('pointercancel', clearLongPress);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
+    // Own a single book-button gesture. No global pointer work while idle.
+    function removeGestureListeners() {
+        window.removeEventListener('pointermove', onGestureMove);
+        window.removeEventListener('pointerup', finishGesture);
+        window.removeEventListener('pointercancel', finishGesture);
+        window.removeEventListener('blur', cancelGesture);
+    }
+
+    function onGestureMove(e) {
+        if (e.pointerId !== gesturePointerId) return;
+        onLongPressPointerMove(e);
+        onPointerMove(e);
+    }
+
+    function finishGesture(e) {
+        if (e.pointerId !== gesturePointerId) return;
+        try {
+            clearLongPress();
+            endDrag(e);
+        } finally {
+            gesturePointerId = null;
+            removeGestureListeners();
+        }
+    }
+
+    function cancelGesture() {
+        const pointerId = gesturePointerId;
+        gesturePointerId = null;
+        removeGestureListeners();
+        clearLongPress();
+        dragging = false;
+        movedEnough = false;
+        trigger.style.touchAction = '';
+        if (pointerId !== null) {
+            try { trigger.releasePointerCapture?.(pointerId); } catch {}
+        }
+    }
+
+    function beginGesture(e) {
+        if (gesturePointerId !== null || e.button !== 0) return;
+        if (e.pointerType !== 'touch' && !extension_settings.worldInfoInfo?.drag) return;
+        gesturePointerId = e.pointerId;
+        window.addEventListener('pointermove', onGestureMove);
+        window.addEventListener('pointerup', finishGesture);
+        window.addEventListener('pointercancel', finishGesture);
+        window.addEventListener('blur', cancelGesture);
+        try {
+            onLongPressPointerDown(e);
+            onPointerDown(e);
+        } catch (error) {
+            cancelGesture();
+            throw error;
+        }
+    }
+
+    trigger.addEventListener('pointerdown', beginGesture);
 
     // Prevent click toggle if a drag just occurred (capture phase)
     trigger.addEventListener('click', (e) => {
@@ -2572,16 +2629,12 @@ window.STWII.destroy = function() {
     closeLoreViewer();
     releaseWorldInfoConsoleCapture();
     releasePromptTrace();noteBeforeScan=null;
-    // Release global gesture handlers before removing their trigger.
-    window.removeEventListener('pointermove', onLongPressPointerMove);
-    window.removeEventListener('pointerup', clearLongPress);
-    window.removeEventListener('pointercancel', clearLongPress);
-    window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('pointerup', endDrag);
-    window.removeEventListener('pointercancel', endDrag);
-    clearLongPress();
-    dragging = false;
-    movedEnough = false;
+    // Release an active gesture and its timers before removing the trigger.
+    trigger.removeEventListener('pointerdown', beginGesture);
+    cancelGesture();
+    clearTimeout(clickSuppressionTimer);
+    clickSuppressionTimer = null;
+    suppressNextClick = false;
     try {
         const t = window.STWII.trigger;
         if (t && t.parentNode) t.parentNode.removeChild(t);

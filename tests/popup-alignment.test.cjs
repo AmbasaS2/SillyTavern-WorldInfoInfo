@@ -52,46 +52,134 @@ test('both popups remain completely visible near bottom of a small viewport', ()
     assert.equal(settings['max-height'],'350px');
 });
 
-test('destroy releases all global gesture handlers and cancels a pending long press', () => {
-    const registrations = extract("    trigger.addEventListener('pointerdown', onLongPressPointerDown);", '    // Prevent click toggle');
-    const cleanup = extract('    // Release global gesture handlers before removing their trigger.', '    try {\n        const t = window.STWII.trigger;');
-    const listeners = new Map();
-    const window = {
-        addEventListener(type, handler) {
-            const set = listeners.get(type) || new Set();
-            set.add(handler);
-            listeners.set(type, set);
-        },
-        removeEventListener(type, handler) { listeners.get(type)?.delete(handler); },
-    };
-    const cancelled = [];
-    const ctx = vm.createContext({
-        window,
-        trigger: { addEventListener() {} },
-        onLongPressPointerDown() {},
-        onPointerDown() {},
-        onLongPressPointerMove() {},
-        onPointerMove() {},
-        endDrag() {},
-        longPressTimer: 7,
-        longPressPointerId: 2,
-        dragging: true,
-        movedEnough: true,
-        cancelled,
-        clearTimeout(id) { cancelled.push(id); },
+function gestureHarness(drag = false) {
+    function eventTarget() {
+        const listeners = new Map();
+        return {
+            addEventListener(type, fn) {
+                if (!listeners.has(type)) listeners.set(type, new Set());
+                listeners.get(type).add(fn);
+            },
+            removeEventListener(type, fn) { listeners.get(type)?.delete(fn); },
+            emit(type, event = {}) {
+                for (const fn of [...(listeners.get(type) || [])]) fn(event);
+            },
+            count() { return [...listeners.values()].reduce((n, set) => n + set.size, 0); },
+        };
+    }
+    const window = eventTarget(), trigger = eventTarget();
+    const timers = new Map(), moved = [], released = [];
+    let nextTimer = 0, saved = 0, opened = 0, rect = { left: 100, top: 100 };
+    Object.assign(trigger, {
+        style: {}, offsetWidth: 40, offsetHeight: 40,
+        getBoundingClientRect: () => rect,
+        setPointerCapture() {},
+        releasePointerCapture(id) { released.push(id); },
     });
-    // Use the actual production timer cleanup rather than a no-op stub.
-    vm.runInContext(extract('    function clearLongPress() {', '    function onLongPressPointerDown(e) {'), ctx);
-    vm.runInContext(registrations, ctx);
-    assert.equal([...listeners.values()].reduce((n, set) => n + set.size, 0), 6);
-    vm.runInContext(cleanup, ctx);
-    assert.equal([...listeners.values()].reduce((n, set) => n + set.size, 0), 0);
-    assert.deepEqual(cancelled, [7]);
-    assert.equal(ctx.longPressTimer, null);
-    assert.equal(ctx.longPressPointerId, null);
-    assert.equal(ctx.dragging, false);
-    assert.equal(ctx.movedEnough, false);
-    // A fresh initialization must have one copy of each handler.
-    vm.runInContext(registrations, ctx);
-    assert.equal([...listeners.values()].reduce((n, set) => n + set.size, 0), 6);
+    const ctx = vm.createContext({
+        window, trigger,
+        extension_settings: { worldInfoInfo: { drag } },
+        configPanel: { classList: { add() { opened++; } } },
+        getVisibleBounds: () => ({ left: 0, top: 0, right: 500, bottom: 500 }),
+        clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
+        setTriggerPosition(left, top) { rect = { left, top }; moved.push([left, top]); },
+        saveSettingsDebounced() { saved++; },
+        ensurePanelsVisible() {},
+        requestAnimationFrame(fn) { fn(); },
+        setTimeout(fn, delay) { const id = ++nextTimer; timers.set(id, { fn, delay }); return id; },
+        clearTimeout(id) { timers.delete(id); },
+    });
+    vm.runInContext(extract('    let dragging = false;', '    // Prevent click toggle'), ctx);
+    const pointer = (id, x=100, y=100, pointerType='touch') =>
+        ({ pointerId: id, clientX: x, clientY: y, pointerType, button: 0, preventDefault() {} });
+    return {
+        window, trigger, timers, moved, released, pointer,
+        saved: () => saved, opened: () => opened,
+        state: () => vm.runInContext('({ gesturePointerId, dragging, movedEnough, longPressTimer, suppressNextClick })', ctx),
+        fire(delay) {
+            const match = [...timers].find(([, timer]) => timer.delay === delay);
+            assert.ok(match, 'expected timer ' + delay);
+            timers.delete(match[0]); match[1].fn();
+        },
+        destroy() {
+            vm.runInContext(extract('    // Release an active gesture and its timers before removing the trigger.',
+                '    try {\n        const t = window.STWII.trigger;'), ctx);
+        },
+    };
+}
+
+test('idle and disabled mouse drag register no global gesture listeners', () => {
+    const h = gestureHarness();
+    assert.equal(h.window.count(), 0);
+    h.trigger.emit('pointerdown', h.pointer(1, 100, 100, 'mouse'));
+    assert.equal(h.window.count(), 0);
+    h.trigger.emit('pointerdown', h.pointer(1));
+    assert.equal(h.window.count(), 4);
+    h.window.emit('pointerup', h.pointer(1));
+    assert.equal(h.window.count(), 0);
+    assert.equal(h.timers.size, 0);
+});
+
+test('unrelated pointer cannot move or finish an owned drag', () => {
+    const h = gestureHarness(true);
+    h.trigger.emit('pointerdown', h.pointer(1));
+    h.trigger.emit('pointerdown', h.pointer(2));
+    h.window.emit('pointermove', h.pointer(2, 180, 180));
+    h.window.emit('pointerup', h.pointer(2));
+    assert.equal(h.state().gesturePointerId, 1);
+    assert.equal(h.moved.length, 0);
+    assert.equal(h.window.count(), 4);
+    h.window.emit('pointermove', h.pointer(1, 140, 150));
+    assert.deepEqual(h.moved, [[140, 150]]);
+    h.window.emit('pointerup', h.pointer(1, 140, 150));
+    assert.equal(h.saved(), 1);
+    assert.deepEqual(h.released, [1]);
+    assert.equal(h.window.count(), 0);
+    assert.equal(h.state().gesturePointerId, null);
+});
+
+test('another finger cannot cancel long press; long press does not persist drag', () => {
+    const h = gestureHarness(true);
+    h.trigger.emit('pointerdown', h.pointer(1));
+    h.window.emit('pointercancel', h.pointer(2));
+    h.fire(550);
+    assert.equal(h.opened(), 1);
+    assert.equal(h.state().dragging, false);
+    assert.equal(h.state().suppressNextClick, true);
+    h.window.emit('pointerup', h.pointer(1));
+    assert.equal(h.saved(), 0);
+    assert.equal(h.window.count(), 0);
+    h.fire(850);
+    assert.equal(h.state().suppressNextClick, false);
+});
+
+test('pointer cancel and window blur clean up the owned gesture', () => {
+    const h = gestureHarness(true);
+    h.trigger.emit('pointerdown', h.pointer(1));
+    h.window.emit('pointercancel', h.pointer(1));
+    assert.equal(h.window.count(), 0);
+    assert.equal(h.timers.size, 0);
+    h.trigger.emit('pointerdown', h.pointer(2));
+    h.window.emit('blur');
+    assert.equal(h.window.count(), 0);
+    assert.equal(h.timers.size, 0);
+    assert.equal(h.state().gesturePointerId, null);
+    assert.equal(h.state().dragging, false);
+    assert.equal(h.trigger.style.touchAction, '');
+});
+
+test('destroy releases active gesture, trigger handler and both timers', () => {
+    const h = gestureHarness(true);
+    h.trigger.emit('pointerdown', h.pointer(1));
+    h.window.emit('pointermove', h.pointer(1, 140, 150));
+    h.window.emit('pointerup', h.pointer(1));
+    h.trigger.emit('pointerdown', h.pointer(2));
+    assert.equal(h.timers.size, 2);
+    h.destroy();
+    assert.equal(h.window.count(), 0);
+    assert.equal(h.trigger.count(), 0);
+    assert.equal(h.timers.size, 0);
+    assert.equal(h.state().gesturePointerId, null);
+    assert.equal(h.state().dragging, false);
+    assert.equal(h.state().suppressNextClick, false);
 });
