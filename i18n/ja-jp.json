@@ -155,8 +155,8 @@
   "worldInfoInfo.nav.entryUnavailable": "エディターで項目を開けません。",
   "worldInfoInfo.toast.title": "ワールドインフォ情報",
   "worldInfoInfo.nav.unexpected": "ロア項目を開けませんでした。",
-  "worldInfoInfo.logic.AND_ANY": "1つ以上一致",
-  "worldInfoInfo.logic.AND_ALL": "すべて一致",
-  "worldInfoInfo.logic.NOT_ANY": "すべて不一致",
-  "worldInfoInfo.logic.NOT_ALL": "1つ以上不一致"
+  "worldInfoInfo.logic.AND_ANY": "AND ANY",
+  "worldInfoInfo.logic.AND_ALL": "AND ALL",
+  "worldInfoInfo.logic.NOT_ANY": "NOT ANY",
+  "worldInfoInfo.logic.NOT_ALL": "NOT ALL"
 }

@@ -155,8 +155,8 @@
   "worldInfoInfo.nav.entryUnavailable": "L’entrée est indisponible dans l’éditeur.",
   "worldInfoInfo.toast.title": "Infos de World Info",
   "worldInfoInfo.nav.unexpected": "Impossible d’ouvrir l’entrée de lore.",
-  "worldInfoInfo.logic.AND_ANY": "au moins un correspond",
-  "worldInfoInfo.logic.AND_ALL": "tous correspondent",
-  "worldInfoInfo.logic.NOT_ANY": "aucun ne correspond",
-  "worldInfoInfo.logic.NOT_ALL": "au moins un ne correspond pas"
+  "worldInfoInfo.logic.AND_ANY": "AND ANY",
+  "worldInfoInfo.logic.AND_ALL": "AND ALL",
+  "worldInfoInfo.logic.NOT_ANY": "NOT ANY",
+  "worldInfoInfo.logic.NOT_ALL": "NOT ALL"
 }

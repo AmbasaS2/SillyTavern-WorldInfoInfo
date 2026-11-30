@@ -155,8 +155,8 @@
   "worldInfoInfo.nav.entryUnavailable": "La entrada no está disponible en el editor.",
   "worldInfoInfo.toast.title": "Info de World Info",
   "worldInfoInfo.nav.unexpected": "No se pudo abrir la entrada de lore.",
-  "worldInfoInfo.logic.AND_ANY": "coincide al menos uno",
-  "worldInfoInfo.logic.AND_ALL": "coinciden todos",
-  "worldInfoInfo.logic.NOT_ANY": "no coincide ninguno",
-  "worldInfoInfo.logic.NOT_ALL": "no coincide al menos uno"
+  "worldInfoInfo.logic.AND_ANY": "AND ANY",
+  "worldInfoInfo.logic.AND_ALL": "AND ALL",
+  "worldInfoInfo.logic.NOT_ANY": "NOT ANY",
+  "worldInfoInfo.logic.NOT_ALL": "NOT ALL"
 }

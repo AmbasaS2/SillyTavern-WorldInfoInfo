@@ -30,7 +30,7 @@ Lorebook Manager and Cherry&Solti's lorebook translator are optional. The core l
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.24.**
+**Current version: 1.7.1-ambasa.25.**
 
 .23 hides the count badge until at least one lore entry is verified and keeps the badge circular, including during its existing animation.
 
@@ -216,7 +216,7 @@ No cleanup command or background file scan is needed.
 
 ## 🌍 Interface Languages
 
-The interface follows SillyTavern's language setting. English, Korean, Japanese, Simplified Chinese, Traditional Chinese, Spanish, and French UI strings are included, including navigation notices and keyword-condition labels. Unsupported UI languages fall back to English. Interface localization does not translate lorebook contents.
+The interface follows SillyTavern's language setting. English, Korean, Japanese, Simplified Chinese, Traditional Chinese, Spanish, and French UI strings are included, including navigation notices. Keyword-condition operators retain their original English labels in every locale; the Korean list token footer also keeps the original `Total` label. Unsupported UI languages fall back to English. Interface localization does not translate lorebook contents.
 
 ## 🔀 What’s new?
 
@@ -310,7 +310,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 1.7.1-ambasa.24.**
+**현재 버전: 1.7.1-ambasa.25.**
 
 .23에서는 주입이 확인된 로어가 없으면 숫자 배지를 숨기고, 기존 애니메이션 중에도 배지의 원형을 유지합니다.
 
