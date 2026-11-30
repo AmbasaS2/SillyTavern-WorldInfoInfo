@@ -33,7 +33,7 @@ This fork uses the same internal identifier as the existing WorldInfo Info. Remo
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.25.**
+**Current version: 1.7.1-ambasa.26.**
 
 > Roleplay as usual → check the verified lore count on the book button → open the book → tap an entry you're curious about!
 >
@@ -158,10 +158,12 @@ A token count calculated on the combined bodies can differ from the sum of the i
 | --- | --- |
 | Inserted lore | Verified in the pre-send request. |
 | Activated but not inserted | Activated, but verified as omitted, e.g. the preset insertion section was disabled or the entry was excluded during input assembly. |
-| Insertion unverified | Only the count is shown when insertion evidence is insufficient. **Unverified does not mean not inserted!** |
+| Insertion unverified | Expand the initially folded section to inspect activated entries and their evidence (matching text only, repeated/overlapping, not found, or insufficient evidence). **Unverified does not mean not inserted!** |
 | Lore that never activated | This version focuses on verifying insertion of activated entries. Entries that never activated are not listed individually. |
 
 Tap an underlined term or activation icon to expand its explanation. You can inspect recorded evidence for confirmed insertions and omissions; display and capture limits apply.
+
+The omitted and unverified sections start collapsed; details are built only on expansion and are not included in verified token totals. Text Completion support uses correlated host request data (Kobold, Horde, Text Generation WebUI and NovelAI), exact native story-template fields literal outlet substitutions, and unambiguous non-instruct depth/Author’s Note groups. Complex templates, unsupported macros, changed payloads and uncertain paths remain unverified; no additional AI calls or macro execution. Chat Completion also recognizes a complete uniquely retained native block wrapped by another extension in the same request message.
 
 **🔮 Also using Lorebook Ordering (Sloth / STLO fork)?**
 
@@ -463,11 +465,13 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 <b>발동했지만 주입되지 않은 로어</b><br />발동은 했는데 프리셋의 삽입 구역이 꺼져 있거나 입력 구성 중 제외된 것이 확인된 항목.
 
-<b>주입 여부 미확인</b><br />삽입 경로나 근거가 부족한 경우 개수만 표시합니다. <b>미확인은 미주입이라는 뜻이 아니에요!</b>
+<b>주입 여부 미확인</b><br />삽입 경로나 근거가 부족한 항목은 기본 접힌 영역에 표시됩니다. 펼치면 본문 일치, 중복·겹침, 원문 미발견, 확인 정보 부족 등의 근거를 확인할 수 있습니다. <b>미확인은 미주입이라는 뜻이 아니에요!</b>
 
 <b>발동하지 않은 로어</b><br />현재 버전은 발동한 항목의 실제 주입 확인에 집중합니다. 처음부터 발동하지 않은 항목은 개별 목록에 표시하지 않습니다.
 
 밑줄이 있는 짧은 용어나 발동 아이콘을 눌러 보세요. 무슨 뜻인지 설명이 펼쳐집니다. <br />확인된 주입과 제외 항목의 기록된 근거를 확인할 수 있으며, 표시 한도와 기록 범위가 적용됩니다.
+
+미주입·미확인 영역은 기본 접힘이며, 펼칠 때만 상세 행을 생성합니다. 확인되지 않은 항목은 배지와 토큰 합계에 포함하지 않습니다. Text Completion(Kobold, Horde, Text Generation WebUI, NovelAI)은 실제 호스트 요청과 정적 스토리 템플릿, 명시적인 아웃렛 치환 및 명확한 비-Instruct Depth/작가 노트 경로를 대조합니다. Chat Completion에서는 같은 요청 메시지 안에 원래 로어 블록이 통째로 고유하게 보존된 경우의 앞뒤 추가 문구도 허용합니다. 복합 매크로, 변형된 요청 등 근거 부족 경로는 미확인으로 유지합니다. 별도 AI 호출이나 매크로 재실행은 없습니다.
 
 <b>🔮 게으름뱅이 STLO(로어북 예산 관리기)를 함께 쓰신다면?</b>
 

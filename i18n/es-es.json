@@ -75,7 +75,7 @@
   "worldInfoInfo.insight.title": "Análisis de lore",
   "worldInfoInfo.insight.waiting": "Comprobando la solicitud real…",
   "worldInfoInfo.insight.empty": "No hay datos de RP capturados en este chat. Genera primero una respuesta.",
-  "worldInfoInfo.insight.note": "El botón del libro y las estadísticas de tokens solo incluyen lore cuya inserción se verificó en la solicitud. La lista de omitidos solo muestra omisiones verificadas. Pulsa un término subrayado para ver su significado. Los tokens son estimaciones.",
+  "worldInfoInfo.insight.note": "Solo las inserciones verificadas cuentan en la lista y las estimaciones. Abre las secciones plegadas de omisiones o inserciones no verificadas para ver detalles. La coincidencia de texto no demuestra la inserción. Pulsa los términos subrayados para ver su significado. Los tokens son estimaciones.",
   "worldInfoInfo.insight.activated": "Lore activado (visible)",
   "worldInfoInfo.insight.matched": "Lore insertado confirmado",
   "worldInfoInfo.insight.unresolved": "Inserción sin verificar",
