@@ -1897,7 +1897,11 @@ const init = ()=>{
         void Promise.all([...missing].map(async ([book, items]) => {
             const snapshot = await session.read(book);
             if (!isCurrent()) return;
-            for (const item of items) apply(item, displayWiTitle(item.entry, snapshot));
+            for (const item of items) {
+                // A Manager translation may have arrived in memory while reading.
+                apply(item, managerTranslatedTitle(item.entry, null, extension_settings['simple-lorebook']) ||
+                    displayWiTitle(item.entry, snapshot));
+            }
         })).then(finish);
     }
 
