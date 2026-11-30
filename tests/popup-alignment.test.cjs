@@ -79,6 +79,7 @@ function gestureHarness(drag = false) {
     const ctx = vm.createContext({
         window, trigger,
         extension_settings: { worldInfoInfo: { drag } },
+        panel: { classList: { remove() {} } },
         configPanel: { classList: { add() { opened++; } } },
         getVisibleBounds: () => ({ left: 0, top: 0, right: 500, bottom: 500 }),
         clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
