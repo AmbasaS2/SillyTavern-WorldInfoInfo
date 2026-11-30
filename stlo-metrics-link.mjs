@@ -2,6 +2,17 @@
 // A missing or obsolete companion is never a dependency of RP or the reader.
 const validCount=n=>Number.isSafeInteger(n)&&n>=0;
 export const metricsKey=entry=>JSON.stringify([entry.world,entry.uid]);
+export function loreRoute(entry,outlet=entry.position===7){
+    if(outlet)return 'outlet:'+entry.outletName;
+    if(entry.position===4)return 'depth:'+(entry.depth??4)+':'+(entry.role??0);
+    return 'position:'+entry.position;
+}
+
+export function completeLoreGroup(capture,rows,additionalRoutes=[]){
+    if(!capture.incompleteRoutes)return !capture.truncated&&capture.observed===capture.rows.length;
+    return additionalRoutes.every(route=>!capture.incompleteRoutes.has(route))&&
+        rows.every(row=>!capture.incompleteRoutes.has(loreRoute(row.entry,row.outlet)));
+}
 const sources=new Set(['all','native','adaptive-durable','adaptive-concise','adaptive-role','adaptive-anchors','adaptive-recent']);
 
 export function connectStloMetrics(getBridge=()=>globalThis.STLOMemoryMetrics){
@@ -102,36 +113,55 @@ export function matchesNativeLoreGroup(rows,content,format){
     return offset===body.length;
 }
 
+// A dedicated native slot containing one eligible entry establishes its
+// rendered body. A joined slot has no per-entry markers, so multiple
+// entries need a complete exact match.
+export function resolveNativeLoreGroup(rows,content,format=s=>s){
+    if(typeof content!=='string'||content.length>524288||!content.trim())return [];
+    if(matchesNativeLoreGroup(rows,content,format))return rows;
+    if(rows.length!==1||!rows[0].native||!rows[0].text.trim())return [];
+    const marker='\u0000stwii-native-slot\u0000';
+    const wrapped=format(marker);
+    if(typeof wrapped!=='string')return [];
+    const at=wrapped.indexOf(marker);
+    if(at<0||at!==wrapped.lastIndexOf(marker))return [];
+    const prefix=wrapped.slice(0,at),suffix=wrapped.slice(at+marker.length);
+    if(!content.startsWith(prefix)||!content.endsWith(suffix)||content.length<=prefix.length+suffix.length)return [];
+    const body=content.slice(prefix.length,content.length-suffix.length);
+    return body.trim()&&format(body)===content?[{...rows[0],text:body}]:[];
+}
+
 // The dedicated PromptManager collection establishes source. Bind its
 // complete block to a unique exact message from this assembly; unrelated
 // collections need not be byte-for-byte equal.
 export function buildStructuredProof(capture,info){
     const result=[];
-    if(capture.truncated||!Array.isArray(info?.messages)||
+    if(!Array.isArray(info?.messages)||
         info.messages.length>4096||typeof info.formatWorldInfo!=='function'||
         !info.structure||info.squashed===true)return result;
-    if(capture.observed!==capture.rows.length)return result;
     try{
         const root=info.structure.getCollection?.();
         if(!Array.isArray(root)||root.length>4096)return result;
         const keys=new Set();
         for(const row of capture.rows){
             const key=metricsKey(row.entry);
-            if(keys.has(key))return [];
+            if(keys.has(key)&&!capture.incompleteRoutes)return [];
             keys.add(key);
         }
         for(const [position,identifier] of [[info.beforePosition,'worldInfoBefore'],[info.afterPosition,'worldInfoAfter']]){
             if(!Number.isInteger(position))continue;
             const group=capture.rows.filter(row=>row.entry.position===position&&!row.outlet&&row.text.length>0);
+            if(!completeLoreGroup(capture,group))continue;
             const collections=root.filter(item=>item?.identifier===identifier);
             if(collections.length!==1)continue;
             const children=collections[0].getCollection?.();
             if(!Array.isArray(children)||children.length!==1||children[0]?.identifier!==identifier)continue;
             const source=children[0],text=source.content,role=source.role,name=source.name||'';
-            if(!matchesNativeLoreGroup(group,text,info.formatWorldInfo))continue;
+            const resolved=resolveNativeLoreGroup(group,text,info.formatWorldInfo);
+            if(!resolved.length)continue;
             const matches=info.messages.filter(message=>message?.content===text&&message.role===role&&(message.name||'')===name);
             if(matches.length!==1)continue;
-            const ordered=group.sort((a,b)=>b.entry.order-a.entry.order).reverse();
+            const ordered=resolved.slice().sort((a,b)=>b.entry.order-a.entry.order).reverse();
             result.push({message:matches[0],text,role,name,entries:ordered.map(row=>({key:metricsKey(row.entry),text:row.text+'\n'}))});
         }
     }catch{return [];}
@@ -176,7 +206,8 @@ export function confirmStructuredProof(blocks,messages,correlatedOriginals=null)
 
 export function buildInjectionRecords(capture,isVisible,scanComplete){
     const records=[],seen=new Set();
-    let complete=!capture.truncated&&(!capture.promptLimited||capture.requestProofChecked===true)&&
+    let complete=!capture.truncated&&(!capture.incompleteRoutes||capture.incompleteRoutes.size===0)&&
+        (!capture.promptLimited||capture.requestProofChecked===true)&&
         (capture.observed===capture.rows.length||(capture.observed===null&&scanComplete&&capture.rows.length===0));
     for(const row of capture.rows){
         const key=metricsKey(row.entry);

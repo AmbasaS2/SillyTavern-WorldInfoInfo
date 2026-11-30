@@ -1,4 +1,4 @@
-import { matchesNativeLoreGroup, metricsKey } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup, metricsKey } from './stlo-metrics-link.mjs';
 
 // ST 1.19.1 text transports. Observe only the positive RP assembly and the
 // resulting host request, never re-run Handlebars, macros, filters or regex.
@@ -67,9 +67,8 @@ export function observeTextPromptAssembly(events,types,readConfig,readExtensions
     }};
 }
 
-function groupMatches(rows,value){
-    return rows.length>0&&rows.every(r=>literal(r.text)&&r.text.trim())&&
-        matchesNativeLoreGroup(rows,value,s=>s);
+function nativeRows(capture,rows,value){
+    return completeLoreGroup(capture,rows)&&literal(value)?resolveNativeLoreGroup(rows,value):[];
 }
 function confirmRows(proven,rows,normalizedPayload){
     for(const row of rows){
@@ -123,14 +122,16 @@ function staticStory(template,vars){
     return {output,used};
 }
 
-function nativeOutlets(rows,ext){
+function nativeOutlets(capture,rows,ext){
     const groups=groupBy(rows.filter(r=>r.outlet&&text(r.entry.outletName)&&r.entry.outletName),r=>r.entry.outletName);
     const outlets=new Map();
     for(const [name,group] of groups){
         const p=ext.get('customWIOutlet_'+name);
-        if(!p||p.position!==-1||p.dynamic||!group.every(r=>literal(r.text)&&r.text.trim()&&Number.isFinite(r.entry.order)))continue;
+        if(!p||p.position!==-1||p.dynamic||!completeLoreGroup(capture,group)||
+            !group.every(r=>r.text.trim()&&Number.isFinite(r.entry.order)))continue;
         const value=group.slice().sort((a,b)=>b.entry.order-a.entry.order).map(r=>r.text).join('\n');
-        if(p.value===value)outlets.set(name,{value,rows:group});
+        const resolved=p.value===value&&literal(value)?group:nativeRows(capture,group,p.value);
+        if(resolved.length)outlets.set(name,{value:p.value,rows:resolved});
     }
     return outlets;
 }
@@ -154,10 +155,10 @@ function expandOutlets(raw,outlets){
 
 export function buildTextProof(capture,trace,positions){
     const result=empty();
-    if(!trace||!capture||capture.truncated||capture.observed!==capture.rows.length)return result;
+    if(!trace||!capture)return result;
     const {values:v,messages,ext,config:c,combined,payload}=trace;
     const rows=capture.rows,keys=new Set(rows.map(r=>metricsKey(r.entry)));
-    if(keys.size!==rows.length)return result;
+    if(keys.size!==rows.length&&!capture.incompleteRoutes)return result;
     try{
         const normalize=s=>{let out=s.replace(/\r/g,'');if(c.collapse)out=out.replace(/\n+/g,'\n');return out;};
         const chatStart=c.chatStart??'',preamble=c.api==='novel'?v.naiPreamble:'';
@@ -171,7 +172,7 @@ export function buildTextProof(capture,trace,positions){
             (c.api==='novel'?preamble+'\n':'')+(chatStart?chatStart+'\n':'')+chatText+v.generatedPromptCache);
         if(nativeCombined!==combined)return result;
         const normalizedPayload=norm(payload);
-        const outlets=c.skipWIAN?new Map():nativeOutlets(rows,ext);
+        const outlets=c.skipWIAN?new Map():nativeOutlets(capture,rows,ext);
         // The actual native lore blocks have exact entry order and boundaries.
         const before=rows.filter(r=>r.entry.position===positions.before&&!r.outlet);
         const after=rows.filter(r=>r.entry.position===positions.after&&!r.outlet);
@@ -187,9 +188,9 @@ export function buildTextProof(capture,trace,positions){
         const storyUnused=[];
         if(storyValid){
             for(const [group,value,names] of [[before,v.worldInfoBefore,['wiBefore','loreBefore']],[after,v.worldInfoAfter,['wiAfter','loreAfter']]]){
-                if(!groupMatches(group,value))continue;
-                if(names.some(n=>rendered.used.has(n)))storyRows.push(...group);
-                else storyUnused.push(...group);
+                const resolved=nativeRows(capture,group,value);
+                if(names.some(n=>rendered.used.has(n)))storyRows.push(...resolved);
+                else storyUnused.push(...resolved);
             }
             storyRows.push(...expanded.rows);
             if(!storyInChat)confirmRows(result.proven,storyRows,normalizedPayload);
@@ -210,7 +211,8 @@ export function buildTextProof(capture,trace,positions){
         let noteRows=[];
         if(text(c.noteBase)&&note&&(noteTop.length||noteBottom.length)){
             const order=group=>group.slice().sort((a,b)=>b.entry.order-a.entry.order).reverse().map(r=>r.text).join('\n');
-            if([...noteTop,...noteBottom].every(r=>literal(r.text)&&Number.isFinite(r.entry.order))&&
+            if(completeLoreGroup(capture,[...noteTop,...noteBottom],['position:2','position:3'])&&
+                [...noteTop,...noteBottom].every(r=>literal(r.text)&&Number.isFinite(r.entry.order))&&
                 (order(noteTop)+'\n'+c.noteBase+'\n'+order(noteBottom)).replace(/(^\n)|(\n$)/g,'')===note.value)noteRows=[...noteTop,...noteBottom];
         }
         const depthGroups=new Map();
@@ -221,25 +223,42 @@ export function buildTextProof(capture,trace,positions){
             if(!depthGroups.has(slot))depthGroups.set(slot,{role:p.role,parts:[],rows:[]});
             const group=depthGroups.get(slot);group.parts.push(p.value.trim());
             const native=depthRows.get(id);
-            if(native&&groupMatches(native,p.value))group.rows.push(...native);
-            if(id==='2_floating_prompt')group.rows.push(...noteRows);
+            if(native)group.rows.push(...nativeRows(capture,native,p.value));
+            if(id==='2_floating_prompt'){group.note=true;group.rows.push(...noteRows);}
             if(id==='__STORY_STRING__'&&storyInChat&&storyValid&&p.value===story)group.rows.push(...storyRows);
         }
         const candidates=[];
         for(const g of depthGroups.values()){
             const expandedGroup=expandOutlets(g.parts.join('\n').trimStart(),outlets);
-            if(!expandedGroup)return result;
+            if(!expandedGroup)continue;
             const name=g.role===1?v.user:g.role===2?v.char:'';
             candidates.push({...g,rows:[...g.rows,...expandedGroup.rows],formatted:(name?name+': ':'')+expandedGroup.output+'\n'});
         }
         const multiplicity=new Map(),actual=new Map();
+        const location={records:[],depths:new Map(),noteDepth:undefined};
         for(const g of candidates)multiplicity.set(g.formatted,(multiplicity.get(g.formatted)??0)+1);
-        for(const m of messages)if(m.injected)actual.set(m.message,(actual.get(m.message)??0)+1);
-        for(const group of candidates){
-            if(!group.rows.length||multiplicity.get(group.formatted)!==1||actual.get(group.formatted)!==1)continue;
-            confirmRows(result.proven,group.rows,normalizedPayload);
+        for(let index=messages.length-1;index>=0;index--){
+            const message=messages[index];
+            if(!message.injected){
+                location.records.push({text:message.message,formatted:true});
+                continue;
+            }
+            actual.set(message.message,actual.has(message.message)?null:location.records.length);
         }
+        location.records.reverse();
+        for(const group of candidates){
+            const depth=actual.get(group.formatted);
+            if(!Number.isInteger(depth)||multiplicity.get(group.formatted)!==1)continue;
+            if(group.note)location.noteDepth=depth;
+            confirmRows(result.proven,group.rows,normalizedPayload);
+            for(const row of group.rows){
+                const id=metricsKey(row.entry);
+                if(!result.proven.has(id))continue;
+                location.depths.set(id,location.depths.has(id)?null:depth);
+            }
+        }
+        if(location.records.length)result.location=location;
         for(const id of result.proven.keys())result.excluded.delete(id);
-    }catch{return empty();}
+    }catch{return result;}
     return result;
 }

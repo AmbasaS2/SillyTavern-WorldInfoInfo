@@ -33,7 +33,7 @@ This fork uses the same internal identifier as the existing WorldInfo Info. Remo
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.27.**
+**Current version: 1.7.1-ambasa.28.**
 
 > Roleplay as usual → check the verified lore count on the book button → open the book → tap an entry you're curious about!
 >
@@ -330,7 +330,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 1.7.1-ambasa.25.**
+**현재 버전: 1.7.1-ambasa.28.**
 
 평소처럼 롤플 → 책 버튼의 주입 확인 로어 수 표시 확인 → 책 버튼 누르기 → 궁금한 로어 제목 누르기!
 

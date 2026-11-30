@@ -27,13 +27,13 @@ async function harness(added = [], regex = text => text) {
     });
     vm.runInContext(functions, ctx);
     return {
-        verify(entries,prompt,confirmed=[]){
+        verify(entries,prompt,confirmed=[],rendered=new Map()){
             const cap=createInsightCapture(1,'chat',entries.length);
             ctx.captureWiCandidates(entries,{prompt},cap);
             cap.setPrompt(typeof prompt==='string'?[prompt]:requestTextParts(prompt),null,'request');
             for(const entry of confirmed){
                 const row=cap.rows.find(row=>row.entry===entry);
-                if(row&&row.text.trim()&&entry.disable!==true)cap.proven.set(JSON.stringify([entry.world,entry.uid]),row.text+'\n');
+                if(row&&row.text.trim()&&entry.disable!==true)cap.proven.set(JSON.stringify([entry.world,entry.uid]),(rendered.get(entry)??row.text)+'\n');
             }
             return ctx.applyConfirmedWiEntries(cap);
         },
@@ -76,11 +76,14 @@ test('Jev retains precedence and receives the route suffix',async()=>{
     assert.ok(original.startsWith('🔮'));
     h.verify([e],e.content,[e]);assert.equal(h.label(e),original+' · 아웃렛 경유');
 });
-test('rendered content is verified without writing entry properties',async()=>{
-    const h=await harness([],text=>text.replace('unique','processed'));
+test('native rendered proof needs no Regex replay or mutation of the entry',async()=>{
+    let calls=0;
+    const h=await harness([],()=>{calls++;throw Error('Regex must not be invoked');});
     const e=Object.freeze({...outlet});
-    assert.equal(h.verify([e],'A processed memory.',[e]).length,1);
-    assert.equal(h.verify([e],e.content,[e]).length,0);
+    const rendered=new Map([[e,'A processed memory.']]);
+    assert.equal(h.verify([e],'A processed memory.',[e],rendered).length,1);
+    assert.equal(h.verify([e],e.content,[e],rendered).length,0);
+    assert.equal(calls,0);
     assert.equal(Object.keys(e).length,Object.keys(outlet).length);
 });
 test('all locales include exactly one outlet route label', () => {

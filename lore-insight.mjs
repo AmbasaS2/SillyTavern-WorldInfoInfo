@@ -1,4 +1,4 @@
-import { connectStloMetrics, metricsKey, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
+import { connectStloMetrics, metricsKey, loreRoute, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
 import { buildTraceEvidence } from './prompt-inclusion.mjs';
 import { buildTextProof } from './text-prompt-inclusion.mjs';
 
@@ -25,17 +25,39 @@ export function createInsightCapture(serial,chatId,observed,scope=null) {
     const capture={
         serial,chatId,observed,scope,rows:[],parts:null,source:'assembled',promptLimited:false,truncated:false,measurement:null,
         proven:new Map(),excluded:new Map(),inspection:null,requestProofChecked:false,
+        get full(){return capture.rows.length>=MAX_ROWS;},
         setPrompt(parts,_normalized,source='assembled') {
             capture.source=source;
             capture.parts=boundedParts(parts);
             capture.promptLimited=capture.parts===null;
             capture.measurement=null;capture.inspection=null;capture.proven=new Map();capture.excluded=new Map();capture.requestProofChecked=false;
         },
-        add(entry,rendered,outlet=false) {
+        add(entry,rendered,outlet=false,native=false) {
             if(typeof rendered!=='string')rendered='';
             if(capture.rows.length>=MAX_ROWS||chars+rendered.length>MAX_CHARS){capture.truncated=true;return;}
             chars+=rendered.length;
-            capture.rows.push({entry,text:rendered,outlet});
+            capture.rows.push({entry,text:rendered,outlet,...(native?{native:true}:{})});
+        },
+        seal(entries){
+            // The two Author's Note positions share one host string. Track
+            // both counts even when one side had no room in the capture.
+            const counts=new Map([['position:2',0],['position:3',0]]),keys=new Map(),incomplete=new Set();
+            for(const row of capture.rows){
+                const route=loreRoute(row.entry,row.outlet),key=metricsKey(row.entry);
+                const count=counts.get(route)??0;
+                counts.set(route,count+1);
+                if(keys.has(key)){incomplete.add(route);incomplete.add(keys.get(key));}
+                else keys.set(key,route);
+            }
+            if(entries.length!==capture.rows.length)capture.truncated=true;
+            if(capture.truncated){
+                for(const entry of entries){
+                    const route=loreRoute(entry);
+                    if(counts.has(route))counts.set(route,counts.get(route)-1);
+                }
+                for(const [route,remaining] of counts)if(remaining!==0)incomplete.add(route);
+            }
+            capture.incompleteRoutes=incomplete;
         },
     };
     return capture;
@@ -98,14 +120,14 @@ export function inspectInsight(capture) {
         }
         return hits;
     }
-    for(const {entry,text,outlet=false} of capture.rows){
+    for(const {entry,text,outlet=false,native=false} of capture.rows){
         const id=JSON.stringify([entry.world,entry.uid]);
         if(ids.has(id)){
             const existing=ids.get(id);
             if(existing.originalText!==text)existing.status='ambiguous';
             continue;
         }
-        const needle=normalize(text),row={entry,text,originalText:text,outlet,status:'unknown',tokens:null};
+        const needle=normalize(text),row={entry,text,originalText:text,outlet,status:'unknown',tokens:null,...(native?{native:true}:{})};
         ids.set(id,row);rows.push(row);
         if(!parts.length||!needle)continue;
         let hits=locate(needle,row);
@@ -128,11 +150,11 @@ export function inspectInsight(capture) {
     // elsewhere. The evidence publisher never uses ordinary substring matches.
     for(const row of rows){
         const id=metricsKey(row.entry),proven=capture.proven?.get(id);
-        const original=normalize(row.originalText);
+        const original=normalize(row.native?proven:row.originalText);
         row.sourceVerified=capture.source==='request'&&!!original&&
-            typeof proven==='string'&&proven===row.originalText+'\n'&&
+            typeof proven==='string'&&(row.native||proven===row.originalText+'\n')&&
             (capture.promptLimited?capture.requestProofChecked===true:parts.some(part=>part.includes(original)));
-        if(row.sourceVerified){row.status='matched';row.text=row.originalText;}
+        if(row.sourceVerified){row.status='matched';row.text=row.native?proven.slice(0,-1):row.originalText;}
         else if(capture.excluded?.has(id)){row.status='excluded';row.exclusion=capture.excluded.get(id);}
     }
     return rows;
@@ -153,10 +175,12 @@ export function verifiedInsightRows(capture){
         const id=metricsKey(row.entry);
         if(seen.has(id))continue;
         seen.add(id);
-        if(capture.proven?.get(id)!==row.text+'\n')continue;
-        const body=normalize(row.text);
+        const proof=capture.proven?.get(id);
+        if(typeof proof!=='string'||!row.native&&proof!==row.text+'\n')continue;
+        const rendered=row.native?proof.slice(0,-1):row.text;
+        const body=normalize(rendered);
         if(body&&(capture.promptLimited?capture.requestProofChecked===true:parts.some(part=>part.includes(body))))
-            result.push({...row,sourceVerified:true,status:'matched',tokens:null});
+            result.push({...row,text:rendered,sourceVerified:true,status:'matched',tokens:null});
     }
     return result;
 }
@@ -229,7 +253,7 @@ export async function estimateInsight(rows,capture,countText,stillCurrent,allVis
     const result={total:previous?.total??null,prompt:previous?.prompt??null,limited:matched.length>MAX_MEASURE||capture.truncated||capture.promptLimited,failed:false};
     if(!stillCurrent())return null;
     const combined=matched.map(r=>r.text).join('\n');
-    if(matched.length&&combined.length<=MAX_CHARS&&!capture.truncated&&(!capture.promptLimited||capture.requestProofChecked===true)){
+    if(matched.length&&combined.length<=MAX_CHARS&&(!capture.promptLimited||capture.requestProofChecked===true)){
         if(!validCount(result.total))result.total=await countText(combined);
         if(!stillCurrent())return null;
         if(!validCount(result.total))result.failed=true;
@@ -308,7 +332,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                 capture.setPrompt([trace.payload],null,'request');
                 capture.scope=readScope();
                 const evidence=buildTextProof(capture,trace,requestInfo.positions);
-                capture.proven=evidence.proven;capture.excluded=evidence.excluded;
+                capture.proven=evidence.proven;capture.excluded=evidence.excluded;capture.location=evidence.location;
                 capture.requestProofChecked=true;
             }catch{}
             accept(capture);return;
@@ -342,6 +366,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                             const unchanged=assembled&&data.messages.length===assembled.length&&assembled.every((item,i)=>
                                 data.messages[i]?.content===item.content&&data.messages[i].role===item.role&&(data.messages[i].name||'')===item.name);
                             capture.excluded=unchanged?traced.excluded:new Map();
+                            capture.location=unchanged?traced.location:null;
                         }
                     }catch{}
                     stopWatching();accept(capture);
@@ -508,7 +533,9 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         const grid=element('div','stwii--insight-grid');
         grid.append(card(t('insight.matched'),()=>t('insight.count',matched.length)),card(t('insight.total'),totalLabel));
         report.append(grid);
-        if(excluded.length||unresolved.length)report.append(element('p','stwii--insight-note',t('insight.evidence.summary',excluded.length,unresolved.length)));
+        const unavailable=Math.max(0,(capture.observed??capture.rows.length)-capture.rows.length);
+        if(excluded.length||unresolved.length||unavailable)
+            report.append(element('p','stwii--insight-note',t('insight.evidence.summary',excluded.length,unresolved.length+unavailable)));
         const ratioCard=card(t('insight.share'),ratioLabel);ratioCard.append(bar(ratio));report.append(ratioCard);
         if(!allVisible)report.append(element('p','stwii--insight-note',t('insight.visible')));
         const limitNote=element('p','stwii--insight-note',t('insight.limit'));

@@ -1,4 +1,4 @@
-import { matchesNativeLoreGroup } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup } from './stlo-metrics-link.mjs';
 
 // Read-only observation of the actual ST 1.19.1 prompt assembly.
 // Preserve native return values, errors and object contents. Never run a macro
@@ -232,9 +232,11 @@ function outletGroups(capture,trace){
         groups.get(row.entry.outletName).push(row);
     }
     for(const [name,rows] of groups){
-        const expected=validGroup(rows)?orderRows(rows).map(r=>r.text).join('\n'):null;
+        if(!completeLoreGroup(capture,rows)){groups.delete(name);continue;}
         const p=trace.extensions.get('customWIOutlet_'+name);
-        if(!expected||p?.value!==expected||p.position!==-1)groups.delete(name);
+        const expected=validGroup(rows)?orderRows(rows).map(r=>r.text).join('\n'):null;
+        const resolved=p?.position===-1?(p.value===expected?rows:resolveNativeLoreGroup(rows,p.value)):[];
+        if(resolved.length)groups.set(name,resolved);else groups.delete(name);
     }
     return groups;
 }
@@ -299,11 +301,8 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                     const position=p.id==='worldInfoBefore'?info.beforePosition:p.id==='worldInfoAfter'?info.afterPosition:null;
                     if(Number.isInteger(position)){
                         const rows=capture.rows.filter(r=>!r.outlet&&r.entry.position===position&&r.text);
-                        if(validGroup(rows)){
-                            const joined=orderRows(rows).reverse().map(r=>r.text).join('\n');
-                            const expected=info.formatWorldInfo(joined);
-                            if(isText(expected)&&expected.includes(joined)&&p.content===expected)sources.push(...rows);
-                        }
+                        if(completeLoreGroup(capture,rows))
+                            sources.push(...resolveNativeLoreGroup(rows,p.content,info.formatWorldInfo));
                     }
                     if(p.id==='authorsNote'&&noteRows.length&&p.content===trace.extensions.get('2_floating_prompt')?.value)sources.push(...noteRows);
                 }
@@ -332,14 +331,16 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                         if(p.id!==('customDepthWI_'+d+'_'+p.role))continue;
                         const depthRows=capture.rows.filter(row=>!row.outlet&&row.entry.position===info.depthPosition&&
                             (row.entry.depth??4)===d&&(row.entry.role??0)===p.role);
-                        if(validGroup(depthRows)&&orderRows(depthRows).reverse().map(row=>row.text).join('\n')===p.value&&!p.value.includes('{{'))rows.push(...depthRows);
+                        if(completeLoreGroup(capture,depthRows)&&!p.value.includes('{{'))
+                            rows.push(...resolveNativeLoreGroup(depthRows,p.value));
                     }
                     const content=[roleText,expanded.text].filter(Boolean).map(s=>s.trim()).join('\n');
-                    options.push(content?{depth:d,role,content,rows}:null);
+                    const note=included.some(p=>p.id==='2_floating_prompt')||rolePrompts.some(p=>p.id==='authorsNote');
+                    options.push(content?{depth:d,role,content,rows,note}:null);
                 }
                 const distinct=new Map();
                 for(const option of options){
-                    const signature=option?JSON.stringify([option.content,option.rows.map(r=>key(r.entry))]):'absent';
+                    const signature=option?JSON.stringify([option.content,option.rows.map(r=>key(r.entry)),option.note]):'absent';
                     if(!distinct.has(signature))distinct.set(signature,option);
                 }
                 choices.push([...distinct.values()]);
@@ -351,7 +352,7 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
 }
 function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
     const choices=nativeDepthChoices(capture,trace,info,outlets,noteRows);
-    if(trace.collectionKnown===false||!choices?.length||!trace.history.size)return;
+    if(trace.collectionKnown===false||!choices||!trace.history.size)return;
     const indices=[...trace.history.keys()].map(id=>Number(historyIndex(id)));
     const total=Math.max(...indices),lowest=Math.min(...indices);
     if(!positive(total)||total>LIMIT||lowest<1||indices.length!==total-lowest+1)return;
@@ -366,7 +367,7 @@ function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
     // An entry is confirmed only when *every* possible layout consistent
     // with the actual history proves that same native slot. Opaque groups
     // cannot themselves supply proof, nor turn a text-only hit into proof.
-    let common=null;
+    let common=null,injected=null,noteNode=null,locationUncertain=false;
     for(const groups of layouts){
         if(total<groups.length)continue;
         const slots=Array(total-groups.length).fill(null);
@@ -389,6 +390,11 @@ function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
             verified.push({group,node});
         }
         if(!valid)continue;
+        const injectedNodes=new Set(verified.map(item=>item.node).filter(Boolean));
+        const notes=verified.filter(item=>item.group.note&&item.node).map(item=>item.node);
+        if(injected===null){injected=injectedNodes;noteNode=notes.length===1?notes[0]:null;}
+        else if(injected.size!==injectedNodes.size||[...injectedNodes].some(node=>!injected.has(node))||
+            (notes.length===1?notes[0]:null)!==noteNode)locationUncertain=true;
         const evidence=new Map();
         if(observed)for(const {group,node} of verified){
             for(const row of group.rows){
@@ -402,31 +408,67 @@ function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
         for(const [id,proof] of evidence)if(proof.ambiguous)evidence.delete(id);
         if(common===null)common=evidence;
         else for(const [id,proof] of common)if(!evidence.has(id)||evidence.get(id).node!==proof.node)common.delete(id);
-        if(common.size===0)return;
     }
     for(const [id,{row,node}] of common??[]){
         if(node)addRows(aligned.byNode.get(node),[row],node.content);
         else excluded.set(id,'context');
     }
+    if(locationUncertain||!injected)return null;
+    const records=[],depths=new Map();
+    for(let i=trace.nodes.length-1;i>=0;i--){
+        const node=trace.nodes[i];
+        if(node.parent!=='chatHistory'||!historyIndex(node.id))continue;
+        if(injected.has(node)){depths.set(node,records.length);continue;}
+        const receipt=trace.history.get(node.id);
+        if(!receipt||!isText(receipt.raw)||!['user','assistant'].includes(receipt.role))return null;
+        records.push({text:receipt.raw,role:receipt.role});
+    }
+    return {records:records.reverse(),depths:new Map([...(common??[])].flatMap(([id,{node}])=>
+        depths.has(node)?[[id,depths.get(node)]]:[])),noteDepth:depths.get(noteNode)};
+}
+
+// Compare the actual retained native history with the visible suffix of the
+// active chat. Fail closed for transformed, injected-as-history or ambiguous
+// messages; a native ordinal is not a stored chat message number.
+export function identifyRequestHistory(records,chat,type) {
+    if(!records?.length)return null;
+    const mapped=[];
+    let skip=type==='swipe'?1:0;
+    for(let index=chat.length-1;index>=0&&mapped.length<records.length;index--){
+        const message=chat[index];
+        if(message?.is_system)continue;
+        if(skip){skip--;continue;}
+        const record=records[records.length-1-mapped.length];
+        if(typeof message?.mes!=='string')return null;
+        const visible=message.mes.replace(/\r/g,'');
+        const role=message.is_user?'user':'assistant';
+        if(record.role&&record.role!==role)return null;
+        if(record.formatted){
+            const raw=record.text.replace(/\n$/,'');
+            if(raw!==visible&&raw!==message.name+': '+visible)return null;
+        }else if(record.text!==visible)return null;
+        mapped.push({id:index,mes:message.mes});
+    }
+    return mapped.length===records.length?mapped.reverse():null;
 }
 
 // Proof is attached to exact assembled message objects. The existing correlated
 // pre-send request hook must still verify their unchanged role/name/content.
 export function buildTraceEvidence(capture,info,trace){
     const excluded=new Map(),blocks=[];
-    if(!trace||capture.truncated||capture.observed!==capture.rows.length)return {blocks,excluded};
+    if(!trace)return {blocks,excluded};
     try{
         const aligned=align(trace,info.messages,info.squashed===true);
         if(!aligned)return {blocks,excluded};
         const keys=new Set();
-        for(const row of capture.rows){const id=key(row.entry);if(keys.has(id))return {blocks,excluded};keys.add(id);}
+        for(const row of capture.rows){const id=key(row.entry);if(keys.has(id)&&!capture.incompleteRoutes)return {blocks,excluded};keys.add(id);}
         for(const [position,id,disabled] of [[info.beforePosition,'worldInfoBefore',trace.disabledBefore],[info.afterPosition,'worldInfoAfter',trace.disabledAfter]]){
             if(!Number.isInteger(position))continue;
             const rows=capture.rows.filter(r=>!r.outlet&&r.entry.position===position&&r.text);
-            if(!validGroup(rows))continue;
+            if(!validGroup(rows)||!completeLoreGroup(capture,rows))continue;
             const candidates=trace.nodes.filter(n=>n.parent===id&&n.id===id);
-            if(candidates.length===1&&matchesNativeLoreGroup(rows,candidates[0].content,info.formatWorldInfo))
-                addRows(aligned.byNode.get(candidates[0]),rows,candidates[0].content);
+            if(candidates.length===1)
+                addRows(aligned.byNode.get(candidates[0]),resolveNativeLoreGroup(rows,candidates[0].content,info.formatWorldInfo),candidates[0].content);
             else if(!candidates.length&&disabled&&!trace.prompts.some(p=>p.id===id&&p.position===1))
                 for(const row of rows)excluded.set(key(row.entry),'preset');
         }
@@ -443,7 +485,8 @@ export function buildTraceEvidence(capture,info,trace){
         let noteRows=[];
         if(isText(trace.noteBase)&&Number.isInteger(info.anTopPosition)&&Number.isInteger(info.anBottomPosition)){
             const top=capture.rows.filter(r=>r.entry.position===info.anTopPosition&&r.text),bottom=capture.rows.filter(r=>r.entry.position===info.anBottomPosition&&r.text);
-            if(top.length+bottom.length&&(!top.length||validGroup(top))&&(!bottom.length||validGroup(bottom))){
+            if(top.length+bottom.length&&completeLoreGroup(capture,[...top,...bottom],['position:2','position:3'])&&
+                (!top.length||validGroup(top))&&(!bottom.length||validGroup(bottom))){
                 const expected=(orderRows(top).reverse().map(r=>r.text).join('\n')+'\n'+trace.noteBase+'\n'+orderRows(bottom).reverse().map(r=>r.text).join('\n')).replace(/(^\n)|(\n$)/g,'');
                 if(trace.extensions.get('2_floating_prompt')?.value===expected&&!expected.includes('{{')){
                     noteRows=[...top,...bottom];
@@ -454,12 +497,13 @@ export function buildTraceEvidence(capture,info,trace){
             }
         }
         // A depth-route failure must not discard independently proven native blocks.
-        try{traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded);}catch{}
+        let location;
+        try{location=traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded);}catch{}
         for(const block of aligned.blocks){
             if(!block.entries.length)continue;
             const entries=[...new Map(block.entries.map(e=>[e.key,e])).values()];
             blocks.push({message:block.message,text:block.text,role:block.role,name:block.name,entries});
         }
-        return {blocks,excluded};
+        return location?{blocks,excluded,location}:{blocks,excluded};
     }catch{return {blocks:[],excluded:new Map()};}
 }
