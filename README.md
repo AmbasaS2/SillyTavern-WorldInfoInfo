@@ -97,7 +97,7 @@ The list icon represents the configured activation strategy; the reader's activa
 | External activation | Activated by another extension or feature. |
 | `@@activate` | Activated by the directive. |
 | 🔮 Jev | Selected by Lorebook Ordering (Sloth) and verified as inserted. |
-| Unknown | There is not enough recorded evidence to determine the cause. |
+| Reason not recorded (Unknown) | There is not enough recorded evidence to determine the cause. |
 
 If an always-active entry is confirmed to have entered through an outlet, the reader shows **🔵 Always active · Via outlet**. The outlet is an insertion route, not a separate activation cause. Identical text elsewhere or text transformations can make verification difficult.
 
@@ -128,7 +128,7 @@ Enter `/wi-position-reset` in the chat input to reset the book button's position
 > Group by lorebook OFF  
 > Show in injection order ON / Show chat message positions ON
 >
-> See the placement of lore relative to chat messages without grouping by book. Message groups now display a number such as **3 messages** instead of a speech bubble icon. Author’s Note appears as **Author's Note**.
+> See the placement of lore relative to chat messages without grouping by book. Message groups now display a number such as **3 msgs** instead of a speech bubble icon. Author’s Note appears as **Author's Note**.
 
 <p align="left"><img src="assets/readme/mobile/ui-message-count.svg" alt="대화 메시지 위치와 작가 노트 / Chat message positions and Author’s Note" width="480" /></p>
 
@@ -183,7 +183,7 @@ If lore activates unexpectedly, enter this command in the chat input after gener
 /wi-report
 ```
 
-This opens the **Lore activation keyword report**.
+This opens the **Lore keyword report**.
 
 **What the report shows**
 
