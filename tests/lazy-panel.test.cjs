@@ -32,7 +32,13 @@ function fixture() {
         extract('    function updatePanel(entryList', '\n    const renderPanelContents'), context);
     return {
         context, renders, badges,
-        activate(list) { context.renderGenerationEntries(list); },
+        activate(list) {
+            // The finalized native request supplies its proven history once.
+            context.currentChat=[{id:0,mes:context.chat[0].mes}];
+            context.currentChatNote=context.chat_metadata.note;
+            context.currentChatNoteDepth=context.chat_metadata.depth;
+            context.renderGenerationEntries(list);
+        },
         open() { open = true; if (context.panelNeedsRender) context.updatePanel(context.currentEntryList); },
         close() { open = false; },
     };
@@ -73,7 +79,7 @@ test('closed settings changes defer repaint; the open trigger flushes before pos
 test('unrelated idle generation stop preserves the last verified display and diagnostic state', () => {
     const calls = [];
     const context = vm.createContext({
-        realGenerationInProgress: false, tokenGenerationAwaitingEnd: false,
+        realGenerationInProgress: false, tokenGenerationAwaitingEnd: false, pendingCapture: null,
         tokenSummaryRequest: 4, tokenSummaryPending: -1, tokenSummary: { count: 42 },
         finalizedTokenGeneration: 5, pendingEntries: [], noteBeforeScan: 'note',
         insight: { clear() { calls.push('insight'); } },
@@ -103,6 +109,10 @@ test('unrelated idle generation stop preserves the last verified display and dia
     context.stop();
     assert.equal(context.realGenerationInProgress, false);
     assert.equal(calls.length, 14);
+    context.pendingCapture = { type: 'normal' };
+    context.stop();
+    assert.equal(context.pendingCapture, null);
+    assert.deepEqual(calls.slice(14), ['insight', 'tokens', 'jev', 'console', 'trace', 'render', 'footer']);
 });
 
 
@@ -155,13 +165,39 @@ test('console capture checks source stacks only for potential World Info message
  ctx.releaseWorldInfoConsoleCapture();assert.equal(fakeConsole.log,originalLog);assert.equal(fakeConsole.debug,originalDebug);
 });
 
+test('only the native interceptor-abort diagnostic releases the console capture',()=>{
+    const entries=[];
+    const fakeConsole={log(){},debug(message){entries.push(message);}};
+    const original=fakeConsole.debug;
+    let caller='https://host/third-party/extension.js:12';
+    let stopped=0;
+    const context=vm.createContext({
+        console:fakeConsole, realGenerationInProgress:true, stopConsoleCapture:null,
+        generationScriptUrl:'https://host/script.js', worldInfoLogSources:[],
+        Error:class {get stack(){return `Error\n    at captureWorldInfoConsole (extension.js:1)\n    at ${caller}`;}},
+        captureDebug(){}, captureLog(){},
+        releaseWorldInfoConsoleCapture(){context.stopConsoleCapture?.();context.stopConsoleCapture=null;},
+        onGenerationStopped(){stopped++;context.releaseWorldInfoConsoleCapture();},
+    });
+    vm.runInContext(extract('    function startWorldInfoConsoleCapture()', '// Optional teardown')+'\nstartWorldInfoConsoleCapture();',context);
+    const message='Generation aborted by extension interceptors';
+    fakeConsole.debug(message);
+    assert.equal(stopped,0);
+    assert.notEqual(fakeConsole.debug,original);
+    caller='Generate (https://host/script.js:4567:21)';
+    fakeConsole.debug(message);
+    assert.equal(stopped,1);
+    assert.equal(fakeConsole.debug,original);
+    assert.deepEqual(entries,[message,message]);
+});
+
 
 test('failed optional token count can retry on reopen, successful count is reused', async () => {
     const pending = [], entry = { type: 'wi' };
     let calls = 0;
     const context = vm.createContext({
         generationSerial: 1, finalizedTokenGeneration: 1, tokenSummary: null,
-        tokenSummaryPending: -1, tokenSummaryRequest: 0, realGenerationInProgress: false,
+        tokenSummaryPending: -1, tokenSummaryRequest: 0, realGenerationInProgress: false,generationEvidenceLimited:false,
         tokenGenerationAwaitingEnd: false, currentEntryList: [entry],
         confirmedRenderedEntries: new Map([[entry, 'lore text']]),
         panel: { classList: { contains: () => true } },

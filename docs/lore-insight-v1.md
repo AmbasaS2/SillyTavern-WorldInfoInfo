@@ -45,3 +45,10 @@ The follow-up also checks literal outlet substitution in a proven text assembly 
 ## 1.7.1-ambasa.27 · Targeted UI and lifecycle review fixes
 
 Keep the list and settings mutually exclusive; close the reader and invalidate pending library fallback on chat change; start visible generation tracking after command handling where the host provides `GENERATION_AFTER_COMMANDS` (legacy fallback otherwise); remove only owned slash registrations on teardown, preserving prior/later registrations; restrict keyword diagnostics to the matching book/UID log block and prefer recorded matches. No new observers, polling, prompt modifications or changes to the strict insertion proof, Regex verification, or chat-position calculation. Existing Author’s Note ordering fix retained. Focused synthetic regression cases added; actual host/mobile/companion regression remains to be verified. Pre-change rollback commit: `19dd6d2a877123ccf4027410a4838dc10d6da71e`.
+
+## 1.7.1-ambasa.28 · Native lore verification and capture lifecycle
+
+- Verify native rendered lore without running Regex or macros again. Keep independently proven request routes when the capture limit blocks another route, and mark incomplete totals accordingly.
+- Use correlated prompt history for chat placement. Unproven positions remain unavailable.
+- Start temporary diagnostics in SillyTavern's generation interceptor, after the connection check and before native Vector Storage. Release diagnostics on the host's confirmed interceptor abort. Capture uses the existing host lifecycle and adds no DOM observers or recurring work.
+- Rollback baseline `647d62b6bf083388d988a97b44f948120966e00f`.

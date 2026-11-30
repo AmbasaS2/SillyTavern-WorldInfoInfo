@@ -8,7 +8,6 @@ import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { delay, flashHighlight } from '../../../utils.js';
 import { world_info_position, world_names, loadWorldInfo, openWorldInfoEditor } from '../../../world-info.js';
-import { getRegexedString, regex_placement } from '../../regex/engine.js';
 import { getTokenCountAsync } from '../../../tokenizers.js';
 import { isAdmin, getCurrentUserHandle } from '../../../user.js';
 import { Popup, POPUP_TYPE } from '../../../popup.js';
@@ -18,7 +17,7 @@ import { createJevRecallReceipts } from './jev-recall-display.js';
 import { readManagerTranslationBook, managerTranslatedTitle, managerTranslatedBody } from './lore-manager-translations.js';
 import { canReplaceReport, persistReport } from './report-storage.js';
 import { createLoreInsight, createInsightTokenCache, insightReason, insightReasonCodes, canShowInsightWorld, requestTextParts, hasCompleteEvidence, verifiedInsightRows } from './lore-insight.mjs';
-import { observePromptAssembly } from './prompt-inclusion.mjs';
+import { identifyRequestHistory, observePromptAssembly } from './prompt-inclusion.mjs';
 import { observeTextPromptAssembly } from './text-prompt-inclusion.mjs';
 import { power_user, persona_description_positions } from '../../../power-user.js';
 
@@ -774,28 +773,17 @@ function promptTextParts(value) {
     if (value.parts !== undefined) return promptTextParts(value.parts);
     return [];
 }
-function renderedWiContent(entry, preserveWhitespace = false) {
-    if (!entry?.content || entry.disable === true) return '';
-    if (entry.position === world_info_position.outlet && !entry.outletName) return '';
-    try {
-        const depth = entry.position === world_info_position.atDepth ? (entry.depth ?? 4) : null;
-        const text = getRegexedString(entry.content, regex_placement.WORLD_INFO, {
-            depth, isMarkdown: false, isPrompt: true,
-        });
-        return typeof text === 'string' ? (preserveWhitespace ? text : text.trim()) : '';
-    } catch (error) {
-        console.warn('🦥 WorldInfo Info', '[WorldInfo Info] Unable to verify entry content', error);
-        return '';
-    }
-}
 function captureWiCandidates(entryList,generationData,capture){
     if(!capture)return;
     const prompt=generationData?.prompt??generationData?.input;
     capture.setPrompt(Array.isArray(prompt)?requestTextParts(prompt):promptTextParts(prompt),null);
     for(const entry of entryList){
-        if(capture.truncated)break;
-        capture.add(entry,renderedWiContent(entry,true),entry.position===world_info_position.outlet);
+        if(capture.full)break;
+        // The scan event exposes stored text. Native assembly establishes
+        // the rendered text without running Regex or macros again.
+        capture.add(entry,entry.content,entry.position===world_info_position.outlet,true);
     }
+    capture.seal(entryList);
 }
 
 // The badge, reader list, slash command, report and Insight all consume the
@@ -1359,6 +1347,7 @@ const init = ()=>{
     };
     let currentEntryList = [];
     let currentChat = [];
+    let currentDepths = new Map();
     let currentChatNote = '';
     let currentChatNoteDepth;
     let panelNeedsRender = false;
@@ -1370,11 +1359,12 @@ const init = ()=>{
     function releasePromptTrace(){promptTrace?.release();promptTrace=null;}
     let generationSerial = 0;
     let realGenerationInProgress = false;
+    let pendingCapture = null;
     let backgroundOverlap = false;
     let stopConsoleCapture = null;
     const jevRecall = createJevRecallReceipts();
     const recordStloJevRecall = (lists, appliedKeys) => {
-        if (!realGenerationInProgress || stwiiDryRunActive) return false;
+        if ((!pendingCapture && !realGenerationInProgress) || (realGenerationInProgress && stwiiDryRunActive)) return false;
         return jevRecall.record(lists, appliedKeys);
     };
     STWII.recordStloJevRecall = recordStloJevRecall;
@@ -1450,6 +1440,7 @@ const init = ()=>{
     // No placeholder, empty-chat footer, observer, or additional scanning.
     function syncTokenFooter() {
         if (!showTokenTotal() || currentEntryList.length === 0 ||
+            tokenSummary?.partial === true ||
             realGenerationInProgress || tokenGenerationAwaitingEnd ||
             finalizedTokenGeneration !== generationSerial ||
             tokenSummary?.serial !== generationSerial ||
@@ -1471,7 +1462,7 @@ const init = ()=>{
         tokenFooter.lastElementChild.textContent = wiT('panel.tokens.total', tokenSummary.count.toLocaleString());
     }
     function scheduleTokenSummary() {
-        if (!showTokenTotal() || currentEntryList.length === 0 ||
+        if (generationEvidenceLimited || !showTokenTotal() || currentEntryList.length === 0 ||
             !panel.classList.contains('stwii--isActive') ||
             realGenerationInProgress || tokenGenerationAwaitingEnd ||
             finalizedTokenGeneration !== generationSerial ||
@@ -1509,7 +1500,7 @@ const init = ()=>{
             if (request !== tokenSummaryRequest || serial !== generationSerial ||
                 chatId !== getCurrentChatId()) return;
             tokenSummaryPending = -1;
-            tokenSummary = { serial, count };
+            tokenSummary = { serial, count, partial: generationEvidenceLimited };
             syncTokenFooter();
             if (panel.classList.contains('stwii--isActive')) requestAnimationFrame(ensurePanelsVisible);
         }, 0));
@@ -1517,6 +1508,7 @@ const init = ()=>{
     // This is the exact number of messages used by the last real WI scan.
     // SillyTavern already logs it; no chat/history scan is needed.
     let stwiiCurrentScanMessageCount = null;
+    let generationEvidenceLimited = false;
     // Publish only the verified request result; defer hidden detail DOM construction.
     function renderGenerationEntries(list) {
         const signature = generationSerial + ':' + list.map(entry =>
@@ -1525,7 +1517,7 @@ const init = ()=>{
         if (signature === lastRenderedGenerationEntries) return;
         lastRenderedGenerationEntries = signature;
         void updateBadge(list.map(entry => String(entry.world) + '§§§' + String(entry.uid)));
-        if (list.length) updatePanel(list, true);
+        if (list.length) updatePanel(list);
         else { panelNeedsRender = false; panel.textContent = wiT('panel.noneVerified'); tokenFooter = null; }
         syncTokenFooter();
     }
@@ -1538,6 +1530,7 @@ const init = ()=>{
             if (realGenerationInProgress && main_api !== 'openai') { textTraceBlocked=true; releasePromptTrace(); }
             return;
         }
+        pendingCapture = null;
         if (type === 'quiet' && !options?.quietToLoud) {
             // Native GENERATE_AFTER_DATA / STOPPED / ENDED do not carry a
             // generation identity. If a quiet request starts during capture,
@@ -1546,16 +1539,29 @@ const init = ()=>{
             else if (tokenGenerationAwaitingEnd) backgroundOverlap = true;
             return;
         }
+        if (realGenerationInProgress) onGenerationStopped();
+        jevRecall.reset();
+        pendingCapture = { type, skipWIAN: options?.skipWIAN === true };
+    };
+
+    // The host checks the connection before running interceptors. Its early
+    // failure path can throw without emitting any generation completion event.
+    // Run before the built-in vector interceptor so native activation reasons
+    // are still captured without repeating retrieval.
+    const beginScanCapture = (_chat, _contextSize, _abort, type) => {
+        if (!pendingCapture || pendingCapture.type !== type) return;
+        const { skipWIAN } = pendingCapture;
+        pendingCapture = null;
         backgroundOverlap = false;
         textTraceBlocked=false;
-        textSkipWIAN=options?.skipWIAN===true;
+        textSkipWIAN=skipWIAN;
         generationSerial++;
+        generationEvidenceLimited = false;
         insight.start();
         insightTokens.clear();
         generationType = type;
         releasePromptTrace();
         noteBeforeScan=null;
-        jevRecall.reset();
         realGenerationInProgress = true;
         startWorldInfoConsoleCapture();
         stwiiDryRunActive = false;
@@ -1583,12 +1589,14 @@ const init = ()=>{
         panel.textContent=wiT('panel.waiting');
         lastRenderedGenerationEntries=null;
     };
+    globalThis.stwii_beginWorldInfoCapture = beginScanCapture;
 
     // The host emits GENERATION_STARTED before processing slash commands.
     // Do not clear the previous RP report or start tracing for command-only input.
     const generationStartEvent = event_types.GENERATION_AFTER_COMMANDS ?? event_types.GENERATION_STARTED;
     eventSource.on(generationStartEvent, beginRealGeneration);
     const onChatChanged = () => {
+        pendingCapture = null;
         linkedLoreClickSerial++;
         closeLoreViewer();
         backgroundOverlap = false;
@@ -1608,6 +1616,7 @@ const init = ()=>{
         stwiiCurrentScanMessageCount = null;
         currentEntryList = [];
         currentChat = [];
+        currentDepths = new Map();
         currentChatNote = '';
         currentChatNoteDepth = undefined;
         panelNeedsRender = false;
@@ -1709,6 +1718,12 @@ const init = ()=>{
             // Reuse the same verified rows for the badge and report completeness.
             const verifiedRows=verifiedInsightRows(capture);
             const included=applyConfirmedWiEntries(capture,verifiedRows);
+            generationEvidenceLimited=capture?.truncated===true||capture?.promptLimited===true;
+            const location=capture?.location;
+            currentChat=location?.records?identifyRequestHistory(location.records,chat,generationType)??[]:[];
+            currentDepths=currentChat.length?location.depths:new Map();
+            currentChatNoteDepth=currentChat.length?location.noteDepth:undefined;
+            currentChatNote=Number.isFinite(currentChatNoteDepth)?chat_metadata[metadata_keys.prompt]:'';
             renderGenerationEntries(included);
             const ids=new Set(included.map(it=>String(it.world)+':'+String(it.uid)));
             const jevIds=new Set(included.filter(entry=>entry.stwiiJevRecall===true)
@@ -1772,9 +1787,11 @@ const init = ()=>{
     eventSource.on(event_types.GENERATION_ENDED, onUnscopedCompletion);
     eventSource.on(event_types.MESSAGE_RECEIVED, onVisibleMessageReceived);
     const onGenerationStopped = () => {
+        const wasPending = pendingCapture !== null;
+        pendingCapture = null;
         // Quiet/other extension work may emit a stop with no visible generation.
         // Preserve the last confirmed reply and its diagnostics in that case.
-        if (!realGenerationInProgress && !tokenGenerationAwaitingEnd) return;
+        if (!wasPending && !realGenerationInProgress && !tokenGenerationAwaitingEnd) return;
         insight.clear();
         insightTokens.clear();
         resetJevRecall();
@@ -1800,15 +1817,7 @@ const init = ()=>{
     };
     eventSource.on(event_types.GENERATION_STOPPED, onUnscopedStopped);
 
-    function updatePanel(entryList, newChat = false) {
-        if (newChat) {
-            // Capture the scan-time text/depth, not a later streamed reply or
-            // edited message when the user eventually opens the book.
-            currentChat = chat.map(message => ({ mes: message.mes }));
-            if (generationType === 'swipe') currentChat.pop();
-            currentChatNote = chat_metadata[metadata_keys.prompt];
-            currentChatNoteDepth = chat_metadata[metadata_keys.depth];
-        }
+    function updatePanel(entryList) {
         panelNeedsRender = true;
         if (!panel.classList.contains('stwii--isActive')) return;
         renderPanelContents(entryList);
@@ -1862,10 +1871,15 @@ const init = ()=>{
             };
         }
         const depthPos = [world_info_position.ANBottom, world_info_position.ANTop, world_info_position.atDepth];
+        const entryDepth=entry=>currentDepths.get(JSON.stringify([entry.world,entry.uid]));
+        const isAtDepth=entry=>depthPos.includes(entry.position)||Number.isFinite(entryDepth(entry));
+        const sortDepth=entry=>{
+            if(entry.type==='note')return entry.depth;
+            const configured=entry.position===world_info_position.atDepth?entry.depth:
+                chat_metadata[metadata_keys.depth];
+            return (entryDepth(entry)??configured??Number.MAX_SAFE_INTEGER)+(entry.position===world_info_position.ANTop?0.1:0);
+        };
         for (const [world, entries] of Object.entries(grouped)) {
-            for (const e of entries) {
-                e.depth = e.position == world_info_position.atDepth ? e.depth : (currentChatNoteDepth + (e.position == world_info_position.ANTop ? 0.1 : 0));
-            }
             const w = document.createElement('div'); {
                 w.classList.add('stwii--world');
                 w.textContent = world;
@@ -1896,13 +1910,12 @@ const init = ()=>{
                 entries.sort((a,b)=>{
                     if (isOrdered) {
                         // order by strategy / depth / order
-                        const aDepthPos = depthPos.includes(a.position);
-                        const bDepthPos = depthPos.includes(b.position);
+                        const aDepthPos = isAtDepth(a);
+                        const bDepthPos = isAtDepth(b);
                         if (!aDepthPos && !bDepthPos && a.position !== b.position) return a.position - b.position;
                         if (aDepthPos && !bDepthPos) return 1;
                         if (!aDepthPos && bDepthPos) return -1;
-                        if (aDepthPos && bDepthPos && (a.depth ?? Number.MAX_SAFE_INTEGER) < (b.depth ?? Number.MAX_SAFE_INTEGER)) return 1;
-                        if (aDepthPos && bDepthPos && (a.depth ?? Number.MAX_SAFE_INTEGER) > (b.depth ?? Number.MAX_SAFE_INTEGER)) return -1;
+                        if (aDepthPos && bDepthPos && sortDepth(a) !== sortDepth(b)) return sortDepth(b)-sortDepth(a);
                         if ((a.order ?? Number.MAX_SAFE_INTEGER) > (b.order ?? Number.MAX_SAFE_INTEGER)) return 1;
                         if ((a.order ?? Number.MAX_SAFE_INTEGER) < (b.order ?? Number.MAX_SAFE_INTEGER)) return -1;
                         return displayWiTitle(a).toLowerCase().localeCompare(displayWiTitle(b).toLowerCase());
@@ -1912,11 +1925,12 @@ const init = ()=>{
                         ;
                     }
                 });
-                if (!isGrouped && isOrdered && isMes) {
+                if (!isGrouped && isOrdered && isMes && currentChat.length &&
+                    entries.every(e=>!isAtDepth(e)||Number.isFinite(entryDepth(e)))) {
                     const an = currentChatNote;
                     const ad = currentChatNoteDepth;
                     if (an?.length) {
-                        const idx = entries.findIndex(e=>depthPos.includes(e.position) && e.depth <= ad);
+                        const idx = entries.findIndex(e=>isAtDepth(e) && sortDepth(e) <= ad);
                         // No matching shallower entry means append, not splice(-1).
                         entries.splice(idx < 0 ? entries.length : idx, 0, {
                             type: 'note',
@@ -1931,7 +1945,7 @@ const init = ()=>{
                     for (let i = entries.length - 1; i >= -1; i--) {
                         if (i < 0 && currentDepth < 0) continue;
                         if (isDumped) continue;
-                        if ((i < 0 && currentDepth >= 0) || !depthPos.includes(entries[i].position)) {
+                        if ((i < 0 && currentDepth >= 0) || !isAtDepth(entries[i])) {
                             // anything not @D is considered as "before chat"
                             isDumped = true;
                             const depth = -1;
@@ -1951,15 +1965,16 @@ const init = ()=>{
                             entries.splice(i + 1, 0, {
                                 type: 'mes',
                                 count: mesList.length,
-                                from: depth + 1,
-                                to: currentDepth,
+                                from: mesList[0]?.id,
+                                to: mesList.at(-1)?.id,
+                                ids: mesList.map(it=>it.id),
                                 first: sentences.first,
                                 last: sentences.last,
                             });
                             currentDepth = -1;
                             continue;
                         }
-                        let depth = Math.max(-1, currentChat.length - entries[i].depth - 1);
+                        let depth = Math.max(-1, currentChat.length - sortDepth(entries[i]) - 1);
                         if (depth >= currentDepth) continue;
                         depth = Math.ceil(depth);
                         if (depth == currentDepth) continue;
@@ -1979,8 +1994,9 @@ const init = ()=>{
                         entries.splice(i + 1, 0, {
                             type: 'mes',
                             count: mesList.length,
-                            from: depth + 1,
-                            to: currentDepth,
+                            from: mesList[0]?.id,
+                            to: mesList.at(-1)?.id,
+                            ids: mesList.map(it=>it.id),
                             first: sentences.first,
                             last: sentences.last,
                         });
@@ -2036,8 +2052,11 @@ const init = ()=>{
                                     first.textContent = entry.first;
                                     title.append(first);
                                 }
+                                const range=entry.count===1?wiT('entry.message.one',entry.from):
+                                    entry.to-entry.from+1===entry.count?wiT('entry.message.range',entry.from,entry.to):
+                                    entry.ids.map(id=>'#'+id).join(', ');
+                                e.title=range+'\n---\n'+entry.first+(entry.last?'\n...\n'+entry.last:'');
                                 if (entry.last) {
-                                    e.title = wiT('entry.message.range', entry.from, entry.to) + '\n---\n' + entry.first + '\n...\n' + entry.last;
                                     const sep = document.createElement('div'); {
                                         sep.classList.add('stwii--sep');
                                         sep.textContent = '...';
@@ -2048,8 +2067,6 @@ const init = ()=>{
                                         last.textContent = entry.last;
                                         title.append(last);
                                     }
-                                } else {
-                                    e.title = wiT('entry.message.one', entry.from) + '\n---\n' + entry.first;
                                 }
                             } else if (entry.type == 'note') {
                                 title.textContent = wiT('entry.note');
@@ -2418,6 +2435,7 @@ function endBuildSession() {
         new URL('../../../world-info.js', import.meta.url).href,
         new URL('../../vectors/index.js', import.meta.url).href,
     ];
+    const generationScriptUrl = new URL('../../../../script.js', import.meta.url).href;
 
     function releaseWorldInfoConsoleCapture() {
         stopConsoleCapture?.();
@@ -2582,15 +2600,18 @@ function endBuildSession() {
             if (!descriptor?.configurable || !descriptor.writable || typeof descriptor.value !== 'function') continue;
             const capture = function captureWorldInfoConsole(...args) {
                 const first = args[0];
+                const interceptorAbort = method === 'debug' && first === 'Generation aborted by extension interceptors';
                 if (realGenerationInProgress && typeof first === 'string' && (
-                    first.includes('[WI]') || first.includes('--- BUILDING PROMPT ---')
+                    interceptorAbort || first.includes('[WI]') || first.includes('--- BUILDING PROMPT ---')
                     || first.includes('--- DONE ---') || first.startsWith('Vectors: Activated ')
                     || /^WI entry \d+ failed probability check, removing from activated entries$/.test(first)
                 )) {
                     const frames = (new Error().stack ?? '').split('\n', 4);
                     const callerIndex = frames.findIndex(frame => frame.includes('captureWorldInfoConsole')) + 1;
                     const caller = callerIndex > 0 ? frames[callerIndex] ?? '' : '';
-                    if (worldInfoLogSources.some(source => caller.includes(source + ':') || caller.includes(source + '?'))) {
+                    if (interceptorAbort) {
+                        if (caller.includes(generationScriptUrl + ':') || caller.includes(generationScriptUrl + '?')) onGenerationStopped();
+                    } else if (worldInfoLogSources.some(source => caller.includes(source + ':') || caller.includes(source + '?'))) {
                         return collect(descriptor.value, ...args);
                     }
                 }
@@ -2625,6 +2646,8 @@ function endBuildSession() {
 
 // Optional teardown to remove UI and unpatch console
 window.STWII.destroy = function() {
+    pendingCapture = null;
+    if (globalThis.stwii_beginWorldInfoCapture === beginScanCapture) delete globalThis.stwii_beginWorldInfoCapture;
     insight.clear();
     insightTokens.clear();
     if (STWII.loreInsight === insight) delete STWII.loreInsight;

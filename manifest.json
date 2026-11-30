@@ -1,12 +1,13 @@
 {
     "display_name": "WorldInfo Info (Sloth)",
-    "loading_order": 100,
+    "loading_order": 99,
     "requires": [],
     "optional": [],
     "js": "index.js",
+    "generate_interceptor": "stwii_beginWorldInfoCapture",
     "css": "style.css",
     "author": "aikohanasaki",
-    "version": "1.7.1-ambasa.27",
+    "version": "1.7.1-ambasa.28",
     "homePage": "https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo",
     "description": "Display world information such as title, lorebook, and activation strategy in the chat interface.",
     "i18n": {
