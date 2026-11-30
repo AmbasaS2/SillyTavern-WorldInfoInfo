@@ -152,5 +152,11 @@
   "worldInfoInfo.nav.editorTimeout": "世界資訊編輯器未完成載入。",
   "worldInfoInfo.nav.controlMissing": "找不到條目控制項。",
   "worldInfoInfo.nav.contentMissing": "找不到條目內容輸入欄。",
-  "worldInfoInfo.nav.entryUnavailable": "此條目在編輯器中無法使用。"
+  "worldInfoInfo.nav.entryUnavailable": "此條目在編輯器中無法使用。",
+  "worldInfoInfo.toast.title": "世界書資訊",
+  "worldInfoInfo.nav.unexpected": "無法開啟世界書條目。",
+  "worldInfoInfo.logic.AND_ANY": "至少一項符合",
+  "worldInfoInfo.logic.AND_ALL": "全部符合",
+  "worldInfoInfo.logic.NOT_ANY": "全部不符合",
+  "worldInfoInfo.logic.NOT_ALL": "至少一項不符合"
 }

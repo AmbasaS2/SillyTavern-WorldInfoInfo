@@ -302,7 +302,7 @@ test('closed disclosure creates no rows, automatic token updates preserve expand
  const {createLoreInsight}=await mod();const old=global.document;global.document=fakeDocument();
  try{
   let listener,resolve;
-  const insight=createLoreInsight({t:k=>k,countText:()=>new Promise(r=>{resolve=r}),getScope:()=> 'scope',getChatId:()=> 'chat',getReason:()=> 'constant',titleFor:e=>e.comment,isVisible:()=>true,reasonLabel:r=>r,watchRequest:fn=>{listener=fn;return()=>{listener=null;}}});
+  const insight=createLoreInsight({t:(k,v)=>k==='panel.tokens.value'?`~${v} tokens`:k,countText:()=>new Promise(r=>{resolve=r}),getScope:()=> 'scope',getChatId:()=> 'chat',getReason:()=> 'constant',titleFor:e=>e.comment,isVisible:()=>true,reasonLabel:r=>r,watchRequest:fn=>{listener=fn;return()=>{listener=null;}}});
   insight.start();
   const msg={role:'system',content:'Real.'},cap=insight.beginCapture(1,'chat',1);
   cap.setPrompt(['Real.'],null);cap.add({...entry(1),position:0,order:1,comment:'Real entry'},'Real.');
@@ -316,7 +316,7 @@ test('closed disclosure creates no rows, automatic token updates preserve expand
   term.handlers.click();await tick();
   for(let i=0;i<3;i++){resolve(5);await tick();}
   assert.equal(matched.children[1],row);assert.equal(skipped.childElementCount,1);
-  assert.equal(row.walk().find(x=>x.className==='stwii--insight-entry-tokens').textContent,'~5 T');
+  assert.equal(row.walk().find(x=>x.className==='stwii--insight-entry-tokens').textContent,'~5 tokens');
   assert.equal(row.walk().find(x=>x.className==='stwii--insight-term-help').hidden,false);
   expand(skipped);assert.equal(skipped.childElementCount,1);
   insight.clear();

@@ -152,5 +152,11 @@
   "worldInfoInfo.nav.editorTimeout": "L’éditeur World Info n’a pas terminé son chargement.",
   "worldInfoInfo.nav.controlMissing": "La commande de l’entrée est introuvable.",
   "worldInfoInfo.nav.contentMissing": "Le champ de contenu de l’entrée est introuvable.",
-  "worldInfoInfo.nav.entryUnavailable": "L’entrée est indisponible dans l’éditeur."
+  "worldInfoInfo.nav.entryUnavailable": "L’entrée est indisponible dans l’éditeur.",
+  "worldInfoInfo.toast.title": "Infos de World Info",
+  "worldInfoInfo.nav.unexpected": "Impossible d’ouvrir l’entrée de lore.",
+  "worldInfoInfo.logic.AND_ANY": "au moins un correspond",
+  "worldInfoInfo.logic.AND_ALL": "tous correspondent",
+  "worldInfoInfo.logic.NOT_ANY": "aucun ne correspond",
+  "worldInfoInfo.logic.NOT_ALL": "au moins un ne correspond pas"
 }

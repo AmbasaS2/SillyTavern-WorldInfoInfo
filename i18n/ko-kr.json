@@ -152,5 +152,11 @@
   "worldInfoInfo.nav.editorTimeout": "월드 인포 편집기가 로딩을 완료하지 못했습니다.",
   "worldInfoInfo.nav.controlMissing": "항목 조작 버튼을 찾을 수 없습니다.",
   "worldInfoInfo.nav.contentMissing": "항목 본문 입력란을 찾을 수 없습니다.",
-  "worldInfoInfo.nav.entryUnavailable": "편집기에서 해당 항목을 찾을 수 없습니다."
+  "worldInfoInfo.nav.entryUnavailable": "편집기에서 해당 항목을 찾을 수 없습니다.",
+  "worldInfoInfo.toast.title": "월드인포인포",
+  "worldInfoInfo.nav.unexpected": "로어 항목을 열지 못했습니다.",
+  "worldInfoInfo.logic.AND_ANY": "하나 이상 일치",
+  "worldInfoInfo.logic.AND_ALL": "모두 일치",
+  "worldInfoInfo.logic.NOT_ANY": "모두 불일치",
+  "worldInfoInfo.logic.NOT_ALL": "하나 이상 불일치"
 }

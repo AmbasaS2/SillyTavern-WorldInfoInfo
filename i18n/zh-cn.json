@@ -152,5 +152,11 @@
   "worldInfoInfo.nav.editorTimeout": "世界信息编辑器未完成加载。",
   "worldInfoInfo.nav.controlMissing": "无法找到条目控件。",
   "worldInfoInfo.nav.contentMissing": "无法找到条目内容输入框。",
-  "worldInfoInfo.nav.entryUnavailable": "该条目在编辑器中不可用。"
+  "worldInfoInfo.nav.entryUnavailable": "该条目在编辑器中不可用。",
+  "worldInfoInfo.toast.title": "世界书信息",
+  "worldInfoInfo.nav.unexpected": "无法打开世界书条目。",
+  "worldInfoInfo.logic.AND_ANY": "至少一项匹配",
+  "worldInfoInfo.logic.AND_ALL": "全部匹配",
+  "worldInfoInfo.logic.NOT_ANY": "全部不匹配",
+  "worldInfoInfo.logic.NOT_ALL": "至少一项不匹配"
 }
