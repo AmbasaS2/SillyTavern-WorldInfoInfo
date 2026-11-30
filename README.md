@@ -30,7 +30,9 @@ Lorebook Manager and Cherry&Solti's lorebook translator are optional. The core l
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.22.**
+**Current version: 1.7.1-ambasa.23.**
+
+.23 hides the count badge until at least one lore entry is verified and keeps the badge circular, including during its existing animation.
 
 .14 fixes missing verified entries caused by concurrent prompt assemblies, sparse preset slots and complex depth/outlet routing. The book still lists only verified insertions; Lore Insight shows verified insertions and verified omissions from the activation list.
 
@@ -308,7 +310,9 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 1.7.1-ambasa.22.**
+**현재 버전: 1.7.1-ambasa.23.**
+
+.23에서는 주입이 확인된 로어가 없으면 숫자 배지를 숨기고, 기존 애니메이션 중에도 배지의 원형을 유지합니다.
 
 .14에서는 동시 프롬프트 조립, 빈 프리셋 슬롯, 복합 깊이·아웃렛 경로에서 실제 주입 항목이 누락되던 문제를 수정했어요. 책에는 실제 주입 확인 항목만 표시하고, 로어 인사이트에는 주입 확인 목록과 발동 후 미주입 확인 목록이 있습니다.
 
