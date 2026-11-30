@@ -26,7 +26,8 @@ test('book list and settings switch exclusively in both directions', () => {
     const code = extract("        trigger.addEventListener('click', ()=>{", "        document.body.append(trigger);");
     new Function('trigger', 'panel', 'configPanel', 'panelNeedsRender', 'requestAnimationFrame',
         'ensurePanelsVisible', 'scheduleTokenSummary', 'longPressTimer', 'lastLongPressMenuAt',
-        code)(trigger, panel, configPanel, false, fn => fn(), () => {}, () => {}, null, 0);
+        'refreshListTitles', 'releaseListTitleSession',
+        code)(trigger, panel, configPanel, false, fn => fn(), () => {}, () => {}, null, 0, () => {}, () => {});
     const state = () => [panel.classList.contains(), configPanel.classList.contains()];
     const right = () => handlers.contextmenu({ preventDefault() {} });
     handlers.click(); assert.deepEqual(state(), [true, false]);
