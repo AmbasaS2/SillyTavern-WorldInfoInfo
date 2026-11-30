@@ -10,209 +10,230 @@ This is a fork of [aikohanasaki's WorldInfo Info](https://github.com/aikohanasak
 
 **Use this when you want to see what actually went into your RP, not change what is injected.**
 
-## 📥 Installation and First Steps
+## 📥 Install this fork
 
-1. In SillyTavern, open **Extensions → Install extension** (sometimes under extension management).
-2. Paste `https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo`, install, and reload the page.
-3. If another WorldInfo Info version is installed, disable or remove it before enabling this fork. Do not run both versions together.
-4. Generate a normal RP reply, then click or tap the floating book button to open the latest lore list.
+[Download on GitHub](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
 
-Lorebook Manager and Cherry&Solti's lorebook translator are optional. The core list, reader, and report work independently.
+```txt
+https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
+```
 
-## Who is this for?
+Open SillyTavern's extension installer, paste the URL, install, and reload.
 
-- See which lorebooks and entries are confirmed to be in the latest visible RP request.
-- Inspect confirmed exclusions from activated lore, and the count whose insertion cannot be verified.
-- Find out why a lore entry activated: matched primary/secondary keywords, constant injection, confirmed vector retrieval, Sticky continuation, external activation or @@activate.
-- Troubleshoot unexpected or missing lore using the keyword-frequency and recursion-round report, Sticky counts and injection order.
-- Read formatted lore or saved translations in the chat without opening the editor or paying for another translation.
-- Check the approximate injected-lore tokens and their share of the input in Lore Insight; identify confirmed Jev entries with compatible STLO, or open the exact entry in the optional Lorebook Manager library.
+This fork uses the same internal identifier as the existing WorldInfo Info. Remove the other version before installing this one. (= Don't run both at once!)
+
+## Who is this for? ✍️(◔◡◔)
+
+- 👀 Anyone who wants to see which entries from which lorebooks were **actually inserted** into this reply's request.
+- 🔎 Anyone who wants to know **why an entry activated**, or why it activated but didn't make it into the request.
+- 🧮 Anyone who wants to see the total lore tokens, their share of the input, and which books take up the most space.
+- 📌 Anyone who wants to check the remaining Sticky rounds and where lore is inserted in the prompt.
+- 📖 Anyone who wants to read activated lore without leaving the chat or opening the editor.
+- 🌐 Anyone who wants to read saved translations from Lorebook Manager (original and Sloth fork) or Cherry&Solti's lorebook translator (RT). Only these three extensions' saved translations are supported.
 
 ## ⚡ Quick start
 
 **Current version: 1.7.1-ambasa.25.**
 
-.23 hides the count badge until at least one lore entry is verified and keeps the badge circular, including during its existing animation.
-
-.14 fixes missing verified entries caused by concurrent prompt assemblies, sparse preset slots and complex depth/outlet routing. The book still lists only verified insertions; Lore Insight shows verified insertions and verified omissions from the activation list.
-
-> **Generate a reply → tap the book → choose an entry → read.**
+> Roleplay as usual → check the verified lore count on the book button → open the book → tap an entry you're curious about!
 >
-> No separate AI setup is needed. This fork inspects confirmed insertion; it does not decide what to recall.
-
-1. Install this fork, not alongside the original, and reload. No separate AI setup is needed. Generate a normal RP reply and tap the floating book.
-2. Select an entry to read its current body and recorded cause. The configured strategy icon and actual activation cause can differ.
-3. Right-click or long-press the book for grouping, order, optional lore-only token total, dragging and library link. The list's optional footer waits until the reply ends; open **View Lore Insight** to see the analysis even while the reply is streaming, once request evidence is ready.
-4. If you use compatible STLO with Jev enabled, confirmed Jev entries show 🔮. With Lorebook Manager, optionally turn on the library link; otherwise use the built-in reader. See the tested versions and compatibility notes below.
+> Want to know why it actually activated? Right-click the book (long-press on mobile) → **View Lore Insight**!
 
 ## 📖 How to use
 
-> The bilingual illustrations are simplified UI mock-ups based on the extension controls in SillyTavern, not screenshots. Values and lorebooks are illustrative examples.
+> The Korean/English bilingual illustrations are simplified, source-based UI examples, not screenshots. Lorebooks and values are illustrative.
 
-### 1. Generate a reply and open the book
+### ① Send a chat message and open the book
 
-**Generate a reply → open the floating book → select an entry → read its contents and recorded activation cause.**
+Send a chat message as usual, and SillyTavern loads lore for the next reply. When at least one lore entry is confirmed in the pre-send request, a number badge appears on the floating book button. The number is the **count of verified inserted lore entries** for this normal RP generation.
 
-**What the list tells you**
-
-- **Book number:** the number of entries whose insertion was verified in the correlated pre-send Chat Completion request.
-- **Grouping and order:** group by lorebook or show insertion positions and order.
-- **Strategy icons:** the configured activation strategy, not necessarily the recorded reason.
-
-> [!NOTE]
-> The list follows the latest visible generation. Dry runs (including token counting) and background quiet generations do not replace it. The badge, list, `/wi-triggered`, keyword report and Lore Insight's confirmed totals use the same verified request membership. A matching sentence elsewhere, a scan activation or an unused outlet is not enough. Unverified entries are not counted; see Lore Insight for diagnostics.
+Tap the book button to open the verified lore list.
 
 <p align="left"><img src="assets/readme/mobile/ui-activated-lore.svg" alt="확인된 주입 로어 / Verified inserted lore" width="480" /></p>
 
-### 2. Select a lore entry to read it
+**What you can see in the list**
+
+- **Lorebook names and entry titles:** which entries from which books were called, and in what order.
+- **Activation strategy icons:** 🔵 Constant, 🟢 Normal (keyword), 🔗 Vectorized, and other configured strategies. With the compatible Lorebook Ordering (Sloth) fork, confirmed Jev entries appear as 🔮.
+- **Remaining Sticky rounds:** a marker such as 📌 3 tells you how many more messages the activation remains active. This does not guarantee insertion into every request.
+- **Injected lore token total:** if you enable it in settings, the bottom of the list shows an approximate lore-only total, such as `Total 1,248`, after the reply finishes. Off by default. This counts confirmed inserted lore, not the entire prompt.
+
+> [!NOTE]
+> **Which reply is this based on?**  
+> The most recent normal RP generation. An activated entry appears only when insertion in the pre-send Chat Completion request is verified, including outlets. Refreshing or changing chats clears the current list and Lore Insight capture; generate another reply. You can still open a saved keyword report with `/wi-report`.
+>
+> **An entry met its activation conditions but isn't in the list?** Check Lore Insight for verified exclusions and the unverified-insertion count.
+
+### ② Tap the lore entry you're curious about
+
+By default, selecting an entry opens a read-only reader over the chat. You can see its title, the recorded actual activation cause, and its Markdown-rendered body (which means it looks nice).
+
+The reader shows the full currently stored lore entry. Even if STLO's partial injection feature inserted only part of it, the full stored body is displayed; the reader is not a reconstruction of the sent text.
+
+Drag the reader's header to move it. Desktop and mobile positions are remembered separately.
 
 <p align="left"><img src="assets/readme/mobile/ui-lore-reader.svg" alt="로어 열람창 / Lore reader" width="480" /></p>
 
+**🌐 Already translated the lore with a supported extension?**
 
-Select a lore entry to open the floating, read-only reader without leaving the chat.
+- **Lorebook Manager (original and Sloth fork):** read saved title and body translations.
+- **Cherry&Solti's lorebook translator (RT):** saved body translations are supported as a fallback when no usable Manager body translation is available.
+- To read the original, right-click the book (long-press on mobile) and check **View original text**.
 
-**What you can read**
+Reading a saved translation doesn't trigger a new translation request or incur extra translation cost.
 
-- The title and Markdown body, using the active SillyTavern theme and chat typography.
-- Recorded primary/secondary keyword values and applicable negative keyword logic.
-- Multiple confirmed causes, if recorded.
-- A pin and remaining rounds for Sticky entries in the list.
+If the original has changed or no valid saved translation is available, the original is displayed. With Lorebook Library linking enabled, the independent library follows its own translation display settings.
+
+**“Why exactly did this lore activate?” (= the reason for this fork)**
+
+The list icon represents the configured activation strategy; the reader's activation line shows the **actual cause recorded for this generation**. For example, a vectorized entry can activate because a keyword matched instead. That's why its list icon and recorded cause can differ.
 
 | Recorded cause | Meaning |
 | --- | --- |
-| Keyword match | A recorded primary/secondary keyword condition matched |
-| Always active | Constant injection |
-| Vector search | Confirmed vector retrieval |
-| Sticky continuation | An earlier activation remains active |
-| External activation | Another feature or extension activated the entry |
-| `@@activate` | Activation through the directive |
-| 🔮 | Selected by Jev in compatible STLO and verified in the request |
-| Unknown | Insufficient evidence for the cause |
+| 🟢 Keyword match | Shows the matched primary keyword and recorded secondary conditions. |
+| 🔵 Always active | An entry configured to be active at all times. |
+| 🔗 Vector search | Activated through a confirmed vector retrieval result. |
+| 📌 Sticky continuation | A previous activation remains active. |
+| External activation | Activated by another extension or feature. |
+| `@@activate` | Activated by the directive. |
+| 🔮 Jev | Selected by Lorebook Ordering (Sloth) and verified as inserted. |
+| Unknown | There is not enough recorded evidence to determine the cause. |
 
-**Configured strategy ≠ actual cause.** A vectorized entry can activate because a keyword matched.
+If an always-active entry is confirmed to have entered through an outlet, the reader shows **🔵 Always active · Via outlet**. The outlet is an insertion route, not a separate activation cause. Identical text elsewhere or text transformations can make verification difficult.
 
-- **Via outlet:** appended for an outlet whose insertion is verified (e.g. Always active · Via outlet). It describes the insertion route, not a separate cause.
-- Text matching can be ambiguous when the same text appears elsewhere or transformed text fails to match.
-- Drag the header to move the reader. Desktop and mobile positions are remembered separately.
+Recorded secondary keywords and conditions (including negative operators such as NOT ANY / NOT ALL) are shown when available. More than one recorded cause can be shown together.
 
-> [!NOTE]
-> The reader loads the current stored entry or saved translation. It is not a reconstruction of the sent text: for example, STLO's optional partial injection can send an excerpt while the reader still opens the stored lore.
+### ③ Book-button settings
 
-### 🌐 Read Existing Translations
-
-**Read a saved translation without making another translation request.**
-
-- Turn **View original text** on to show original titles in the list and original titles/bodies in the built-in reader.
-- Turn it off to return to compatible saved translations.
-- The independent Lorebook Library follows its own display setting.
-
-- **Lorebook Manager (original and fork):** reads the fork's current per-lorebook translation JSON when the reader opens, and compatible settings-based translations from the original or older fork versions. Valid translated titles and bodies are supported, including the Manager's 23 built-in lore languages and valid custom language identities in .22. A mismatched language or changed original invalidates the affected saved translation.
-- **Cherry&Solti's lorebook translator (RT):** uses a valid saved body translation when no usable Manager body translation is available.
-- **No usable translation:** displays the original text. Missing, stale, or unavailable translations do not block reading.
-
-**Read-only integration:** no new AI translation, no changes to saved translations or the RP prompt.
-
-Per-book file lookup happens when the reader opens, not during generation or list display.
-
-### 3. Optional book-button settings
-
-Right-click the floating book on desktop or long-press it on mobile. Both the entry list and settings panel align their top edge with the book whenever the viewport allows.
+🖥️ On desktop, **right-click** the book button.<br />
+📱 On mobile, **long-press** it.
 
 <p align="left"><img src="assets/readme/mobile/ui-insight-settings.svg" alt="책 버튼 설정 / Book-button settings" width="480" /></p>
 
-| List settings | Default | Effect |
+| Setting | Default | What it does |
 | --- | --- | --- |
-| Group by lorebook | On | Group by source lorebook |
-| Show in injection order | On | Sort by insertion position and order rather than title |
-| Show chat message positions | On | Show intervening messages when grouping is off and injection ordering is on |
-| Show injected lore token total | Off | Estimate lore-only tokens after generation, when the list is opened |
+| Group by lorebook | On | Groups verified lore by lorebook. |
+| Show in injection order | On | Sorts by insertion position and order; off sorts by title. |
+| Show chat message positions | On | Shows chat message positions between lore entries when grouping is off and injection order is on. |
+| Show injected lore token total | Off | Estimates lore-only tokens when the list is opened after generation. |
+| View original text | Off | Shows original list titles and original titles and bodies in the built-in reader. |
+| Link Lorebook Library | Off | Opens the entry in the independent library of the compatible Lorebook Manager fork instead of the default reader. |
+| Allow dragging the book button | Off | Lets you move the book button. |
+| View Lore Insight | Action | Opens a separate window with verified lore, token estimates, verified omissions, and the unverified-insertion count (see ④). |
 
-| Reading and button settings | Default | Effect |
-| --- | --- | --- |
-| View original text | Off | Show original list titles and reader titles/bodies; skip translation lookup |
-| Link Lorebook Library | Off | Open the exact entry in the compatible library instead of the built-in reader |
-| Allow dragging the book button | Off | Move the floating book |
-| View Lore Insight | Action | Open the separate read-only RP lore analysis |
+Enter `/wi-position-reset` in the chat input to reset the book button's position.
 
 > [!TIP]
-> To inspect the position of lore relative to chat messages, turn grouping off and keep injection ordering and message positions on.
+> **Want to see where lore is inserted?**  
+> Group by lorebook OFF  
+> Show in injection order ON / Show chat message positions ON
+>
+> See the placement of lore relative to chat messages without grouping by book. Message groups now display a number such as **3 messages** instead of a speech bubble icon. Author’s Note appears as **Author's Note**.
 
-### 🧮 Optional Token Total
+<p align="left"><img src="assets/readme/mobile/ui-message-count.svg" alt="대화 메시지 위치와 작가 노트 / Chat message positions and Author’s Note" width="480" /></p>
 
-Enable **Show injected lore token total** to show a footer such as `Total 1,248` (example).
+### ④ “So what actually went in, and how much?”
 
-- Counts the verified, nonempty rendered lore together using SillyTavern's tokenizer.
-- Waits until the visible reply finishes and the list is opened.
-- Does not start token counting during generation or streaming.
+Right-click the book (long-press on mobile) → **View Lore Insight**!
 
-The total is an estimate of confirmed inserted lore, **not** the full request token count or an exact API bill.
-
-### 📚 Optional Lorebook Library Integration
-
-Enable **Link Lorebook Library** to open an entry in the independent floating library provided by [Sloth the Lorebook Manager](https://github.com/AmbasaS2/lore-manager) v1.4.85-ambasa.65 or later. Matching uses the lorebook name and entry UID, not its displayed or translated title.
-
-If the manager is absent, disabled, incompatible, or cannot open the entry, the built-in read-only reader opens instead. Leave this option off if you prefer the quick viewer and activation explanation. The setting changes navigation only, not lorebook contents, translation data, or prompt injection.
-
-### 4. Lore Insight — what really went into this reply?
-
-Right-click the book (long-press on mobile) → **View Lore Insight**. You can open it while the reply is streaming, once the correlated pre-send request has been checked. Opening it starts the token estimates automatically; no separate AI connection is needed.
+Once the pre-send request has been checked, you can open it even while the reply is streaming. Opening the window automatically estimates tokens. No separate AI call is made. (It doesn't calculate tokens for a window you haven't opened!)
 
 <p align="left"><img src="assets/readme/mobile/ui-lore-insight.svg" alt="로어 인사이트 집계 / Lore Insight overview" width="480" /></p>
 
 **What can I see?**
 
-- Confirmed inserted lore count and combined lore-token estimate.
-- Approximate share of the collected plain-text input; counts grouped by book and recorded activation reason.
-- Expand the entries to see per-entry estimates and recorded reasons. The combined estimate and the sum of individual estimates are different measurements.
+- **Verified inserted lore:** the number of confirmed insertions.
+- **Verified lore token estimate:** the token count estimated from the combined confirmed bodies.
+- **Verified lore share of input:** approximate share of the collected input text.
+- **By lorebook / by activation reason:** counts and estimated tokens for each book and recorded cause.
+- **Inserted lore:** expand to see each entry's recorded cause and individual token estimate.
 
-**Why is a lore missing from the book list?**
+A token count calculated on the combined bodies can differ from the sum of the individual estimates.
 
-<p align="left"><img src="assets/readme/mobile/ui-lore-insight-details.svg" alt="Confirmed insertion and exclusion details" width="480" /></p>
+**“Why didn't this lore get inserted?”**
 
+<p align="left"><img src="assets/readme/mobile/ui-lore-insight-details.svg" alt="로어 인사이트 상세 진단 / Lore Insight diagnostics" width="480" /></p>
 
 | Section | What it means |
 | --- | --- |
-| Inserted lore | Insertion verified in the correlated pre-send Chat Completion request |
-| Activated but not inserted | An observed omission, such as a disabled preset section or a block omitted during assembly |
+| Inserted lore | Verified in the pre-send request. |
+| Activated but not inserted | Activated, but verified as omitted, e.g. the preset insertion section was disabled or the entry was excluded during input assembly. |
+| Insertion unverified | Only the count is shown when insertion evidence is insufficient. **Unverified does not mean not inserted!** |
+| Lore that never activated | This version focuses on verifying insertion of activated entries. Entries that never activated are not listed individually. |
 
-Click an underlined term or a reason icon for its explanation. Entries with an unconfirmed outcome contribute only to the uncertainty count.
+Tap an underlined term or activation icon to expand its explanation. You can inspect recorded evidence for confirmed insertions and omissions; display and capture limits apply.
 
-> [!NOTE]
-> This is a read-only estimate of the host request observed immediately before sending, not the provider's final bill. Later transformations and unsupported/unproven routes cannot be verified. Hidden lore is excluded for users without access; the overall share is omitted when visibility is incomplete. Missing measurements are not zero. Closing the window stops further scheduled counting; new generation/chat or incompatible tokenizer context invalidates old measurements.
+**🔮 Also using Lorebook Ordering (Sloth / STLO fork)?**
 
-With compatible STLO 2.2.4-ambasa.6+ and WorldInfo Info 1.7.1-ambasa.13+, positive Jev receipts can show the candidate route, selection score and budget acceptance. They are recorded values, not a generated explanation of Jev's thoughts. Matching exact per-entry token counts can be reused, and verified RP insertion evidence is shared back with STLO. Neither extension is required for the other's basic features.
+When the corresponding records are available, Jev entries can show the **candidate route, selection score, and budget acceptance**. These are Jev's recorded selection results, not new explanations made up by AI.
 
-### 5. Keyword and Recursion Report
+Individual measurements for identical text and the same tokenizer can be shared. Verified insertion evidence from the request is also passed to the STLO report. The basic features still work when the extensions are used separately.
 
-Enter `/wi-report` after a reply to open aikohanasaki's original keyword and recursion report.
+**A little ketchup confession**
+
+Token counts are estimates of the lore text confirmed in SillyTavern immediately before sending. They are not the provider's actual billed token counts and do not guarantee later transformations or unverified request routes. When you cannot see hidden lore, the overall input share is not calculated. Measurements that exceed the limits remain unmeasured; unmeasured does not mean zero. Closing the window stops further scheduled counting. New RP generation, chat changes, or tokenizer changes prevent previous measurements from being mixed in…
+
+^^
+
+### ⑤ Check keyword matches and recursion records (skip if it sounds complicated)
+
+If lore activates unexpectedly, enter this command in the chat input after generation:
+
+```txt
+/wi-report
+```
+
+This opens the **Lore activation keyword report**.
 
 **What the report shows**
 
-- Recorded keyword matches and counts, with associated entries.
-- Recorded keyword/recursion information for verified inserted entries.
-- Hidden-book filtering for non-admin users and visible counts.
+- Recorded activation-match counts for each keyword and associated entries.
+- Recorded recursion rounds, entries, and keywords for verified inserted lore. Recursion means the body of one activated entry contains another entry's keyword, causing that entry to activate in turn.
 
-**What the report does not show**
+**Other commands and report notes**
 
-- A missing recorded keyword is not proof an entry never activated. Use Lore Insight to see verified omissions from the activation list.
-- Jev is a recall source, not a keyword hit.
+- `/wi-triggered`: returns the last displayed lore list as JSON.
+- `/wi-position-reset`: resets the book button's position.
 
-**Commands**
+Match counts are recorded activation matches, not the number of times a word appears in the conversation. This report gathers keyword and recursion records of verified inserted lore. For confirmed omissions and the unverified count, see ④ Lore Insight.
 
-| Command | Action |
-| --- | --- |
-| `/wi-report` | Open the keyword and recursion report |
-| `/wi-triggered` | Return the last displayed list as JSON |
-| `/wi-position-reset` | Reset the floating book position |
+Jev is not included in keyword frequency. Visibility and reporting of hidden lorebooks follow the applicable permission and hiding rules.
 
 **Automatic log housekeeping**
 
-- Saves only the latest successfully captured report with the chat (up to 64 KiB of UTF-8 JSON).
-- Keeps oversized reports complete in the current session and marks shortened saved reports.
-- Retires legacy diagnostic logs and duplicate recursion metadata after a verified scan, using the usual chat save.
-- Leaves previous saved data untouched if capture is incomplete.
+- Only the latest successfully captured report is saved with the chat, up to 64 KiB.
+- Once a new complete report is captured, obsolete detailed logs and duplicate records are cleaned up automatically.
+- If the storage limit is exceeded, the complete report remains readable during the current session.
+- If capture is incomplete, the previous saved report is retained.
 
-No cleanup command or background file scan is needed.
+No separate command is needed.
+
+## 🧩 Works well with
+
+**[Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering)** 🔮
+
+Manage the lorebook input budget by setting each book's importance and other options. With Jev, the extension can judge relevance and choose lore to insert.
+
+**How does it work with WorldInfo Info?** Verified inserted Jev lore is marked 🔮 in the list. When available, Lore Insight displays the candidate route, selection score, and budget acceptance record; insertion verification and measurements are shared with the STLO report.
+
+**[Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)**
+
+Read and manage lorebooks in a separate, easy-to-read floating window. Find entries easily on mobile as well.
+
+**How does it work with WorldInfo Info?** Right-click or long-press the book and enable **Link Lorebook Library** to open a verified entry in the Manager fork's independent library. It links by lorebook name and entry UID; if the link is off or unavailable, the built-in reader opens instead.
+
+Saved translation reading works with compatible original and Sloth versions of Lorebook Manager. The independent library integration requires the compatible Sloth fork.
+
+**[Memory Books (Sloth)](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)**
+
+Collect memories into two kinds of lorebooks: Nexus and Memory. Optimized for lazy people.
+
+**How does it work with WorldInfo Info?** See whether lore saved by Memory Books actually entered the current RP request.
+
+All integrations are **optional**. WorldInfo Info of Sloth also works on its own!
+
+<details>
+<summary>Compatibility, language support and implementation notes</summary>
 
 ## 🌍 Interface Languages
 
@@ -220,7 +241,7 @@ The interface follows SillyTavern's language setting. English, Korean, Japanese,
 
 ## 🔀 What’s new?
 
-Compared with [aikohanasaki's WorldInfo Info v1.7.0](https://github.com/aikohanasaki/SillyTavern-WorldInfoInfo), the following changes are included in v1.7.1-ambasa.14.
+Compared with [aikohanasaki's WorldInfo Info v1.7.0](https://github.com/aikohanasaki/SillyTavern-WorldInfoInfo), this fork adds the following features.
 
 **Entry selection**  
 **Original**: Opens the entry in the lorebook editor.  
@@ -262,25 +283,17 @@ This fork focuses on reading and inspecting lore directly during RP. The origina
 
 WorldInfo Info does not decide what lore should be activated or injected. The core activation rules, probability, budget, recursion, and prompt assembly remain SillyTavern's responsibility.
 
-## 🧩 Works well with
-
-Compatible STLO marks actual Jev activation without a second request. Compatible Lorebook Manager reads saved translations and optionally opens the exact entry by book name and UID. Memory Books is not required to inspect Jev or any other lore.
-
-[Lorebook Ordering for Sloths](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering) · [Sloth the Lorebook Manager / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Sloth's Memory Books / 게으름뱅이의 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
-
-The detailed sections below explain optional settings. Compatibility is version-dependent; it does not guarantee every third-party extension or device.
-
-### 🔮 Jev Recall via STLO
-
-With the compatible [Lorebook Ordering for Sloths](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering), enable Jev for the current character in the separate Lorebook Jev Recall menu (group chats use book-level opt-ins). Exclude individual books in Lorebook Budget Management if needed. The injected lore list shows **🔮** for lore selected by Jev and verified in the current RP request.
-
-This works with any supported lorebook enabled for Jev in STLO: memories, character information, world lore or NPC records. Memory Books is not required. Open an entry to read its contents or an available saved translation. The built-in reader and recorded entries in the recursion report identify Jev as the recall source. The optional lore token total includes these entries as part of the injected list.
-
-WorldInfo Info uses STLO's existing selection receipt and verified request insertion evidence. It does not call Jev again, search lorebooks again, change the prompt or bypass token budgets. Entries rejected by STLO or SillyTavern's activation rules are not added for display.
+### Integration compatibility
 
 **Compatibility:** The original optional Jev marker is available from WorldInfo Info .4 and STLO .1 in compatible builds. Shared metrics and verified-request evidence were introduced in WorldInfo Info 1.7.1-ambasa.13 and STLO 2.2.4-ambasa.6. Each extension works independently.
 
 **Tested together (2026-11-30):** SillyTavern 1.19.1 / Chromium (desktop and 390px mobile width), WorldInfo Info 1.7.1-ambasa.22, STLO 2.2.4-ambasa.13, Lorebook Manager 1.4.85-ambasa.103. [Joint stability evidence and limits](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md). The STLO and Manager version-only checkpoint commits follow the verified runtime fixes. The host tests use deterministic provider/vector fixtures, not live services; real-device Safari/Termux and cross-device atomic writes are not certified.
+
+The independent Lorebook Library requires compatible Lorebook Manager v1.4.85-ambasa.65 or later. Manager translations support its 23 built-in lore languages and valid custom language identities; the Manager's saved translation is preferred over RT. No translation lookup is performed during generation.
+
+See [development and verification notes](docs/lore-insight-v1.md) for release history, test scope, and rollback points.
+
+</details>
 
 ---
 
@@ -292,207 +305,253 @@ WorldInfo Info uses STLO's existing selection receipt and verified request inser
 
 ## 다운로드
 
-확장 설치 메뉴에 아래 주소를 입력하고 설치한 뒤 새로고침합니다. 기존 WorldInfo Info와 동시에 실행하지 마세요.
+**월드인포인포 포크포크 설치하기**
 
-```
+[GitHub 다운로드](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
+
+```txt
 https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 ```
 
+실리태번의 확장 설치 메뉴에 주소를 입력해 설치한 뒤 새로고침합니다.
+
+기존 월드인포인포와 같은 내부 식별자를 사용합니다. 기존 확장을 삭제한 후 설치해 주세요. (= 동시에 실행하지 마세요!)
+
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 
-- 👀 이번 답변에 어느 로어북의 어떤 항목이 **실제 주입됐는지** 확인하고 싶은 사람
-- 🔎 발동한 로어 중에서 실제로 주입된 항목과 미주입이 확인된 항목을 보고 싶은 사람
-- 기본·보조 키워드 일치, 상시 주입, 벡터 검색, Sticky 유지, 외부 활성화, @@activate 등 기록된 실제 발동 이유를 알고 싶은 분
-- 키워드 일치 횟수·재귀 단계·Sticky 남은 횟수·주입 위치와 순서로 예상 밖의 발동 원인을 추적하고 싶은 분
-- 채팅을 벗어나지 않고 마크다운 본문과 이미 저장한 번역을 읽고 싶은 분
-- 🧮 로어가 몇 토큰이나 들어갔는지, 어느 책이 많이 차지하는지 궁금한 사람
-- 호환 STLO의 Jev 출처를 구분하고 로어북 매니저에서 해당 항목을 바로 열고 싶은 사람
+- 👀 이번 답변에 어떤 로어북의 어떤 항목이 <b>실제로 주입됐는지</b> 확인하고 싶은 사람
+- 🔎 이 <b>로어가 왜 발동했는지</b>, 발동했는데 왜 빠졌는지 알고 싶은 사람
+- 🧮 이번 답변에 들어간 로어의 토큰 합계와 전체 입력에서 차지하는 비중, 어느 책이 많이 들어갔는지 알고 싶은 사람
+- 📌 Sticky의 남은 유지 횟수와 로어의 주입 위치 및 순서를 파악하고 싶은 사람
+- 📖 채팅에서 벗어나거나 편집기를 열지 않고 발동한 로어를 바로 읽고 싶은 사람
+- 🌐 로어북 매니저+게으름뱅이 포크, 로어북 번역기에 저장해 둔 번역문을 읽고 싶은 사람 (세 확장의 번역문만 연동 가능)
 
 ## ⚡ 간단 사용 설명
 
 **현재 버전: 1.7.1-ambasa.25.**
 
-.23에서는 주입이 확인된 로어가 없으면 숫자 배지를 숨기고, 기존 애니메이션 중에도 배지의 원형을 유지합니다.
+평소처럼 롤플 → 책 버튼의 주입 확인 로어 수 표시 확인 → 책 버튼 누르기 → 궁금한 로어 제목 누르기!
 
-.14에서는 동시 프롬프트 조립, 빈 프리셋 슬롯, 복합 깊이·아웃렛 경로에서 실제 주입 항목이 누락되던 문제를 수정했어요. 책에는 실제 주입 확인 항목만 표시하고, 로어 인사이트에는 주입 확인 목록과 발동 후 미주입 확인 목록이 있습니다.
-
-> **평소처럼 롤플 → 책 버튼 → 궁금한 로어 누르기!**
->
-> 캐릭터가 왜 그 설정을 기억했는지 확인할 수 있어요. 별도 AI 연결이나 다른 확장은 필요 없습니다. 로어를 새로 호출하는 확장이 아닙니다.
-
-1. 원본과 동시에 켜지 말고 설치·새로고침  → 별도 AI 설정 없이 일반 RP 답변 생성 → 책 버튼 누르기.
-2. 항목을 눌러 현재 저장 본문과 기록된 발동 이유를 읽습니다. 설정상 발동 방식과 실제 원인은 다를 수 있습니다.
-3. PC 우클릭·모바일 길게 누르기로 그룹화·정렬·토큰 합계·드래그·서가 연동을 선택합니다. **로어 인사이트 보기**를 누르면 답변 생성 중에도 주입 확인 결과와 토큰 추정을 볼 수 있어요. 목록 아래의 선택적 토큰 합계는 답변 종료 후 계산합니다.
-4. 호환 STLO에서 Jev를 사용하면 실제 주입이 확인된 항목에 🔮가 표시됩니다. 로어북 매니저가 있으면 선택적으로 서가 연동을 켜고, 없으면 기본 열람창을 사용합니다. 아래에서 함께 검증한 버전과 호환 범위를 확인하세요.
+실제 발동 조건이 궁금하다면?<br />책 버튼 우클릭(모바일은 꾹 누르기) → <b>로어 인사이트 보기</b>!
 
 ## 📖 사용 설명서
 
-> 안내 이미지는 실제 실리태번 확장의 조작 화면을 바탕으로 정리한 한영 병기 UI 목업입니다. 설정값과 로어북은 이해를 돕기 위한 예시입니다.
+> 안내 이미지는 실제 조작 방식과 UI를 바탕으로 정리한 한국어 예시 그림입니다. 로어북과 수치는 설명을 위한 예시이며 실제 화면 캡처가 아닙니다.
 
-### 1. 답변을 생성하고 책 버튼 누르기
+### ① 채팅 보내고 책 버튼 누르기
 
-평소처럼 롤플하고 떠 있는 책 버튼을 누릅니다.
+평소처럼 채팅을 보내면 실리태번이 이번 답변에 사용할 로어를 불러옵니다. <br />실제 전송 직전 요청에 들어간 것으로 확인된 로어가 있으면 화면에 떠 있는 책 버튼에 숫자 배지가 나타납니다. <br />숫자는 이번 일반 롤플의 <b>주입 확인 로어 항목 수</b>입니다.
 
-- 책 버튼의 숫자: 실제 전송 직전 요청에 삽입된 것으로 확인한 로어 항목 수
-- 목록: 마지막 일반 RP 기준
-- 로어 제목을 누르면 열람창이 열립니다.
+책 버튼을 누르면 주입이 확인된 로어의 목록이 열립니다.
 
-> [!NOTE]
-> 토큰 계산용 미리보기나 quiet generation은 목록을 덮어쓰지 않습니다. 발동했다고 무조건 책 목록에 나오는 것은 아니에요. 전송 직전 Chat Completion 요청에서 실제 삽입 경로와 내용이 확인된 항목만 표시합니다. 발동한 로어 중 미주입이 확인된 항목은 로어 인사이트에서 볼 수 있어요.
+<p align="left"><img src="assets/readme/mobile/ko-ui-activated-lore.svg" alt="확인된 주입 로어" width="480" /></p>
 
-<p align="left"><img src="assets/readme/mobile/ui-activated-lore.svg" alt="확인된 주입 로어 / Verified inserted lore" width="480" /></p>
+<b>목록에서 확인할 수 있는 것</b>
 
-### 2. 본문과 발동 이유 읽기
+- <b>로어북 이름과 항목 제목:</b> 어느 책의 어떤 항목이 어떤 순서로 불려 왔는지 확인
+- <b>발동 방식 아이콘:</b> <br />🔵 상시 활성화(Constant)<br />🟢 일반 키워드(Normal)<br />벡터화(Vectorized) 등의 저장된 활성화 방식 <br />(+ 게으름뱅이 로어북 예산관리기(STLO 포크)를 함께 쓰면 Jev 발동 항목은 🔮로 표시)
+- <b>Sticky 유지 횟수:</b> <br />📌 3처럼 표시 <br />해당 로어의 활성화가 앞으로 몇 메시지 동안 유지되는지 알 수 있음 (실제 주입까지 보장하지는 않음)
+- <b>주입 로어 토큰 합계:</b> <br /><i>설정에서 켜 두면</i> 답변이 끝난 뒤 목록 아래에 `Total 1,248`처럼 주입된 로어의 대략적인 토큰 수가 표시<b><br />기본값은 꺼짐<br /></b>(전체 프롬프트의 토큰 수가 아니라 주입이 확인된 로어만의 합계)
 
-<p align="left"><img src="assets/readme/mobile/ui-lore-reader.svg" alt="로어 열람창 / Lore reader" width="480" /></p>
+<b>어느 답변을 기준으로 하나요?</b>
 
+마지막 일반 롤플을 기준으로 표시합니다.<br />발동했어도 실제 전송 직전 Chat Completion 요청에 삽입된 것이 확인되어야 책 목록에 나옵니다. 아웃렛(Outlet)도 마찬가지입니다. <br />새로고침하거나 채팅방을 전환하면 다시 답변을 생성해야 합니다. 단, 저장된 키워드 보고서는 `/wi-report`로 확인할 수 있습니다.
 
-**목록의 아이콘과 실제 발동 이유는 다를 수 있어요!**
+<b>발동 조건은 충족했는데 목록에 없다고요?</b><br /><i>로어 인사이트</i>에서 확인된 제외 이유와 주입 미확인 수를 확인해 보세요!
 
-벡터화로 설정한 로어가 이번에는 키워드 일치로 발동할 수도 있습니다. 열람창에서 기록된 실제 원인을 확인하세요.
+---
 
-| 발동 이유 | 뜻 |
-| --- | --- |
-| 🟢 키워드 일치 | 기본·보조 키워드 조건 일치 |
-| 🔵 상시 주입 | 항상 활성화되는 항목 |
-| 벡터 검색 | 확인된 벡터 검색 결과 |
-| 📌 Sticky 유지 | 이전 발동이 유지되는 상태 |
-| 외부 활성화 | 다른 확장·기능이 활성화 |
-| `@@activate` | 해당 지시에 따른 활성화 |
-| 🔮 | 호환 STLO의 Jev가 고른 로어 중 주입이 확인된 항목 |
-| 확인 불가 | 원인을 확인할 기록이 부족함 |
+### ② 궁금한 로어 제목 누르기
 
-일치한 기본·보조 키워드와 부정 조건 논리도 기록된 경우 표시합니다. 여러 원인이 확인되면 함께 표시할 수 있어요. 목록의 📌 숫자는 Sticky의 남은 유지 횟수입니다.
+항목 제목을 누르면 기본적으로 채팅 위에 읽기 전용 열람창이 열립니다. <br />로어 제목, 이번에 기록된 실제 발동 이유, 마크다운으로 렌더링된 본문(예쁘다는 뜻)을 확인할 수 있습니다.
 
-**아웃렛 경유가 뭔가요?**
+열람창에서는 현재 저장된 로어의 전체 본문을 읽을 수 있습니다. STLO의 부분 주입 기능으로 본문 일부만 주입되었더라도 열람창에는 전체 본문이 표시됩니다.
 
-- 예: 🔵 상시 주입 · 아웃렛 경유
-- 실제 아웃렛 삽입이 확인됐을 때 덧붙이는 주입 경로입니다. 별도의 발동 원인은 아닙니다.
-- 동일한 문장이 다른 위치에 있거나 매크로 등으로 본문이 변형되면 판별이 어려울 수 있습니다.
+열람창 헤더를 드래그하면 위치를 옮길 수 있고, 모바일과 PC의 위치를 각각 기억합니다.
 
-#### 🌐 저장된 번역문 읽기
+<p align="left"><img src="assets/readme/mobile/ko-ui-lore-reader.svg" alt="로어 열람창" width="480" /></p>
 
-| 호환 번역 | 읽는 내용 |
-| --- | --- |
-| 로어북 매니저 원본·포크 | 유효한 제목·본문 번역 (.22에서 매니저의 기본 로어 언어 23종 및 유효한 사용자 지정 언어 지원) |
-| Cherry&Solti RT | 매니저 본문 번역이 없을 때 저장 본문 번역 |
-| 사용할 수 있는 번역 없음 | 원문 |
+<b>🌐 이미 특정 확장을 통해 번역한 로어라면?</b>
 
-저장 번역의 언어가 맞지 않거나 해당 원문이 변경된 경우 그 번역은 사용하지 않습니다.
+- <b>로어북 매니저 원본+게으름뱅이 포크</b>의 저장된 제목과 본문 번역을 읽을 수 있습니다.
+- <b>로어북 번역기</b>의 저장된 본문 번역도 지원합니다.
+- 원문을 읽고 싶다면 책 버튼을 우클릭(모바일은 길게 누르기)한 후 <b>원문으로 보기</b>를 체크하세요.
 
-**원문을 보고 싶다면?** 책 버튼 설정 → **원문으로 보기** 체크.
+저장된 번역을 읽는 기능이므로 새 번역 요청이나 추가 비용이 발생하지 않습니다
 
-- 켜면 목록 제목과 기본 열람창 제목·본문을 원문으로 표시합니다.
-- 끄면 다시 저장 번역을 우선 표시합니다.
-- 독립 서재는 자체 표시 설정을 따릅니다.
+원문이 변경되었거나 유효한 저장 번역이 없다면 원문을 표시합니다. 로어북 서가 연동 시에는 서가 자체의 번역 표시 설정을 따릅니다.
 
-> [!TIP]
-> 새 번역 요청은 없으며 AI에 들어가는 로어도 바꾸지 않습니다. 현재 저장된 본문을 읽는 기능이므로 실제 전송 본문을 그대로 복원하는 창은 아니에요. STLO의 부분 주입을 사용해 일부만 들어갔더라도 열람창에서는 저장된 로어를 읽습니다.
+<b>‘이 로어의 발동 이유가 정확히 뭐지?’ (= 이 확장을 포크한 이유)</b>
 
-창 헤더를 끌어 위치를 옮길 수 있습니다. 모바일·PC 위치는 따로 기억합니다.
+게으름뱅이 버전의 목록 아이콘은 로어에 저장된 발동 방식이고, <br />열람창의 발동 이유는 이번 생성에서 기록된 <b>실제 원인</b>입니다.
 
-### 3. 설정하기
+예를 들어 벡터화로 설정한 로어가 이번에는 키워드가 일치해서 발동할 수도 있습니다. 목록의 아이콘과 열람창의 발동 이유가 다른 것은 이 때문입니다.
 
-책 버튼을 PC에서 우클릭하거나 모바일에서 길게 누릅니다. 목록과 설정창 모두 화면 공간이 허용하는 한 책 버튼의 윗선에 맞춰 열립니다.
+<b>🟢 키워드 일치 (Keyword match)</b><br />일치한 기본 키워드와 기록된 보조 조건을 표시합니다.
 
-<p align="left"><img src="assets/readme/mobile/ui-insight-settings.svg" alt="책 버튼 설정 / Book-button settings" width="480" /></p>
+<b>🔵 상시 주입 (Always active)</b><br />항상 활성화되는 항목입니다.
 
-| 목록 설정 | 기본값 | 설명 |
-| --- | --- | --- |
-| 로어북별로 묶기 | 켜짐 | 책별로 표시 |
-| 주입 순서대로 표시 | 켜짐 | 끄면 제목순 |
-| 대화 메시지 위치 표시 | 켜짐 | 책별 묶기 OFF·주입 순서 ON일 때 표시 |
-| 주입 로어 토큰 합계 표시 | 꺼짐 | 답변 후 목록을 열 때 로어 토큰 근사값 계산 |
+<b>🔗 벡터 검색 (Vector search)</b><br />실제 벡터 검색 결과로 발동한 경우입니다.
 
-| 열람·버튼 설정 | 기본값 | 설명 |
-| --- | --- | --- |
-| 원문으로 보기 (View original text) | 꺼짐 | 목록 제목과 기본 열람창 제목·본문 원문 표시, 번역 조회 생략 |
-| 로어북 서가 연동 | 꺼짐 | 호환 로어북 매니저 서재에서 정확한 항목 열기 |
-| 책 버튼 드래그 허용 | 꺼짐 | 원하는 위치로 이동 |
-| 로어 인사이트 보기 | 실행 버튼 | 최근 RP 로어 분석 창 열기 |
+<b>📌 Sticky 유지 (Sticky continuation)</b><br />앞서 활성화된 로어의 고정 활성화가 유지된 경우입니다.
 
-> [!TIP]
-> 책별 묶기만 끄고 주입 순서와 대화 메시지 위치 표시를 켜면 책 구분 없이 주입 배치를 확인할 수 있어요.
+<b>외부 활성화 (External activation)</b><br />다른 확장이나 기능에서 활성화한 경우입니다.
 
-서가 연동에 실패하거나 호환 확장이 없으면 기본 열람창을 엽니다. 번역기나 서재 확장은 필수가 아닙니다.
+<b>`@@activate`</b><br />해당 지시로 활성화된 경우입니다.
 
-### 4. 로어 인사이트 — 대체 뭐가 얼마나 들어갔지?
+<b>🔮 Jev</b><br />게으름뱅이 로어북 예산관리기(STLO 포크)에서 선택되어 실제 주입까지 확인된 항목입니다.
 
-책 버튼 PC 우클릭 / 모바일 꾹 누르기 → **로어 인사이트 보기**!
+<b>확인 불가 (Unknown)</b><br />원인을 확인할 수 있는 기록이 부족한 경우입니다.
 
-전송 직전 요청 확인이 끝나면 답변 생성 중에도 열 수 있어요. 창을 열 때만 토큰을 자동 추정하므로 따로 AI를 연결하거나 버튼을 하나 더 누를 필요 없습니다.
+상시 활성화된 로어가 실제 요청에 아웃렛(Outlet)을 통해 들어온 것으로 확인되면 <b>🔵 상시 주입 + 아웃렛 경유</b>처럼 함께 표시합니다. <br />동일한 본문이 다른 위치에 있거나 본문이 변형되면 정확한 판별이 어려울 수 있습니다.
 
-<p align="left"><img src="assets/readme/mobile/ui-lore-insight.svg" alt="로어 인사이트 집계 / Lore Insight overview" width="480" /></p>
+- 보조 키워드와 활성화 조건(NOT ANY / NOT ALL 같은 부정 조건 등)이 기록되면 함께 확인할 수 있습니다. 복수의 원인이 확인된 경우 함께 표시될 수 있어요.
 
-**확인할 수 있는 것**
+---
 
-- 확인된 주입 로어 수와 합친 본문의 토큰 추정량
-- 전체 입력 대비 확인된 로어의 대략적인 비중
-- 로어북별·실제 발동 방식별 항목 수와 토큰 추정량
-- 항목별 발동 이유·토큰 추정치 (상세 구획을 펼쳐 확인)
+### ③ 책 버튼의 설정 메뉴
 
-합친 본문의 토큰 추정치와 항목별 추정치의 합은 계산 범위가 달라 같지 않을 수 있어요.
+🖥️ PC에서는 책 버튼을 <b>우클릭</b>, <br />📱 모바일에서는 <b>길게 누르기</b> 하면 설정 메뉴가 열립니다.
 
-**‘발동했는데 왜 책 목록에 없지?’**
+<p align="left"><img src="assets/readme/mobile/ko-ui-insight-settings.svg" alt="책 버튼 설정" width="480" /></p>
 
-<p align="left"><img src="assets/readme/mobile/ui-lore-insight-details.svg" alt="확인된 주입 및 제외 상세" width="480" /></p>
+- <b>로어북별로 묶기 (Group by lorebook):</b><br />활성 로어를 로어북별로 묶습니다.<br />기본값: 켜짐
+- <b>주입 순서대로 표시 (Show in injection order):</b><br />주입 위치와 순서를 기준으로 정렬합니다. 끄면 제목순으로 표시합니다.<br />기본값: 켜짐
+- <b>대화 메시지 위치 표시 (Show chat message positions):</b><br />로어 사이의 대화 메시지 위치를 표시합니다.<br />기본값: 켜짐
+- <b>주입 로어 토큰 합계 표시 (Show injected lore token total):</b><br />답변 종료 후 목록을 열 때 로어 토큰의 근사값을 계산합니다.<br />기본값: 꺼짐
+- <b>원문으로 보기 (View original text):</b><br />목록 제목과 기본 열람창의 제목과 본문을 원문으로 표시합니다.<br />기본값: 꺼짐
+- <b>로어북 서가 연동 (Link Lorebook Library):</b><br />기본 플로팅 대신 호환 로어북 매니저 포크의 독립 서재에서 해당 항목을 엽니다.<br />기본값: 꺼짐
+- <b>책 버튼 드래그 허용 (Allow dragging the book button):</b><br />책 버튼을 원하는 위치로 이동할 수 있습니다.<br />기본값: 꺼짐
 
+- <b>로어 인사이트 보기 (View Lore Insight):</b><br />최근 롤플에서 확인된 주입 로어와 토큰 추정량, 확인된 미주입 항목과 주입 미확인 수를 보여 주는 별도 창입니다. (아래 ④ 참고!)
 
-| 구획 | 뜻 |
-| --- | --- |
-| 주입된 로어 | 전송 직전 요청에서 실제 삽입 확인 |
-| 발동했지만 주입되지 않은 로어 | 프리셋에서 제외되었거나 입력 구성에서 빠진 것이 확인됨 |
+책 버튼 위치를 초기화하려면 채팅 입력창에 `/wi-position-reset`을 입력하세요.
 
-밑줄이 있는 짧은 용어나 발동 아이콘을 누르면 뜻이 펼쳐집니다. 주입 여부가 확인되지 않은 항목은 개수로만 알려줘요.
+<b>주입 위치가 궁금하다면?</b>
 
-> [!NOTE]
-> 토큰은 전송 직전 실리태번 요청의 확인된 본문에 대한 추정치입니다. 공급자 청구 토큰과는 다르고, 이후 변경되거나 확인되지 않은 경로까지 보장하지 않아요. 숨겨진 로어를 볼 수 없는 경우 전체 비중은 계산하지 않습니다. 미계측은 0이 아닙니다. 창을 닫으면 추가 예정 계산은 멈추고 새 채팅·생성이나 토크나이저 변경 시 예전 계측을 그대로 재사용하지 않습니다.
+<b>로어북별 묶기 OFF</b><br /><b>주입 순서 ON / 대화 메시지 위치 표시 ON</b>
 
-**🔮 STLO도 쓰신다면?**
+책 구분 없이 로어의 주입 위치와 대화 메시지 사이의 배치를 볼 수 있어요. 메시지 묶음은 이제 말풍선 아이콘 대신 <b>3개</b> 같은 숫자로 표시됩니다. Author’s Note는 <b>작가 노트</b>로 표시해요.
 
-호환 STLO 2.2.4-ambasa.6 이상과 월드인포인포 1.7.1-ambasa.13 이상을 함께 사용하면 Jev가 고른 항목에서 후보 경로, 선택 점수, 예산 통과 여부를 확인할 수 있어요. Jev가 직접 반환한 기록이지 새로 만들어 낸 이유는 아닙니다. 동일한 본문·토크나이저의 개별 토큰 계측을 공유하고, 주입 확인 결과는 STLO 보고서에도 전달합니다. 연동 없이도 로어 인사이트는 사용할 수 있어요.
+<p align="left"><img src="assets/readme/mobile/ko-ui-message-count.svg" alt="대화 메시지 위치와 작가 노트" width="480" /></p>
 
-### 5. 키워드·재귀 보고서
+---
 
-| 명령어 | 기능 |
-| --- | --- |
-| `/wi-report` | 키워드 일치·재귀 단계·발동 횟수 보고서 열기 |
-| `/wi-triggered` | 마지막 목록 JSON 반환 |
-| `/wi-position-reset` | 책 버튼 위치 초기화 |
+### ④ ‘대체 뭐가 얼마나 들어갔지?’
 
-**보고서에서 확인하는 것**
+책 버튼을 우클릭(모바일은 꾹 누르기) → <b>로어 인사이트 보기</b>!
 
-- 키워드별 기록된 일치 횟수와 관련 항목
-- 확인된 주입 로어의 재귀 단계별 기록
-- Jev는 키워드 빈도에 포함하지 않습니다.
-- 숨김 로어북과 비관리자 표시 규칙도 적용합니다.
+실제 전송 직전 요청 확인이 끝나면 답변이 생성되는 중에도 열 수 있습니다. <br />창을 열면 토큰을 자동으로 추정해 줍니다. 별도 AI 호출은 없어요. (열지도 않은 창 때문에 매번 토큰을 계산하지 않습니다!)
 
-**재귀란?** 먼저 발동한 로어의 본문에 다른 로어의 키워드가 있어서 연달아 발동하는 경우예요. 기록이 부족하면 원인을 확인하기 어렵습니다.
+<p align="left"><img src="assets/readme/mobile/ko-ui-lore-insight.svg" alt="로어 인사이트 집계" width="480" /></p>
 
-**로그는 자동으로 정리합니다.**
+<b>뭘 확인할 수 있나요?</b>
 
-- 정상 수집된 최신 보고서만 채팅에 최대 64KiB(UTF-8 JSON) 저장
-- 상한 초과: 현재 세션은 전체 보고서, 저장본은 일부 생략 안내 표시
-- 정상 스캔 후: 구버전 상세 로그·중복 재귀 기록을 기존 채팅 저장 과정에서 자동 정리
-- 수집 불완전: 이전 기록 유지
+- <b>확인된 주입 로어:</b> 실제 삽입 확인 항목 수
+- <b>확인된 로어 토큰 추정량:</b> 확인된 본문을 합쳐 계산한 토큰
+- <b>전체 입력 대비 확인된 로어 비중:</b> 수집된 전체 입력 텍스트 중 확인된 로어의 대략적인 비중
+- <b>로어북별 / 발동 방식별:</b> 각 책과 기록된 발동 원인이 차지하는 항목 수와 토큰
+- <b>주입된 로어:</b> 펼치면 항목마다 발동 이유와 개별 토큰 추정량을 볼 수 있어요.
 
-별도 정리 명령어나 전체 채팅 파일 검사는 필요 없습니다.
+본문 전체를 한 번에 계산한 토큰과 개별 추정치를 더한 토큰은 다를 수 있습니다.
+
+<b>‘아니, 이 로어는 왜 안 들어갔지?’</b>
+
+<p align="left"><img src="assets/readme/mobile/ko-ui-lore-insight-details.svg" alt="로어 인사이트 상세 진단" width="480" /></p>
+
+<b>주입된 로어</b><br />실제 전송 직전 요청에 삽입된 것이 확인된 항목.
+
+<b>발동했지만 주입되지 않은 로어</b><br />발동은 했는데 프리셋의 삽입 구역이 꺼져 있거나 입력 구성 중 제외된 것이 확인된 항목.
+
+<b>주입 여부 미확인</b><br />삽입 경로나 근거가 부족한 경우 개수만 표시합니다. <b>미확인은 미주입이라는 뜻이 아니에요!</b>
+
+<b>발동하지 않은 로어</b><br />현재 버전은 발동한 항목의 실제 주입 확인에 집중합니다. 처음부터 발동하지 않은 항목은 개별 목록에 표시하지 않습니다.
+
+밑줄이 있는 짧은 용어나 발동 아이콘을 눌러 보세요. 무슨 뜻인지 설명이 펼쳐집니다. <br />확인된 주입과 제외 항목의 기록된 근거를 확인할 수 있으며, 표시 한도와 기록 범위가 적용됩니다.
+
+<b>🔮 게으름뱅이 STLO(로어북 예산 관리기)를 함께 쓰신다면?</b>
+
+게으름뱅이 로어북 예산관리기(STLO 포크)와 월드인포인포를 함께 사용하면 Jev 항목에서 해당 기록이 제공되는 경우 <b>후보 경로, 선택 점수, 예산 통과 여부</b>도 확인할 수 있어요. (Jev가 직접 반환한 선택 기록이지, AI가 이유를 새로 지어내는 기능은 아닙니다.)
+
+동일한 문자열과 토크나이저의 개별 계측을 공유하고, 실제 요청에서 확인한 주입 근거를 게으름뱅이 로어북 예산관리기(STLO 포크)의 보고서로 전달합니다. 두 확장을 따로 써도 기본 기능은 그대로예요.
+
+<b>케챱 고백</b>
+
+토큰은 실리태번에서 전송 직전 확인한 본문의 추정치입니다. 공급자의 실제 청구 토큰이 아니고, 이후 변형되거나 확인 근거가 없는 요청 경로까지 보장하지 않습니다. 숨겨진 로어를 볼 권한이 없는 경우 전체 비중은 계산하지 않고, 한도에 도달한 계측은 미계측으로 남습니다. 미계측은 0이 아닙니다. 창을 닫으면 추가 예정 계산을 멈추며, 새 롤플, 채팅 전환, 토크나이저 변경 시 지난 계측이 섞이지 않도록 처리합니다…<br /><br />^^
+
+---
+
+### ⑤ 키워드와 재귀 발동 기록 확인하기 (어려우면 패스)
+
+로어가 예상하지 못한 상황에서 발동한다면 답변 생성 후 채팅 입력창에 이 명령어를 입력해 보세요.
+
+```txt
+/wi-report
+```
+
+그럼 <b>로어 호출 키워드 보고서</b>가 열립니다.
+
+<b>보고서에서 확인하는 것</b>
+
+- 키워드별로 기록된 발동 일치 횟수와 관련 로어 항목을 확인합니다.
+- 주입이 확인된 로어의 재귀 회차별 기록, 항목, 키워드를 확인합니다. 재귀란 먼저 불러온 로어의 본문에 다른 로어의 키워드가 있어서 그 로어까지 연달아 발동하는 경우를 말해요.
+
+### 기타 명령어 및 보고서 참고 사항
+
+- `/wi-triggered`: 마지막으로 표시된 로어 목록을 JSON으로 반환합니다.
+- `/wi-position-reset`: 책 버튼 위치를 초기화합니다.
+
+일치 횟수는 대화에 단어가 등장한 횟수가 아니라 기록된 발동 일치 횟수입니다. <br />이 보고서는 주입이 확인된 로어의 키워드 및 재귀 기록을 모아 보여 줍니다. 확인된 제외 항목과 주입 미확인 수는 ④ 로어 인사이트를 확인하세요.
+
+Jev는 키워드 빈도에 포함되지 않습니다. <br />숨김 로어북 표시 및 집계에는 권한과 숨김 규칙이 적용됩니다.
+
+<b>로그 자동 정리 기능</b>
+
+- 정상 수집된 최신 보고서만 채팅에 최대 64KiB까지 저장
+- 새 보고서를 확보하면 구버전 상세 로그와 중복 기록 자동 정리
+- 저장 상한 초과 시 현재 세션에서는 전체 보고서 열람 가능
+- 수집이 불완전하면 이전 저장 기록 유지
+
+별도 명령어는 필요 없습니다.
 
 ## 🧩 함께 쓰면 좋은 확장
 
-호환 STLO의 실제 Jev 결과를 추가 요청 없이 표시합니다. 호환 로어북 매니저의 저장 번역을 읽거나 책 이름과 UID로 정확한 서재 항목을 엽니다. 메모리북은 Jev 표시나 일반 로어 확인에 필수가 아닙니다.
+**[게으름뱅이 로어북 예산 관리기 / Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering)** 🔮
 
-[Lorebook Ordering for Sloths](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering) · [Sloth the Lorebook Manager / 로어북 매니저: 게으름뱅이](https://github.com/AmbasaS2/lore-manager) · [Sloth's Memory Books / 게으름뱅이의 메모리북](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)
+각 로어북의 중요도 등을 설정해<b> 로어북 인풋 예산을 관리하는 확장</b>입니다.<br />Jev 기능을 사용하면<b> Jev가 직접 주요도를 판단해 주입</b>할 수도 있습니다.<br /><br /><b>월드인포인포와 어떤 호환?</b><br />예산 관리기 확장의 Jev 기능을 사용하면 실제 주입이 확인된 Jev 로어가 인포인포 목록에 🔮로 표시됩니다. <br />로어 인사이트에서 기록이 제공되는 경우 후보 경로, 선택 점수, 예산 통과 기록을 볼 수 있고, 주입 확인과 계측 결과도 STLO 보고서에 연동됩니다.
 
-아래에서 필요한 설정만 자세히 읽으세요. 지원 버전 기준이며 모든 기기·다른 확장 조합을 보장하는 것은 아닙니다.
+**[로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)**
 
-### 🔮 Jev 표시 연동
+로어북을<b> 별도의 플로팅 창을 통해</b> 가독성 좋게 읽고 관리할 수 있는 확장입니다.<br />모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
 
-로어 목록에서 🔮 아이콘은 Jev가 선택하고 주입이 확인된 로어를 뜻합니다. 월드인포인포(.13 이상)와 STLO(.6 이상)는 호환 버전 조합에서 실제 요청의 주입 확인 항목과 계측을 연동해요. 열람창·기록된 재귀 보고서와 로어 인사이트에서도 확인할 수 있습니다. 둘 중 하나만 설치하거나 구버전을 사용해도 각 확장의 기본 기능은 유지됩니다.
+<b>월드인포인포와 어떤 호환?<br />인포인포 책 아이콘</b>을<b> </b>우클릭(또는 모바일 꾹 누르기)설정의 <b>로어북 서가 연동</b>을 켜면 주입이 확인된 로어를 눌렀을 때 로어북 매니저 포크의 독립 서재에서 해당 항목이 바로 열립니다. <br />로어북 이름과 항목 UID로 연결하며, 연동을 끄거나 사용할 수 없는 경우에는 인포인포의 기본 열람창이 열립니다.
+
+저장된 번역문 열람은 원본과 게으름뱅이 버전 모두 가능하며, 독립 서재는 호환 게으름뱅이에 있는 기능이기에 게으름뱅이 버전 로북매에서만 지원합니다.
+
+**[게으름뱅이 메모리북 / Memory Books (Sloth)](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)**
+
+넥서스와 메모리, <b>두 가지 로어북으로 나눠 기억을 수집하는 확장</b>입니다.<br />게으른 사람에게 최적화되어 있습니다.
+
+<b>월드인포인포와 어떤 호환?</b><br />메모리북으로 저장한 로어가 이번 RP에 실제로 들어갔는지 확인하기 좋습니다.
+
+**네 확장을 함께 쓸 때**
+
+다만 모든 연동은 <b>선택 사항</b>이며, 게으름뱅이 월드인포인포는 단독으로도 사용할 수 있습니다!
+
+<details>
+<summary>호환 버전, UI 언어 및 검증 참고 사항</summary>
+
+실리태번의 UI 언어를 따라 영어, 한국어, 일본어, 중국어 간체·번체, 스페인어, 프랑스어로 표시합니다. 그 외 UI 언어는 영어로 표시합니다. AND ANY, AND ALL, NOT ANY, NOT ALL은 영어 표기를 유지하며 한국어 목록의 토큰 합계는 `Total`로 표시합니다. 로어북 본문 자체를 자동 번역하지 않습니다.
+
+공유 계측 및 주입 확인 근거 연동은 월드인포인포 1.7.1-ambasa.13 이상과 STLO 2.2.4-ambasa.6 이상의 호환 조합에서 지원합니다. 독립 서가는 호환 로어북 매니저 1.4.85-ambasa.65 이상을 사용하세요. 저장 번역은 매니저의 기본 로어 언어 23종과 유효한 사용자 지정 언어를 지원합니다.
 
 **함께 검증한 버전 (2026-11-30):** 실리태번 1.19.1 / Chromium (PC 및 모바일 폭 390px), 월드인포인포 1.7.1-ambasa.22, STLO 2.2.4-ambasa.13, 로어북 매니저 1.4.85-ambasa.103. [통합 안정성 검증과 한계](https://github.com/AmbasaS2/lore-manager/blob/main/docs/sloth-suite-stability-20261130.md)를 참고하세요. STLO와 매니저의 버전 표기 갱신은 검증한 기능 수정 이후에 이루어졌습니다. 모의 AI·벡터 응답을 사용한 검증이며 실제 Safari/Termux, 기기 간 동시 저장은 보장하지 않습니다.
 
 실제 요청 삽입 확인·로어 인사이트·STLO 통계 연동의 기존 세부 범위와 검증 이력은 [개발 기록](docs/lore-insight-v1.md)을 참고하세요.
+
+</details>
+
+---
 
 ## 🙏 Credits and License
 
