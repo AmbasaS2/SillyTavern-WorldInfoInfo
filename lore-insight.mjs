@@ -1,5 +1,6 @@
 import { connectStloMetrics, metricsKey, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
 import { buildTraceEvidence } from './prompt-inclusion.mjs';
+import { buildTextProof } from './text-prompt-inclusion.mjs';
 
 // Lore Insight: bounded, session-only capture from existing visible RP hooks.
 // No AI request, polling, storage, or lorebook reload.
@@ -301,6 +302,17 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         capture.scanComplete=complete;
         capture.stlo=connectStloMetrics(getMetricsBridge);
         if(capture.observed===null&&!complete){accept(capture);return;}
+        if(requestInfo?.textTrace){
+            try{
+                const trace=requestInfo.textTrace;
+                capture.setPrompt([trace.payload],null,'request');
+                capture.scope=readScope();
+                const evidence=buildTextProof(capture,trace,requestInfo.positions);
+                capture.proven=evidence.proven;capture.excluded=evidence.excluded;
+                capture.requestProofChecked=true;
+            }catch{}
+            accept(capture);return;
+        }
         if(requestInfo&&typeof watchRequest==='function'){
             const matches=createRequestMatcher(requestInfo.messages,requestInfo.type);
             const native=requestInfo.trace;
@@ -475,7 +487,8 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                 if(!icons.length)terms.append(term.button('reason.'+row.reason,reasonLabel(row.reason)));
                 for(const item of selectionLabels(row.entry))terms.append(term.button(item.key.slice('insight.'.length),item.label));
                 if(row.outlet)terms.append(term.button('outlet',t('reader.route.outlet')+(row.entry.outletName?' · '+String(row.entry.outletName):'')));
-                const evidence=verified?'evidence.verified':'excluded.'+row.exclusion;
+                const evidence=verified?'evidence.verified':row.status==='excluded'?'excluded.'+row.exclusion:
+                    capture.source!=='request'?'unknown':row.status==='matched'?'evidence.textOnly':row.status;
                 terms.append(term.button(evidence,t('insight.'+evidence)));
                 copy.append(terms);term.finish();line.append(copy);
                 if(verified){
@@ -504,6 +517,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         report.append(groupSection(t('insight.books'),r=>String(r.entry.world??''),s=>s),groupSection(t('insight.reasons'),r=>r.reason,reasonLabel));
         report.append(entrySection('insight.entries','matched',matched,true,expanded));
         report.append(entrySection('insight.excluded','excluded',excluded,false,expanded));
+        if(unresolved.length)report.append(entrySection('insight.unresolved','unresolved',unresolved,false,expanded));
         const sameView=()=>current===view&&view.revision===revision&&latest===capture&&getChatId()===capture.chatId;
         const stillCurrent=()=>sameView()&&readScope()===scope;
         function updateStatus(){

@@ -208,8 +208,8 @@ test('live dialog publishes only verified request entries before completion and 
   second.content='Modified.';listener({type:'normal',messages:[first,second,oldChat]});assert.equal(listener,null);
   await tick();assert.deepEqual(finals,[[1]]);assert.ok(calls.includes('Present.\n'));assert.ok(!calls.includes('Absent.\n'));assert.ok(!calls.includes('Never present.\n'));
   const sections=document.body.walk().filter(x=>['matched','excluded','unresolved','nonactivated'].includes(x.dataset.insightSection));
-  assert.deepEqual(sections.map(x=>x.dataset.insightSection),['matched','excluded']);assert.ok(sections.every(s=>s.childElementCount===1));sections.forEach(expand);assert.match(sections[0].textContent,/Present entry/);assert.doesNotMatch(sections[0].textContent,/Removed entry|Outlet entry|Not activated/);
-  assert.doesNotMatch(sections[1].textContent,/Removed entry|Outlet entry|Not activated/);assert.match(document.body.textContent,/insight.source.request/);
+  assert.deepEqual(sections.map(x=>x.dataset.insightSection),['matched','excluded','unresolved']);assert.ok(sections.every(s=>s.childElementCount===1));sections.forEach(expand);assert.match(sections[0].textContent,/Present entry/);assert.doesNotMatch(sections[0].textContent,/Removed entry|Outlet entry|Not activated/);
+  assert.doesNotMatch(sections[1].textContent,/Removed entry|Outlet entry|Not activated/);assert.match(sections[2].textContent,/Removed entry/);assert.match(sections[2].textContent,/Outlet entry/);assert.match(sections[2].textContent,/insight.evidence.textOnly/);assert.match(document.body.textContent,/insight.source.request/);
   const count=calls.length;insight.ready();await tick();assert.equal(calls.length,count);
   insight.close();insight.open();await tick();assert.equal(calls.length,count);
   insight.close();insight.start();const next=insight.beginCapture(2,'chat',1);next.setPrompt(['Next.'],null);next.add(entry(9),'Next.');
@@ -335,4 +335,22 @@ test('long actual request retains exact independent dedicated proof even when na
  assert.equal(final.promptLimited,true);assert.deepEqual(verifiedInsightRows(final).map(r=>r.entry.uid),[1]);
  assert.equal(inspectInsight(final)[1].sourceVerified,false);
  insight.clear();
+});
+
+test('correlated text request shares only structural evidence; unverified rows stay folded and unmeasured',async()=>{
+ const {createLoreInsight,verifiedInsightRows}=await mod();const old=global.document;global.document=fakeDocument();
+ try{
+  let final,calls=[];
+  const insight=createLoreInsight({t:k=>k,countText:async s=>{calls.push(s);return s.length},getScope:()=> 'scope',getChatId:()=> 'chat',getReason:()=> 'constant',titleFor:e=>e.comment,isVisible:w=>w!=='Hidden',reasonLabel:r=>r});
+  insight.start();const cap=insight.beginCapture(1,'chat',3);
+  cap.add({...entry(1),position:0,order:1,comment:'Verified'},'Real.');
+  cap.add({...entry(2),position:7,order:1,comment:'Unverified'},'Decoy.',true);
+  cap.add({...entry(3,'Hidden'),position:7,order:1,comment:'Secret'},'Secret.',true);
+  const payload='Real.\nUser: Decoy.\n';
+  const textTrace={payload,combined:payload,values:{description:'',worldInfoBefore:'Real.',worldInfoAfter:'',storyString:'Real.\n',mesExmString:'',generatedPromptCache:'',naiPreamble:'',main:'',personality:'',scenario:'',char:'Bot',user:'User',persona:'',beforeScenarioAnchor:'',afterScenarioAnchor:''},messages:[{message:'User: Decoy.\n',extra:'',injected:false}],ext:new Map(),config:{api:'textgenerationwebui',template:'{{wiBefore}}\n',storyPosition:0,chatStart:'',type:'normal'}};
+  insight.finish(cap,true,{textTrace,positions:{before:0,after:1,depth:4}},c=>final=c);assert.equal(verifiedInsightRows(final).length,1);assert.equal(calls.length,0);
+  insight.open();const unresolved=document.body.walk().find(x=>x.dataset.insightSection==='unresolved');assert.equal(unresolved.open,false);assert.equal(unresolved.childElementCount,1);assert.doesNotMatch(document.body.textContent,/Unverified|Secret/);
+  expand(unresolved);assert.match(unresolved.textContent,/Unverified/);assert.match(unresolved.textContent,/insight.evidence.textOnly/);assert.doesNotMatch(unresolved.textContent,/Secret/);
+  await tick();assert.ok(calls.includes('Real.\n'));assert.ok(!calls.includes('Decoy.\n'));insight.clear();
+ }finally{global.document=old;}
 });

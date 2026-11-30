@@ -1,0 +1,207 @@
+import { matchesNativeLoreGroup, metricsKey } from './stlo-metrics-link.mjs';
+
+// ST 1.19.1 text transports. Observe only the positive RP assembly and the
+// resulting host request, never re-run Handlebars, macros, filters or regex.
+const LIMIT=4096, CHARS=524288;
+const APIS=new Set(['textgenerationwebui','kobold','koboldhorde','novel']);
+const text=v=>typeof v==='string';
+const literal=v=>text(v)&&!v.includes('{{')&&!v.includes('}}');
+const norm=v=>v.replace(/\s+/g,' ').trim();
+const fields=['description','personality','scenario','char','user','main','beforeScenarioAnchor','afterScenarioAnchor','worldInfoBefore','worldInfoAfter','persona','storyString','mesExmString','generatedPromptCache','naiPreamble'];
+const empty=()=>({proven:new Map(),excluded:new Map()});
+function snapshot(data,config,extensions){
+    if(!data||data.api!==config.api||!APIS.has(config.api)||data.combinedPrompt!=null||
+        !Array.isArray(data.finalMesSend)||data.finalMesSend.length>LIMIT)return null;
+    let size=0;
+    const take=v=>{if(!text(v)||(size+=v.length)>CHARS)throw Error('capture limit');return v;};
+    try{
+        const values={};
+        for(const key of fields)values[key]=take(data[key]??'');
+        const messages=data.finalMesSend.map(m=>{
+            if(!Array.isArray(m.extensionPrompts)||m.extensionPrompts.length>LIMIT)throw Error('shape');
+            return {message:take(m.message),extra:m.extensionPrompts.map(take).join(''),injected:m.injected===true};
+        });
+        const ext=new Map(),keys=Object.keys(extensions??{});
+        if(keys.length>LIMIT)return null;
+        for(const id of keys.sort()){
+            const p=extensions[id];
+            if(!p?.value||![0,1,2,-1].includes(p.position))continue;
+            ext.set(id,{value:take(p.value),position:p.position,depth:p.depth,role:p.role,dynamic:typeof p.filter==='function'});
+        }
+        return {values,messages,ext,config:{...config}};
+    }catch{return null;}
+}
+
+// Two short-lived host listeners, only for nonempty Text Completion scans.
+// The second BEFORE (CFG negative) is never consumed. A dry run, duplicate
+// BEFORE, missing pairing or mismatched final payload cannot claim proof.
+export function observeTextPromptAssembly(events,types,readConfig,readExtensions){
+    const beforeType=types.GENERATE_BEFORE_COMBINE_PROMPTS,afterType=types.GENERATE_AFTER_COMBINE_PROMPTS;
+    if(!beforeType||!afterType||typeof events.removeListener!=='function')return null;
+    let active=true,first=null,combined=null,seenBefore=false,paired=false,invalid=false;
+    const detach=()=>{events.removeListener(beforeType,before);events.removeListener(afterType,after);};
+    const release=()=>{if(active){active=false;detach();}first=null;combined=null;};
+    function before(data){
+        if(!active)return;
+        if(seenBefore){invalid=true;release();return;}
+        seenBefore=true;
+        try{first=snapshot(data,readConfig(),readExtensions());}catch{first=null;}
+    }
+    function after(data){
+        if(!active)return;
+        if(data?.dryRun||!seenBefore||!first||!text(data?.prompt)||data.prompt.length>CHARS){invalid=true;release();return;}
+        combined=data.prompt;paired=true;active=false;detach();
+    }
+    try{
+        const listen=typeof events.makeFirst==='function'?events.makeFirst.bind(events):events.on.bind(events);
+        listen(beforeType,before);listen(afterType,after);
+    }catch{release();return null;}
+    return {release,take(data){
+        try{
+            const payload=first?.config.api==='novel'?data?.input:data?.prompt;
+            const erato='<|startoftext|><|reserved_special_token81|>';
+            const same=paired&&!invalid&&text(payload)&&(payload===combined||
+                first.config.api==='novel'&&payload===erato+combined);
+            return same?{...first,combined,payload}:null;
+        }finally{release();}
+    }};
+}
+
+function groupMatches(rows,value){
+    return rows.length>0&&rows.every(r=>literal(r.text)&&r.text.trim())&&
+        matchesNativeLoreGroup(rows,value,s=>s);
+}
+function confirmRows(proven,rows,payload){
+    for(const row of rows){
+        const body=norm(row.text);
+        if(body&&norm(payload).includes(body))proven.set(metricsKey(row.entry),row.text+'\n');
+    }
+}
+function groupBy(rows,fn){
+    const groups=new Map();
+    for(const row of rows){
+        const key=fn(row);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);
+    }
+    return groups;
+}
+
+// Replay only the deterministic subset of Handlebars used by common context
+// templates. Every field and branch is explicit. Unknown helpers/macros fail
+// closed. This is a bounded provenance check, not another host rendering.
+function staticStory(template,vars){
+    if(!text(template)||template.length>32768)return null;
+    const tokens=template.split(/(\{\{[^{}]*\}\})/);
+    if(tokens.length>LIMIT)return null;
+    const used=new Set(),stack=[],parts=[];
+    let enabled=true;
+    for(const token of tokens){
+        if(!token.startsWith('{{')){
+            if(!literal(token))return null;
+            if(enabled)parts.push(token);
+            continue;
+        }
+        const name=token.slice(2,-2).trim(),condition=/^#(if|unless) ([a-zA-Z]+)$/.exec(name);
+        if(condition){
+            const v=vars[condition[2]];
+            if(!text(v)||stack.length>=32)return null;
+            const pass=condition[1]==='if'?Boolean(v):!v;
+            stack.push({parent:enabled,pass,elseSeen:false});enabled=enabled&&pass;
+        }else if(name==='else'){
+            const frame=stack.at(-1);if(!frame||frame.elseSeen)return null;
+            frame.elseSeen=true;enabled=frame.parent&&!frame.pass;
+        }else if(name==='/if'||name==='/unless'){
+            const frame=stack.pop();if(!frame)return null;enabled=frame.parent;
+        }else{
+            if(!Object.hasOwn(vars,name)||!literal(vars[name]))return null;
+            if(enabled){parts.push(vars[name]);used.add(name);}
+        }
+    }
+    if(stack.length)return null;
+    const output=parts.join('').replace(/^\n+/,'');
+    if(output.length>CHARS)return null;
+    return {output,used};
+}
+
+export function buildTextProof(capture,trace,positions){
+    const result=empty();
+    if(!trace||!capture||capture.truncated||capture.observed!==capture.rows.length)return result;
+    const {values:v,messages,ext,config:c,combined,payload}=trace;
+    const rows=capture.rows,keys=new Set(rows.map(r=>metricsKey(r.entry)));
+    if(keys.size!==rows.length)return result;
+    try{
+        const normalize=s=>{let out=s.replace(/\r/g,'');if(c.collapse)out=out.replace(/\n+/g,'\n');return out;};
+        const chatStart=c.chatStart??'',preamble=c.api==='novel'?v.naiPreamble:'';
+        const prefix=c.instruct?(c.prefix??''):'',suffix=c.instruct?(c.suffix??''):'';
+        if(![chatStart,preamble,prefix,suffix].every(literal))return result;
+        const storyInChat=c.storyPosition===1;
+        const story=v.storyString&&c.instruct&&!storyInChat?
+            (prefix?prefix+(c.wrap?'\n':''):'')+v.storyString+suffix:v.storyString;
+        const chatText=messages.map(m=>m.extra+m.message).join('');
+        const nativeCombined=normalize((storyInChat?'':story)+v.mesExmString+
+            (c.api==='novel'?preamble+'\n':'')+(chatStart?chatStart+'\n':'')+chatText+v.generatedPromptCache);
+        if(nativeCombined!==combined)return result;
+        // The actual native lore blocks have exact entry order and boundaries.
+        const before=rows.filter(r=>r.entry.position===positions.before&&!r.outlet);
+        const after=rows.filter(r=>r.entry.position===positions.after&&!r.outlet);
+        const vars={description:v.description,personality:v.personality,scenario:v.scenario,
+            char:v.char,user:v.user,system:v.main,persona:c.personaInPrompt?v.persona:'',
+            anchorBefore:v.beforeScenarioAnchor.trim(),anchorAfter:v.afterScenarioAnchor.trim(),
+            wiBefore:v.worldInfoBefore,loreBefore:v.worldInfoBefore,wiAfter:v.worldInfoAfter,loreAfter:v.worldInfoAfter};
+        const rendered=staticStory(c.template,vars);
+        const storyRows=[];
+        const storyValid=rendered&&(v.storyString===rendered.output||
+            v.storyString===rendered.output+'\n'&&rendered.output&&!rendered.output.endsWith('\n'));
+        const storyUnused=[];
+        if(storyValid){
+            for(const [group,value,names] of [[before,v.worldInfoBefore,['wiBefore','loreBefore']],[after,v.worldInfoAfter,['wiAfter','loreAfter']]]){
+                if(!groupMatches(group,value))continue;
+                if(names.some(n=>rendered.used.has(n)))storyRows.push(...group);
+                else storyUnused.push(...group);
+            }
+            if(!storyInChat)confirmRows(result.proven,storyRows,payload);
+            // Omission is established only for an unused native template
+            // field whose text is also absent from the correlated request.
+            const normalized=norm(payload);
+            for(const row of storyUnused)if(!normalized.includes(norm(row.text)))result.excluded.set(metricsKey(row.entry),'preset');
+        }
+
+        // Native depth messages carry an injected flag before flattening.
+        // Only reconstruct unambiguous non-instruct, non-continue groups.
+        // Do not guess from a chat message or from a filtered/macro value.
+        if(c.instruct||c.type==='continue'||c.skipWIAN)return result;
+        const depthRows=groupBy(rows.filter(r=>!r.outlet&&r.entry.position===positions.depth),r=>
+            'customDepthWI_'+(r.entry.depth??4)+'_'+(r.entry.role??0));
+        const noteTop=rows.filter(r=>r.entry.position===positions.anTop&&!r.outlet);
+        const noteBottom=rows.filter(r=>r.entry.position===positions.anBottom&&!r.outlet);
+        const note=ext.get('2_floating_prompt');
+        let noteRows=[];
+        if(text(c.noteBase)&&note&&(noteTop.length||noteBottom.length)){
+            const order=group=>group.slice().sort((a,b)=>b.entry.order-a.entry.order).reverse().map(r=>r.text).join('\n');
+            if([...noteTop,...noteBottom].every(r=>literal(r.text)&&Number.isFinite(r.entry.order))&&
+                (order(noteTop)+'\n'+c.noteBase+'\n'+order(noteBottom)).replace(/(^\n)|(\n$)/g,'')===note.value)noteRows=[...noteTop,...noteBottom];
+        }
+        const depthGroups=new Map();
+        for(const [id,p] of ext){
+            if(p.position!==1)continue;
+            if(!Number.isInteger(p.depth)||![0,1,2].includes(p.role)||p.dynamic||!literal(p.value))return result;
+            const slot=p.depth+':'+p.role;
+            if(!depthGroups.has(slot))depthGroups.set(slot,{role:p.role,parts:[],rows:[]});
+            const group=depthGroups.get(slot);group.parts.push(p.value.trim());
+            const native=depthRows.get(id);
+            if(native&&groupMatches(native,p.value))group.rows.push(...native);
+            if(id==='2_floating_prompt')group.rows.push(...noteRows);
+            if(id==='__STORY_STRING__'&&storyInChat&&storyValid&&p.value===story)group.rows.push(...storyRows);
+        }
+        const candidates=[...depthGroups.values()].map(g=>{
+            const name=g.role===1?v.user:g.role===2?v.char:'';
+            return {...g,formatted:(name?name+': ':'')+g.parts.join('\n').trimStart()+'\n'};
+        });
+        for(const group of candidates){
+            if(!group.rows.length||candidates.filter(g=>g.formatted===group.formatted).length!==1)continue;
+            if(messages.filter(m=>m.injected&&m.message===group.formatted).length!==1)continue;
+            confirmRows(result.proven,group.rows,payload);
+        }
+        for(const id of result.proven.keys())result.excluded.delete(id);
+    }catch{return empty();}
+    return result;
+}

@@ -19,6 +19,8 @@ import { readManagerTranslationBook, managerTranslatedTitle, managerTranslatedBo
 import { canReplaceReport, persistReport } from './report-storage.js';
 import { createLoreInsight, createInsightTokenCache, insightReason, insightReasonCodes, canShowInsightWorld, requestTextParts, hasCompleteEvidence, verifiedInsightRows } from './lore-insight.mjs';
 import { observePromptAssembly } from './prompt-inclusion.mjs';
+import { observeTextPromptAssembly } from './text-prompt-inclusion.mjs';
+import { power_user, persona_description_positions } from '../../../power-user.js';
 
 
 // Localize only extension-authored UI. Lorebook text and stored translations are untouched.
@@ -115,7 +117,7 @@ const WI_UI_EN = {
     "insight.title": "Lore Insight",
     "insight.waiting": "Checking the actual request…",
     "insight.empty": "No captured RP data in this chat. Generate a reply first.",
-    "insight.note": "Only verified lorebook insertions are counted in the book list and token estimates. Only entries whose omission is confirmed are listed as not inserted. Tap an underlined term to see its meaning. Token counts are estimates; combined and individual totals may differ.",
+    "insight.note": "Only verified lorebook insertions count in the book list and token estimates. Open the folded omitted or unverified sections for details. Matching text alone does not prove insertion. Tap an underlined term for its meaning. Token counts are estimates.",
     "insight.activated": "Activated (visible)",
     "insight.matched": "Verified injected lore",
     "insight.unresolved": "Insertion unverified",
@@ -135,7 +137,7 @@ const WI_UI_EN = {
     "insight.limit": "Capture or detail limit reached. Values may be partial; unmeasured values are not zero.",
     "insight.multiple": "Multiple recorded reasons",
     "insight.source.assembled": "Evidence: assembled prompt",
-    "insight.source.request": "Evidence: pre-send request messages",
+    "insight.source.request": "Evidence: host request before sending",
     "insight.scopeChanged": "Tokenizer or generation context changed. Generate a new reply to measure.",
     "insight.help": "About these estimates",
     "insight.count": "{0} entries",
@@ -1304,6 +1306,8 @@ const init = ()=>{
     let pendingEntries = [];
     let promptTrace=null;
     let noteBeforeScan=null;
+    let textTraceBlocked=false;
+    let textSkipWIAN=false;
     function releasePromptTrace(){promptTrace?.release();promptTrace=null;}
     let generationSerial = 0;
     let realGenerationInProgress = false;
@@ -1471,7 +1475,10 @@ const init = ()=>{
         // Token-count passes and background/quiet generations aren't the
         // on-screen reply. Neither should replace the most recent displayed
         // reply's World Info. A quietToLoud generation *is* user-visible.
-        if (dryRun) return;
+        if (dryRun) {
+            if (realGenerationInProgress && main_api !== 'openai') { textTraceBlocked=true; releasePromptTrace(); }
+            return;
+        }
         if (type === 'quiet' && !options?.quietToLoud) {
             // Native GENERATE_AFTER_DATA / STOPPED / ENDED do not carry a
             // generation identity. If a quiet request starts during capture,
@@ -1481,6 +1488,8 @@ const init = ()=>{
             return;
         }
         backgroundOverlap = false;
+        textTraceBlocked=false;
+        textSkipWIAN=options?.skipWIAN===true;
         generationSerial++;
         insight.start();
         insightTokens.clear();
@@ -1586,6 +1595,16 @@ const init = ()=>{
         // the scan or Jev requests, or when there are no candidates to verify.
         releasePromptTrace();
         if(filtered.length&&main_api==='openai')promptTrace=observePromptAssembly(promptManager,()=>extension_prompts,generationType,noteBeforeScan,insightOpenAI.Message);
+        else if(filtered.length&&!textTraceBlocked&&['textgenerationwebui','kobold','koboldhorde','novel'].includes(main_api)){
+            promptTrace=observeTextPromptAssembly(eventSource,event_types,()=>({
+                api:main_api,type:generationType,skipWIAN:textSkipWIAN,noteBase:noteBeforeScan,
+                template:power_user.context?.story_string,storyPosition:power_user.context?.story_string_position,
+                chatStart:power_user.context?.chat_start,collapse:power_user.collapse_newlines===true,
+                instruct:power_user.instruct?.enabled===true,wrap:power_user.instruct?.wrap===true,
+                prefix:power_user.instruct?.story_string_prefix,suffix:power_user.instruct?.story_string_suffix,
+                personaInPrompt:power_user.persona_description_position===persona_description_positions.IN_PROMPT,
+            }),()=>extension_prompts);
+        }
         // Never publish scan candidates, even for ordinary or constant lore.
     };
     eventSource.on(event_types.WORLD_INFO_ACTIVATED, onWorldInfoActivated);
@@ -1599,7 +1618,7 @@ const init = ()=>{
         const complete=canReplaceReport(build,observedActivatedCount,candidates);
         const captured=build??stwiiCurrentBuild;
         let trace=null,insightCapture=null;
-        try{trace=promptTrace?.take(data?.prompt)??null;}catch{releasePromptTrace();}
+        try{trace=promptTrace?.take(main_api==='openai'?data?.prompt:data)??null;}catch{releasePromptTrace();}
         promptTrace=null;
         try{
             insightCapture=STWII.loreInsight?.beginCapture(serial,chatId,observedActivatedCount);
@@ -1649,7 +1668,7 @@ const init = ()=>{
                     beforePosition:world_info_position.before,afterPosition:world_info_position.after,
                     depthPosition:world_info_position.atDepth,anTopPosition:world_info_position.ANTop,
                     anBottomPosition:world_info_position.ANBottom,
-                    formatWorldInfo:insightOpenAI.formatWorldInfo}:null,finalizeVerified);
+                    formatWorldInfo:insightOpenAI.formatWorldInfo}:trace?{textTrace:trace,positions:{before:world_info_position.before,after:world_info_position.after,depth:world_info_position.atDepth,anTop:world_info_position.ANTop,anBottom:world_info_position.ANBottom}}:null,finalizeVerified);
             else finalizeVerified(null);
         }catch{finalizeVerified(null);}
         lastReportBuild=null;stwiiCurrentBuild=null;
