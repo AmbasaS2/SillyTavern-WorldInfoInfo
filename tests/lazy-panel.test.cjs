@@ -20,7 +20,7 @@ function fixture() {
         currentEntryList: [], currentChat: [], currentChatNote: '', currentChatNoteDepth: undefined,
         panelNeedsRender: false, lastRenderedGenerationEntries: null, tokenFooter: null,
         panel: { textContent: '', classList: { contains: () => open } },
-        syncTokenFooter() {},wiT:key=>key,
+        syncTokenFooter() {}, clearListTitles() {},wiT:key=>key,
         updateBadge(ids) { badges.push(Array.from(ids)); },
         renderPanelContents(list) {
             renders.push({ ids: Array.from(list, e => e.uid),
