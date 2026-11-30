@@ -14,7 +14,7 @@ import { Popup, POPUP_TYPE } from '../../../popup.js';
 import { showdown, DOMPurify } from '../../../../lib.js';
 import { tryOpenInLoreLibrary } from './lore-library-link.js';
 import { createJevRecallReceipts } from './jev-recall-display.js';
-import { readManagerTranslationBook, managerTranslatedTitle, managerTranslatedBody } from './lore-manager-translations.js';
+import { readManagerTranslationBook, managerTranslatedTitle, managerTranslatedBody, createManagerListTitleSession } from './lore-manager-translations.js';
 import { canReplaceReport, persistReport } from './report-storage.js';
 import { createLoreInsight, createInsightTokenCache, insightReason, insightReasonCodes, canShowInsightWorld, requestTextParts, hasCompleteEvidence, verifiedInsightRows } from './lore-insight.mjs';
 import { identifyRequestHistory, observePromptAssembly } from './prompt-inclusion.mjs';
@@ -307,7 +307,7 @@ const getStrategy = (entry)=>{
 
 
 // Preserve the legacy in-memory translations for older Lorebook Manager
-// versions. Newer versions use per-book files, read on viewer open only.
+// versions. Newer versions use per-book files, read only by visible UI on demand.
 function showOriginalLore() {
     return extension_settings.worldInfoInfo?.showOriginalLore === true;
 }
@@ -725,7 +725,7 @@ async function showLoreViewer(entry) {
     try {
         // One on-demand, read-only request for this book's current translation
         // snapshot; start beside the existing WorldInfo read, never at startup,
-        // while scanning prompts, or when rendering the injected-entry list.
+        // or while scanning prompts.
         const originalOnly = showOriginalLore();
         const hasManager = !originalOnly && Boolean(extension_settings['simple-lorebook'] || window.__slbLoreManagerActive);
         const [data, translationFile] = await Promise.all([
@@ -830,6 +830,8 @@ const init = ()=>{
             if (opened) configPanel.classList.remove('stwii--isActive');
             // The latest scan is already captured; build the detail DOM only
             // when it is visible, before the first paint of the open panel.
+            if (!opened) releaseListTitleSession();
+            else if (!panelNeedsRender) refreshListTitles();
             if (opened && panelNeedsRender) updatePanel(currentEntryList);
             requestAnimationFrame(ensurePanelsVisible);
             if (opened) scheduleTokenSummary();
@@ -838,7 +840,10 @@ const init = ()=>{
             evt.preventDefault();
             clearTimeout(longPressTimer);
             if (Date.now() - lastLongPressMenuAt < 900) return;
-            if (configPanel.classList.toggle('stwii--isActive')) panel.classList.remove('stwii--isActive');
+            if (configPanel.classList.toggle('stwii--isActive')) {
+                panel.classList.remove('stwii--isActive');
+                releaseListTitleSession();
+            }
             requestAnimationFrame(ensurePanelsVisible);
         });
         document.body.append(trigger);
@@ -1176,6 +1181,7 @@ const init = ()=>{
             try { trigger.releasePointerCapture?.(longPressPointerId); } catch {}
             // A long press opens settings rather than also toggling the entry list.
             panel.classList.remove('stwii--isActive');
+            releaseListTitleSession();
             configPanel.classList.add('stwii--isActive');
             requestAnimationFrame(ensurePanelsVisible);
         }, 550);
@@ -1351,6 +1357,8 @@ const init = ()=>{
     let currentChatNote = '';
     let currentChatNoteDepth;
     let panelNeedsRender = false;
+    let listTitleRows = [];
+    let listTitleSession = null;
     let pendingEntries = [];
     let promptTrace=null;
     let noteBeforeScan=null;
@@ -1518,7 +1526,7 @@ const init = ()=>{
         lastRenderedGenerationEntries = signature;
         void updateBadge(list.map(entry => String(entry.world) + '§§§' + String(entry.uid)));
         if (list.length) updatePanel(list);
-        else { panelNeedsRender = false; panel.textContent = wiT('panel.noneVerified'); tokenFooter = null; }
+        else { clearListTitles(); panelNeedsRender = false; panel.textContent = wiT('panel.noneVerified'); tokenFooter = null; }
         syncTokenFooter();
     }
 
@@ -1614,6 +1622,7 @@ const init = ()=>{
         finalizedTokenGeneration = -1;
         pendingEntries = [];
         stwiiCurrentScanMessageCount = null;
+        clearListTitles();
         currentEntryList = [];
         currentChat = [];
         currentDepths = new Map();
@@ -1817,6 +1826,81 @@ const init = ()=>{
     };
     eventSource.on(event_types.GENERATION_STOPPED, onUnscopedStopped);
 
+    function releaseListTitleSession() {
+        listTitleSession?.close();
+        listTitleSession = null;
+    }
+
+    function clearListTitles() {
+        releaseListTitleSession();
+        listTitleRows = [];
+    }
+
+    // The legacy Manager map is populated lazily. Read missing saved titles
+    // only for actually rendered rows, without rescanning or repainting lore.
+    function refreshListTitles() {
+        const rows = listTitleRows;
+        const legacy = extension_settings['simple-lorebook'];
+        if (!panel.classList.contains('stwii--isActive') || !rows.length ||
+            showOriginalLore() || !(legacy || window.__slbLoreManagerActive)) {
+            releaseListTitleSession();
+            return;
+        }
+        const session = listTitleSession ??= createManagerListTitleSession((book, signal) =>
+            readManagerTranslationBook(book, (url, options) => fetch(url, { ...options, signal }),
+                getContext?.()?.getRequestHeaders?.()));
+        const isCurrent = () => listTitleSession === session && listTitleRows === rows &&
+            panel.classList.contains('stwii--isActive') && !showOriginalLore();
+        const missing = new Map();
+        let changed = false;
+        const apply = (item, label) => {
+            if (item.title.textContent === label) return;
+            item.title.textContent = label;
+            item.row.title = '[' + item.entry.world + '] ' + label +
+                (item.entry.stwiiJevRecall === true ? '\n' + wiT('reader.reason.jev') : '');
+            changed = true;
+        };
+        for (const item of rows) {
+            const entry = item.entry;
+            const translated = managerTranslatedTitle(entry, null, legacy);
+            if (translated || !entry.world || !String(entry.comment ?? '').trim()) {
+                apply(item, translated || displayWiTitle(entry));
+                continue;
+            }
+            if (!missing.has(entry.world)) missing.set(entry.world, []);
+            missing.get(entry.world).push(item);
+        }
+        session.retain(missing.keys());
+        const finish = () => {
+            if (!isCurrent() || !changed) return;
+            // In alphabetical mode, move only existing rows within their
+            // current group. Never disturb injection order or history rows.
+            if (!(extension_settings.worldInfoInfo?.order ?? true)) {
+                const groups = new Map();
+                for (const item of rows) {
+                    if (!groups.has(item.header)) groups.set(item.header, []);
+                    groups.get(item.header).push(item);
+                }
+                for (const [header, items] of groups) {
+                    items.sort((a, b) => a.title.textContent.toLowerCase()
+                        .localeCompare(b.title.textContent.toLowerCase()));
+                    let previous = header;
+                    for (const item of items) {
+                        if (previous.nextSibling !== item.row) panel.insertBefore(item.row, previous.nextSibling);
+                        previous = item.row;
+                    }
+                }
+            }
+            placePanelNearTrigger(panel);
+        };
+        if (!missing.size) { finish(); return; }
+        void Promise.all([...missing].map(async ([book, items]) => {
+            const snapshot = await session.read(book);
+            if (!isCurrent()) return;
+            for (const item of items) apply(item, displayWiTitle(item.entry, snapshot));
+        })).then(finish);
+    }
+
     function updatePanel(entryList) {
         panelNeedsRender = true;
         if (!panel.classList.contains('stwii--isActive')) return;
@@ -1828,6 +1912,7 @@ const init = ()=>{
         const isGrouped = extension_settings.worldInfoInfo?.group ?? true;
         const isOrdered = extension_settings.worldInfoInfo?.order ?? true;
         const isMes = extension_settings.worldInfoInfo?.mes ?? true;
+        listTitleRows = [];
         panel.innerHTML = '';
         const adminBypass = isAdmin();
 
@@ -2044,8 +2129,9 @@ const init = ()=>{
                             title.classList.add('stwii--title');
                             if (entry.type == 'wi') {
                                 title.textContent = displayWiTitle(entry);
-                                e.title = '[' + entry.world + '] ' + displayWiTitle(entry);
+                                e.title = '[' + entry.world + '] ' + title.textContent;
                                 if (entry.stwiiJevRecall === true) e.title += '\n' + wiT('reader.reason.jev');
+                                listTitleRows.push({ entry, title, row: e, header: w });
                             } else if (entry.type == 'mes') {
                                 const first = document.createElement('div'); {
                                     first.classList.add('stwii--first');
@@ -2108,6 +2194,7 @@ const init = ()=>{
             }
         }
         syncTokenFooter();
+        refreshListTitles();
     };
 
     // Raw console lines are transient; only a compact keyword report is saved.
@@ -2646,6 +2733,7 @@ function endBuildSession() {
 
 // Optional teardown to remove UI and unpatch console
 window.STWII.destroy = function() {
+    clearListTitles();
     pendingCapture = null;
     if (globalThis.stwii_beginWorldInfoCapture === beginScanCapture) delete globalThis.stwii_beginWorldInfoCapture;
     insight.clear();
