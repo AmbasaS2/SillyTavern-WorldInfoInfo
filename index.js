@@ -1,5 +1,5 @@
 import { chat, chat_metadata, event_types, eventSource, main_api, extension_prompts, saveSettingsDebounced, getCurrentChatId } from '../../../../script.js';
-import { translate as stTranslate, getCurrentLocale } from '../../../i18n.js';
+import { translate as stTranslate } from '../../../i18n.js';
 import { metadata_keys } from '../../../authors-note.js';
 import { extension_settings, getContext } from '../../../extensions.js';
 import { promptManager } from '../../../openai.js';
@@ -39,6 +39,12 @@ const WI_UI_EN = {
     "panel.tokens.label": "Injected lore total",
     "panel.tokens.value": "~{0} tokens",
     "panel.tokens.total": "Total {0}",
+    "toast.title": "WorldInfo Info",
+    "nav.unexpected": "Could not open the lore entry.",
+    "logic.AND_ANY": "AND ANY",
+    "logic.AND_ALL": "AND ALL",
+    "logic.NOT_ANY": "NOT ANY",
+    "logic.NOT_ALL": "NOT ALL",
     "nav.bookMissing": "Lorebook no longer exists",
     "nav.entryMissing": "Entry no longer exists",
     "nav.selectionChanged": "Lorebook selection changed",
@@ -186,8 +192,16 @@ function wiT(key, ...values) {
 }
 
 function slothToastTitle() {
-    const locale = String(getCurrentLocale() || '').toLowerCase();
-    return '🦥 ' + (/^ko(?:[-_]|$)/.test(locale) ? '월드인포인포' : 'WorldInfo Info');
+    return '🦥 ' + wiT('toast.title');
+}
+
+// Keep internal errors out of user-facing toasts; expected failures retain
+// their specific localization keys until the toast is displayed.
+class WiNavigationError extends Error {
+    constructor(key) {
+        super(key);
+        this.key = key;
+    }
 }
 
 const STWII = (window.STWII ||= {});
@@ -198,9 +212,9 @@ async function openActiveEntry(world, uid) {
     navigatingEntry = true;
     try {
         const entryUid = Number(uid);
-        if (!world_names.includes(world)) throw new Error(wiT('nav.bookMissing'));
+        if (!world_names.includes(world)) throw new WiNavigationError('nav.bookMissing');
         const data = await loadWorldInfo(world);
-        if (!data?.entries?.[entryUid]) throw new Error(wiT('nav.entryMissing'));
+        if (!data?.entries?.[entryUid]) throw new WiNavigationError('nav.entryMissing');
         openWorldInfoEditor(world);
         const expected = String(world_names.indexOf(world));
         const select = document.querySelector('#world_editor_select');
@@ -208,11 +222,11 @@ async function openActiveEntry(world, uid) {
         const list = document.querySelector('#world_popup_entries_list');
         const waitFor = async (predicate) => {
             for (let i = 0; i < 100; i++) {
-                if (select?.value !== expected) throw new Error(wiT('nav.selectionChanged'));
+                if (select?.value !== expected) throw new WiNavigationError('nav.selectionChanged');
                 if (predicate()) return;
                 await delay(50);
             }
-            throw new Error(wiT('nav.editorTimeout'));
+            throw new WiNavigationError('nav.editorTimeout');
         };
         await waitFor(() => pagination.data('pagination')?.initialized &&
             list?.querySelectorAll('.world_entry').length === pagination.pagination('getCurrentPageData')?.length);
@@ -223,10 +237,10 @@ async function openActiveEntry(world, uid) {
                 await waitFor(() => !!list?.querySelector(`.world_entry[uid="${entryUid}"]`));
                 const target = list.querySelector(`.world_entry[uid="${entryUid}"]`);
                 const control = target.querySelector('.inline-drawer-icon');
-                if (!control) throw new Error(wiT('nav.controlMissing'));
+                if (!control) throw new WiNavigationError('nav.controlMissing');
                 if (!target.querySelector('.inline-drawer-outlet')?.offsetParent) control.click();
                 const content = target.querySelector('textarea[name="content"]');
-                if (!content) throw new Error(wiT('nav.contentMissing'));
+                if (!content) throw new WiNavigationError('nav.contentMissing');
                 target.scrollIntoView({ block: 'center' });
                 content.focus();
                 flashHighlight($(target));
@@ -239,9 +253,12 @@ async function openActiveEntry(world, uid) {
                     list?.querySelectorAll('.world_entry').length === pagination.pagination('getCurrentPageData').length);
             }
         }
-        throw new Error(wiT('nav.entryUnavailable'));
+        throw new WiNavigationError('nav.entryUnavailable');
     } catch (error) {
-        toastr.warning(error.message, slothToastTitle());
+        if (!(error instanceof WiNavigationError)) {
+            console.warn('[WorldInfo Info] Could not open lore entry', error);
+        }
+        toastr.warning(wiT(error instanceof WiNavigationError ? error.key : 'nav.unexpected'), slothToastTitle());
     } finally {
         navigatingEntry = false;
     }
@@ -510,7 +527,7 @@ function describeLoreActivation(entry) {
             let cause = strategy.normal + ' ' + wiT('reader.reason.keyword');
             if (primary) cause += ' · ' + primary;
             if (secondary.length) cause += ' · ' + wiT('reader.reason.secondary') + ' · ' + secondary.join(', ');
-            else if (logic === 'NOT_ANY' || logic === 'NOT_ALL') cause += ' · ' + logic.replace('_', ' ');
+            else if (logic === 'NOT_ANY' || logic === 'NOT_ALL') cause += ' · ' + wiT('logic.' + logic);
             causes.push(cause);
         }
         if (ev.vectorConfirmed === true) causes.push(strategy.vectorized + ' ' + wiT('reader.reason.vector'));
@@ -2986,10 +3003,10 @@ window.STWII.destroy = function() {
                         const secRaw = ov2 && Array.isArray(ov2.secondary) ? ov2.secondary.filter(Boolean) : (ev && Array.isArray(ev.secondary) ? ev.secondary.filter(Boolean) : []);
                         const uniqSec = Array.from(new Set(secRaw));
                         const logicMap = {
-                            AND_ANY: 'AND ANY',
-                            AND_ALL: 'AND ALL',
-                            NOT_ANY: 'NOT ANY',
-                            NOT_ALL: 'NOT ALL',
+                            AND_ANY: wiT('logic.AND_ANY'),
+                            AND_ALL: wiT('logic.AND_ALL'),
+                            NOT_ANY: wiT('logic.NOT_ANY'),
+                            NOT_ALL: wiT('logic.NOT_ALL'),
                         };
                         const op = ov2 && ov2.logic ? logicMap[ov2.logic] ?? null : (ev && ev.logic ? logicMap[ev.logic] ?? null : null);
 

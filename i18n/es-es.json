@@ -152,5 +152,11 @@
   "worldInfoInfo.nav.editorTimeout": "El editor de World Info no terminó de cargar.",
   "worldInfoInfo.nav.controlMissing": "No se encuentra el control de la entrada.",
   "worldInfoInfo.nav.contentMissing": "No se encuentra el campo de contenido de la entrada.",
-  "worldInfoInfo.nav.entryUnavailable": "La entrada no está disponible en el editor."
+  "worldInfoInfo.nav.entryUnavailable": "La entrada no está disponible en el editor.",
+  "worldInfoInfo.toast.title": "Info de World Info",
+  "worldInfoInfo.nav.unexpected": "No se pudo abrir la entrada de lore.",
+  "worldInfoInfo.logic.AND_ANY": "coincide al menos uno",
+  "worldInfoInfo.logic.AND_ALL": "coinciden todos",
+  "worldInfoInfo.logic.NOT_ANY": "no coincide ninguno",
+  "worldInfoInfo.logic.NOT_ALL": "no coincide al menos uno"
 }

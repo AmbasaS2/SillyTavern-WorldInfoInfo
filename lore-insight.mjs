@@ -349,7 +349,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         if(text!==undefined)node.textContent=text;
         return node;
     }
-    const formatted=n=>validCount(n)?'~'+n.toLocaleString()+' T':t('insight.unmeasured');
+    const formatted=n=>validCount(n)?t('panel.tokens.value',n.toLocaleString()):t('insight.unmeasured');
     function open(){
         close();
         const previousFocus=document.activeElement;
