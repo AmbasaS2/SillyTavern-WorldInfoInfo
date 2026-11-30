@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="348" viewBox="0 0 480 348" role="img" aria-label="책 버튼 설정 메뉴">
+<title>책 버튼 설정 메뉴</title><desc>실제 조작을 바탕으로 정리한 설명용 예시 그림입니다.</desc>
+<style>text{font-family:'Noto Sans CJK KR','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',Arial,sans-serif}</style>
+<rect x="0" y="0" width="480" height="348" rx="13" fill="#f0f3f3" stroke="none"/>
+<rect x="22" y="23" width="49" height="45" rx="8" fill="#ffffff" stroke="#8b749e"/>
+<path d="M38 37h7l1 2 1-2h7v15h-7l-1 2-1-2h-7z M46 39v15" fill="none" stroke="#8b749e" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="75" y="23" width="390" height="310" rx="9" fill="#ffffff" stroke="#d9e0e5"/>
+<rect x="88" y="36" width="19" height="19" rx="4" fill="#8b749e" stroke="#8b749e"/>
+<path d="M92.5 45.5l4 4 8-8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="117" y="51" font-size="15" font-weight="650" fill="#293440" text-anchor="start">로어북별로 묶기</text>
+<rect x="88" y="72" width="19" height="19" rx="4" fill="#8b749e" stroke="#8b749e"/>
+<path d="M92.5 81.5l4 4 8-8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="117" y="87" font-size="15" font-weight="650" fill="#293440" text-anchor="start">주입 순서대로 표시</text>
+<rect x="88" y="108" width="19" height="19" rx="4" fill="#8b749e" stroke="#8b749e"/>
+<path d="M92.5 117.5l4 4 8-8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="117" y="123" font-size="15" font-weight="650" fill="#293440" text-anchor="start">대화 메시지 위치 표시</text>
+<rect x="88" y="144" width="19" height="19" rx="4" fill="#ffffff" stroke="#a5b1b9"/>
+<text x="117" y="159" font-size="15" font-weight="650" fill="#293440" text-anchor="start">주입 로어 토큰 합계 표시</text>
+<rect x="88" y="180" width="19" height="19" rx="4" fill="#ffffff" stroke="#a5b1b9"/>
+<text x="117" y="195" font-size="15" font-weight="650" fill="#293440" text-anchor="start">원문으로 보기</text>
+<rect x="88" y="216" width="19" height="19" rx="4" fill="#ffffff" stroke="#a5b1b9"/>
+<text x="117" y="231" font-size="15" font-weight="650" fill="#293440" text-anchor="start">로어북 서가 연동</text>
+<rect x="88" y="252" width="19" height="19" rx="4" fill="#ffffff" stroke="#a5b1b9"/>
+<text x="117" y="267" font-size="15" font-weight="650" fill="#293440" text-anchor="start">책 버튼 드래그 허용</text>
+<rect x="87" y="288" width="365" height="36" rx="5" fill="#f3f6f8" stroke="#d9e0e5"/>
+<text x="103" y="311" font-size="15" font-weight="650" fill="#293440" text-anchor="start">▥  로어 인사이트 보기</text>
+</svg>
