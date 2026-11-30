@@ -86,6 +86,7 @@ function gestureHarness(drag = false) {
         setTriggerPosition(left, top) { rect = { left, top }; moved.push([left, top]); },
         saveSettingsDebounced() { saved++; },
         ensurePanelsVisible() {},
+        releaseListTitleSession() {},
         requestAnimationFrame(fn) { fn(); },
         setTimeout(fn, delay) { const id = ++nextTimer; timers.set(id, { fn, delay }); return id; },
         clearTimeout(id) { timers.delete(id); },
