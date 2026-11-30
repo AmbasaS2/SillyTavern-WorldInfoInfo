@@ -33,7 +33,7 @@ This fork uses the same internal identifier as the existing WorldInfo Info. Remo
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.26.**
+**Current version: 1.7.1-ambasa.27.**
 
 > Roleplay as usual → check the verified lore count on the book button → open the book → tap an entry you're curious about!
 >

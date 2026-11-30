@@ -839,6 +839,7 @@ const init = ()=>{
         trigger.addEventListener('dragstart', event => event.preventDefault());
         trigger.addEventListener('click', ()=>{
             const opened = panel.classList.toggle('stwii--isActive');
+            if (opened) configPanel.classList.remove('stwii--isActive');
             // The latest scan is already captured; build the detail DOM only
             // when it is visible, before the first paint of the open panel.
             if (opened && panelNeedsRender) updatePanel(currentEntryList);
@@ -849,7 +850,7 @@ const init = ()=>{
             evt.preventDefault();
             clearTimeout(longPressTimer);
             if (Date.now() - lastLongPressMenuAt < 900) return;
-            configPanel.classList.toggle('stwii--isActive');
+            if (configPanel.classList.toggle('stwii--isActive')) panel.classList.remove('stwii--isActive');
             requestAnimationFrame(ensurePanelsVisible);
         });
         document.body.append(trigger);
@@ -1186,6 +1187,7 @@ const init = ()=>{
             trigger.style.touchAction = '';
             try { trigger.releasePointerCapture?.(longPressPointerId); } catch {}
             // A long press opens settings rather than also toggling the entry list.
+            panel.classList.remove('stwii--isActive');
             configPanel.classList.add('stwii--isActive');
             requestAnimationFrame(ensurePanelsVisible);
         }, 550);
@@ -1582,8 +1584,13 @@ const init = ()=>{
         lastRenderedGenerationEntries=null;
     };
 
-    eventSource.on(event_types.GENERATION_STARTED, beginRealGeneration);
+    // The host emits GENERATION_STARTED before processing slash commands.
+    // Do not clear the previous RP report or start tracing for command-only input.
+    const generationStartEvent = event_types.GENERATION_AFTER_COMMANDS ?? event_types.GENERATION_STARTED;
+    eventSource.on(generationStartEvent, beginRealGeneration);
     const onChatChanged = () => {
+        linkedLoreClickSerial++;
+        closeLoreViewer();
         backgroundOverlap = false;
         insight.clear();
         insightTokens.clear();
@@ -2599,6 +2606,23 @@ function endBuildSession() {
         stopConsoleCapture = () => restore.forEach(release => release());
     }
 
+    // Register the three commands with ownership-aware teardown. The host
+    // exposes a static commands registry; never delete a later replacement.
+    const registeredCommands = new Map();
+    function registerOwnedCommand(command) {
+        const previous = SlashCommandParser.commands[command.name];
+        SlashCommandParser.addCommandObject(command);
+        registeredCommands.set(command.name, { command, previous });
+    }
+    function releaseOwnedCommands() {
+        for (const [name, { command, previous }] of registeredCommands) {
+            if (SlashCommandParser.commands[name] !== command) continue;
+            if (previous === undefined) delete SlashCommandParser.commands[name];
+            else SlashCommandParser.commands[name] = previous;
+        }
+        registeredCommands.clear();
+    }
+
 // Optional teardown to remove UI and unpatch console
 window.STWII.destroy = function() {
     insight.clear();
@@ -2618,12 +2642,13 @@ window.STWII.destroy = function() {
         eventSource.removeListener?.(event_types.GENERATION_ENDED, onUnscopedCompletion);
         eventSource.removeListener?.(event_types.MESSAGE_RECEIVED, onVisibleMessageReceived);
         eventSource.removeListener?.(event_types.GENERATION_STOPPED, onUnscopedStopped);
-        eventSource.removeListener?.(event_types.GENERATION_STARTED, beginRealGeneration);
+        eventSource.removeListener?.(generationStartEvent, beginRealGeneration);
         eventSource.removeListener?.(event_types.WORLDINFO_ENTRIES_LOADED, onWorldInfoEntriesLoaded);
         eventSource.removeListener?.(event_types.CHAT_CHANGED, onChatChanged);
         eventSource.removeListener?.(event_types.WORLD_INFO_ACTIVATED, onWorldInfoActivated);
         eventSource.removeListener?.(event_types.GENERATE_AFTER_DATA, onGenerateAfterData);
     } catch {}
+    releaseOwnedCommands();
     if (STWII.recordStloJevRecall === recordStloJevRecall) delete STWII.recordStloJevRecall;
     jevRecall.reset();
     linkedLoreClickSerial++;
@@ -2653,7 +2678,7 @@ window.STWII.destroy = function() {
     window.STWII.initialized = false;
 };
 
-    SlashCommandParser.addCommandObject(SlashCommand.fromProps({ name: 'wi-triggered',
+    registerOwnedCommand(SlashCommand.fromProps({ name: 'wi-triggered',
         callback: (args, value)=>{
             return JSON.stringify(currentEntryList);
         },
@@ -2661,7 +2686,7 @@ window.STWII.destroy = function() {
         helpString: wiT('command.triggered.help'),
     }));
 
-    SlashCommandParser.addCommandObject(SlashCommand.fromProps({
+    registerOwnedCommand(SlashCommand.fromProps({
         name: 'wi-position-reset',
         callback: () => {
             resetWiTriggerPosition();
@@ -2672,7 +2697,7 @@ window.STWII.destroy = function() {
     }));
 
     // Generate a keyword frequency report from captured activation events (popup with declared options)
-    SlashCommandParser.addCommandObject(SlashCommand.fromProps({
+    registerOwnedCommand(SlashCommand.fromProps({
         name: 'wi-report',
         returns: wiT('command.report.returns'),
         helpString: wiT('command.report.help'),
@@ -2749,6 +2774,17 @@ window.STWII.destroy = function() {
             }
             const idsByLoopDiag = Array.isArray(lastBuild?.loopEntryIds) ? lastBuild.loopEntryIds :
                 (Array.isArray(chat_metadata.stwiiLastLoopEntryIds) ? chat_metadata.stwiiLastLoopEntryIds : null);
+            // A WI processing header identifies a book + UID. Subsequent
+            // detail lines only belong to it until the next header/UID/loop.
+            function isEntryProcessingLine(line, uid, world) {
+                const match = /^\[WI\]\s+Entry\s+(\d+)\s+from\s+'(.*)'\s+processing(?:\s|$)/.exec(line);
+                return !!match && Number(match[1]) === uid && (!world || match[2] === world);
+            }
+            function isEntryLogDetail(line, uid) {
+                const match = /^\[WI\]\s+Entry\s+(\d+)\s+(.+)/.exec(line);
+                return !!match && Number(match[1]) === uid &&
+                    !/^from\s+'.*'\s+processing(?:\s|$)/.test(match[2]);
+            }
             const overrideById = new Map();
             if (idsByLoopDiag && idsByLoopDiag.length && loopRanges.length && logLines.length) {
                 for (let i = 0; i < idsByLoopDiag.length; i++) {
@@ -2765,15 +2801,14 @@ window.STWII.destroy = function() {
                         let idx = -1;
                         for (let k = start; k <= end; k++) {
                             const ln = logLines[k] || '';
-                            const matchesUid = ln.includes(`[WI] Entry ${uid} `) && ln.includes('processing');
-                            const matchesWorld = worldName ? ln.includes(`from '${worldName}' processing`) : true;
-                            if (matchesUid && matchesWorld) { idx = k; break; }
+                            if (isEntryProcessingLine(ln, uid, worldName)) { idx = k; break; }
                         }
                         if (idx < 0) continue;
                         // Scan a short window after the processing line to robustly capture primary/logic/secondary
                         let prim = null, logic = null, sec = [];
                         for (let k2 = idx + 1; k2 <= Math.min(end, idx + 6); k2++) {
                             const lnN = logLines[k2] || '';
+                            if (!isEntryLogDetail(lnN, uid)) break;
                             if (!prim) {
                                 let m1 = lnN.match(/activated by primary key match\s+(.+)/i);
                                 if (m1 && m1[1]) prim = m1[1].trim();
@@ -2808,17 +2843,16 @@ window.STWII.destroy = function() {
                 let lastIdx = -1;
                 for (let i = 0; i < lines.length; i++) {
                     const t = lines[i] || '';
-                    const matchesUid = t.includes(`[WI] Entry ${uid} `) && t.includes('processing');
-                    const matchesWorld = world ? t.includes(`from '${world}' processing`) : true;
-                    if (matchesUid && matchesWorld) {
+                    if (isEntryProcessingLine(t, uid, world)) {
                         lastIdx = i;
                     }
                 }
                 if (lastIdx < 0) return null;
-                // Scan a small window after the processing line to extract details even if interleaved
+                // Stop at another entry/header/loop rather than borrowing its keywords.
                 let prim = null, logic = null, sec = [];
                 for (let k = lastIdx + 1; k <= Math.min(lines.length - 1, lastIdx + 6); k++) {
                     const lnN = lines[k] || '';
+                    if (!isEntryLogDetail(lnN, uid)) break;
                     if (!prim) {
                         let m1 = lnN.match(/activated by primary key match\s+(.+)/i);
                         if (m1 && m1[1]) prim = m1[1].trim();
@@ -2869,11 +2903,11 @@ window.STWII.destroy = function() {
             if (events.length) {
                 for (const ev of events) {
                     // Jev is a recall source, not a matched keyword.
-                    if (ev.jevConfirmed === true) continue;
+                    if (ev.jevConfirmed === true || ev.constant === true) continue;
                     const entryIdent = fmtEntry(ev);
                     const ov = overrideById.get(`${ev.world}:${ev.uid}`) || parseFromLogsByUid(logLines, ev.uid, ev.world) || null;
-                    const primaryUse = ov && ov.primary ? ov.primary : (ev.primary || null);
-                    const secondaryUse = ov && Array.isArray(ov.secondary) ? ov.secondary : (Array.isArray(ev.secondary) ? ev.secondary : []);
+                    const primaryUse = ev.primary || ov?.primary || null;
+                    const secondaryUse = Array.isArray(ev.secondary) && ev.secondary.length ? ev.secondary : (ov?.secondary ?? []);
                     const kws = isForceActivatedEvent(ev, primaryUse, secondaryUse)
                         ? [FORCE_ACTIVATED_KEYWORD]
                         : []
@@ -3074,8 +3108,8 @@ window.STWII.destroy = function() {
                             //  - "king AND ANY rainbow"
                             //  - "running NOT ANY circle"
                         const ov2 = overrideById.get(`${ev.world}:${ev.uid}`) || parseFromLogsByUid(logLines, ev.uid, ev.world) || null;
-                        const primaryKw = ov2 && ov2.primary ? ov2.primary : (ev && ev.primary ? ev.primary : null);
-                        const secRaw = ov2 && Array.isArray(ov2.secondary) ? ov2.secondary.filter(Boolean) : (ev && Array.isArray(ev.secondary) ? ev.secondary.filter(Boolean) : []);
+                        const primaryKw = ev?.primary || ov2?.primary || null;
+                        const secRaw = (Array.isArray(ev?.secondary) && ev.secondary.length ? ev.secondary : (ov2?.secondary ?? [])).filter(Boolean);
                         const uniqSec = Array.from(new Set(secRaw));
                         const logicMap = {
                             AND_ANY: wiT('logic.AND_ANY'),
@@ -3083,7 +3117,7 @@ window.STWII.destroy = function() {
                             NOT_ANY: wiT('logic.NOT_ANY'),
                             NOT_ALL: wiT('logic.NOT_ALL'),
                         };
-                        const op = ov2 && ov2.logic ? logicMap[ov2.logic] ?? null : (ev && ev.logic ? logicMap[ev.logic] ?? null : null);
+                        const op = logicMap[ev?.logic || ov2?.logic] ?? null;
 
                         const prim = primaryKw;
                         // Deduplicate if primary also appears among secondaries (case-insensitive)
