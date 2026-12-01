@@ -1,40 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="558" viewBox="0 0 480 558" role="img" aria-label="로어 인사이트 상세 / Lore Insight diagnostics">
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="512" viewBox="0 0 480 558" role="img" aria-label="로어 인사이트 상세 / Lore Insight diagnostics">
 <title>로어 인사이트 상세 / Lore Insight diagnostics</title><desc>Korean/English bilingual illustration based on the extension UI; sample data, not a screenshot.</desc>
 <style>text{font-family:'Noto Sans CJK KR','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',Arial,sans-serif}</style>
-<rect x="0" y="0" width="480" height="558" rx="13" fill="#f0f3f3" stroke="none"/>
-<rect x="12" y="12" width="456" height="534" rx="10" fill="#fafbfc" stroke="#d9e0e5"/>
-<text x="28" y="36" font-size="18" font-weight="600" fill="#293440" text-anchor="start">로어 인사이트</text>
-<text x="28" y="52" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Lore Insight</text>
-<text x="450" y="38" font-size="21" font-weight="400" fill="#687681" text-anchor="end">×</text>
-<path d="M24 62L456 62" stroke="#d9e0e5" stroke-width="1" fill="none" stroke-linecap="round"/>
-<text x="26" y="82" font-size="12" font-weight="400" fill="#687681" text-anchor="start">상세 구획을 펼친 예시</text>
-<text x="26" y="98" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Expanded sections</text>
-<rect x="24" y="110" width="432" height="232" rx="7" fill="#ffffff" stroke="#d9e0e5"/>
-<text x="35" y="129" font-size="13" font-weight="600" fill="#293440" text-anchor="start">▾ 주입된 로어 / 3</text>
-<text x="35" y="145" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Inserted lore / 3 (excerpt)</text>
-<text x="37" y="161" font-size="15" font-weight="600" fill="#293440" text-anchor="start">🔮 첫 약속</text>
-<text x="37" y="177" font-size="12" font-weight="400" fill="#687681" text-anchor="start">The first promise</text>
-<text x="443" y="161" font-size="13" font-weight="650" fill="#293440" text-anchor="end">~420 tokens</text>
-<text x="37" y="195" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Memory</text>
-<text x="37" y="217" font-size="12" font-weight="600" fill="#5b7eab" text-anchor="start">장기 기억 단서</text>
-<text x="37" y="233" font-size="10" font-weight="400" fill="#687681" text-anchor="start">Long-term memory cue</text>
-<text x="203" y="217" font-size="12" font-weight="600" fill="#5b7eab" text-anchor="start">선택 점수 0.94</text>
-<text x="203" y="233" font-size="10" font-weight="400" fill="#687681" text-anchor="start">Score 0.94</text>
-<text x="338" y="217" font-size="12" font-weight="600" fill="#5b7eab" text-anchor="start">예산 통과</text>
-<text x="338" y="233" font-size="10" font-weight="400" fill="#687681" text-anchor="start">Budget accepted</text>
-<text x="37" y="254" font-size="12" font-weight="600" fill="#5b7eab" text-anchor="start">주입 확인</text>
-<text x="37" y="270" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Insertion verified</text>
-<text x="37" y="290" font-size="12" font-weight="400" fill="#687681" text-anchor="start">실제 전송 요청에 삽입된 것을 확인했습니다.</text>
-<text x="37" y="306" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Verified in the pre-send request.</text>
-<rect x="24" y="351" width="432" height="143" rx="7" fill="#ffffff" stroke="#d9e0e5"/>
-<text x="35" y="370" font-size="13" font-weight="600" fill="#293440" text-anchor="start">▾ 발동했지만 주입되지 않은 로어 / 1</text>
-<text x="35" y="386" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Activated but not inserted / 1</text>
-<text x="37" y="402" font-size="15" font-weight="600" fill="#293440" text-anchor="start">숨겨진 역사</text>
-<text x="37" y="418" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Hidden history</text>
-<text x="37" y="436" font-size="12" font-weight="600" fill="#5b7eab" text-anchor="start">프리셋에서 제외</text>
-<text x="37" y="452" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Excluded by preset</text>
-<text x="37" y="469" font-size="11" font-weight="400" fill="#687681" text-anchor="start">Disabled preset section / 삽입 구역 비활성화</text>
-<rect x="24" y="503" width="432" height="38" rx="6" fill="#ffffff" stroke="#d9e0e5"/>
-<text x="35" y="519" font-size="13" font-weight="600" fill="#293440" text-anchor="start">▸ 통계 확인 기준</text>
-<text x="35" y="533" font-size="10" font-weight="400" fill="#687681" text-anchor="start">Measurement scope</text>
+<rect x="0" y="0" width="480" height="558" rx="13" fill="#eef2f4" stroke="none"/>
+<rect x="12" y="12" width="456" height="534" rx="10" fill="#fbfcfd" stroke="#d6dfe5"/>
+<text x="28" y="36" font-size="18" font-weight="600" fill="#24313b" text-anchor="start">로어 인사이트</text>
+<text x="28" y="52" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Lore Insight</text>
+<text x="450" y="38" font-size="21" font-weight="400" fill="#63727e" text-anchor="end">×</text>
+<path d="M24 62L456 62" stroke="#d6dfe5" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="26" y="82" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">상세 구획을 펼친 예시</text>
+<text x="26" y="98" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Expanded sections</text>
+<rect x="24" y="110" width="432" height="232" rx="7" fill="#ffffff" stroke="#d6dfe5"/>
+<text x="35" y="129" font-size="13" font-weight="600" fill="#24313b" text-anchor="start">▾ 주입된 로어 / 3</text>
+<text x="35" y="145" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Inserted lore / 3 (excerpt)</text>
+<text x="37" y="161" font-size="15" font-weight="600" fill="#24313b" text-anchor="start">🔮 첫 약속</text>
+<text x="37" y="177" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">The first promise</text>
+<text x="443" y="161" font-size="13" font-weight="650" fill="#24313b" text-anchor="end">~420 tokens</text>
+<text x="37" y="195" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Memory</text>
+<text x="37" y="217" font-size="12" font-weight="600" fill="#4c79a8" text-anchor="start">장기 기억 단서</text>
+<text x="37" y="233" font-size="10" font-weight="400" fill="#63727e" text-anchor="start">Long-term memory cue</text>
+<text x="203" y="217" font-size="12" font-weight="600" fill="#4c79a8" text-anchor="start">선택 점수 0.94</text>
+<text x="203" y="233" font-size="10" font-weight="400" fill="#63727e" text-anchor="start">Score 0.94</text>
+<text x="338" y="217" font-size="12" font-weight="600" fill="#4c79a8" text-anchor="start">예산 통과</text>
+<text x="338" y="233" font-size="10" font-weight="400" fill="#63727e" text-anchor="start">Budget accepted</text>
+<text x="37" y="254" font-size="12" font-weight="600" fill="#4c79a8" text-anchor="start">주입 확인</text>
+<text x="37" y="270" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Insertion verified</text>
+<text x="37" y="290" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">실제 전송 요청에 삽입된 것을 확인했습니다.</text>
+<text x="37" y="306" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Verified in the pre-send request.</text>
+<rect x="24" y="351" width="432" height="143" rx="7" fill="#ffffff" stroke="#d6dfe5"/>
+<text x="35" y="370" font-size="13" font-weight="600" fill="#24313b" text-anchor="start">▾ 발동했지만 주입되지 않은 로어 / 1</text>
+<text x="35" y="386" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Activated but not inserted / 1</text>
+<text x="37" y="402" font-size="15" font-weight="600" fill="#24313b" text-anchor="start">숨겨진 역사</text>
+<text x="37" y="418" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Hidden history</text>
+<text x="37" y="436" font-size="12" font-weight="600" fill="#4c79a8" text-anchor="start">프리셋에서 제외</text>
+<text x="37" y="452" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Excluded by preset</text>
+<text x="37" y="469" font-size="11" font-weight="400" fill="#63727e" text-anchor="start">Disabled preset section / 삽입 구역 비활성화</text>
+<rect x="24" y="503" width="432" height="38" rx="6" fill="#ffffff" stroke="#d6dfe5"/>
+<text x="35" y="519" font-size="13" font-weight="600" fill="#24313b" text-anchor="start">▸ 통계 확인 기준</text>
+<text x="35" y="533" font-size="10" font-weight="400" fill="#63727e" text-anchor="start">Measurement scope</text>
 </svg>

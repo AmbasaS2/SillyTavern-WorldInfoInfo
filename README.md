@@ -6,7 +6,7 @@
 
 This is a fork of [aikohanasaki's WorldInfo Info](https://github.com/aikohanasaki/SillyTavern-WorldInfoInfo), itself based on [LenAnderson's original WorldInfo Info](https://github.com/LenAnderson/SillyTavern-WorldInfoInfo). The floating book, activation list and keyword/recursion report are the work this fork builds upon. Thank you to both authors for making this workflow possible.
 
-[한국어 안내 ↓](#korean)
+[한국어 안내 ↓](#korean) · [Four-extension guide / 4종 연동 설명서](docs/four-extensions-guide.md)
 
 **Use this when you want to see what actually went into your RP, not change what is injected.**
 
@@ -49,7 +49,7 @@ Send a chat message as usual, and SillyTavern loads lore for the next reply. Whe
 
 Tap the book button to open the verified lore list.
 
-<p align="left"><img src="assets/readme/mobile/ui-activated-lore.svg" alt="확인된 주입 로어 / Verified inserted lore" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-activated-lore.svg" alt="확인된 주입 로어 / Verified inserted lore" width="440" /></p>
 
 **What you can see in the list**
 
@@ -72,7 +72,7 @@ The reader shows the full currently stored lore entry. Even if STLO's partial in
 
 Drag the reader's header to move it. Desktop and mobile positions are remembered separately.
 
-<p align="left"><img src="assets/readme/mobile/ui-lore-reader.svg" alt="로어 열람창 / Lore reader" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-lore-reader.svg" alt="로어 열람창 / Lore reader" width="440" /></p>
 
 **🌐 Already translated the lore with a supported extension?**
 
@@ -108,7 +108,7 @@ Recorded secondary keywords and conditions (including negative operators such as
 🖥️ On desktop, **right-click** the book button.<br />
 📱 On mobile, **long-press** it.
 
-<p align="left"><img src="assets/readme/mobile/ui-insight-settings.svg" alt="책 버튼 설정 / Book-button settings" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-insight-settings.svg" alt="책 버튼 설정 / Book-button settings" width="440" /></p>
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -130,7 +130,7 @@ Enter `/wi-position-reset` in the chat input to reset the book button's position
 >
 > See the placement of lore relative to chat messages without grouping by book. Message groups now display a number such as **3 msgs** instead of a speech bubble icon. Author’s Note appears as **Author's Note**.
 
-<p align="left"><img src="assets/readme/mobile/ui-message-count.svg" alt="대화 메시지 위치와 작가 노트 / Chat message positions and Author’s Note" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-message-count.svg" alt="대화 메시지 위치와 작가 노트 / Chat message positions and Author’s Note" width="440" /></p>
 
 ### ④ “So what actually went in, and how much?”
 
@@ -138,7 +138,7 @@ Right-click the book (long-press on mobile) → **View Lore Insight**!
 
 Once the pre-send request has been checked, you can open it even while the reply is streaming. Opening the window automatically estimates tokens. No separate AI call is made. (It doesn't calculate tokens for a window you haven't opened!)
 
-<p align="left"><img src="assets/readme/mobile/ui-lore-insight.svg" alt="로어 인사이트 집계 / Lore Insight overview" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-lore-insight.svg" alt="로어 인사이트 집계 / Lore Insight overview" width="440" /></p>
 
 **What can I see?**
 
@@ -152,7 +152,7 @@ A token count calculated on the combined bodies can differ from the sum of the i
 
 **“Why didn't this lore get inserted?”**
 
-<p align="left"><img src="assets/readme/mobile/ui-lore-insight-details.svg" alt="로어 인사이트 상세 진단 / Lore Insight diagnostics" width="480" /></p>
+<p align="left"><img src="assets/readme/mobile/ui-lore-insight-details.svg" alt="로어 인사이트 상세 진단 / Lore Insight diagnostics" width="440" /></p>
 
 | Section | What it means |
 | --- | --- |
@@ -305,11 +305,7 @@ See [development and verification notes](docs/lore-insight-v1.md) for release hi
 
 # 📚 게으름뱅이 월드인포인포
 
-**이번 RP에 어떤 로어가 실제로 주입됐는지 채팅 화면에서 바로 확인하는 확장입니다.** 로어를 새로 만들거나 주입 여부를 결정하는 확장이 아닙니다.
-
-## 다운로드
-
-**월드인포인포 포크포크 설치하기**
+<b>월드인포인포 포크포크 설치하기</b>
 
 [GitHub 다운로드](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo)
 
@@ -317,9 +313,7 @@ See [development and verification notes](docs/lore-insight-v1.md) for release hi
 https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 ```
 
-실리태번의 확장 설치 메뉴에 주소를 입력해 설치한 뒤 새로고침합니다.
-
-기존 월드인포인포와 같은 내부 식별자를 사용합니다. 기존 확장을 삭제한 후 설치해 주세요. (= 동시에 실행하지 마세요!)
+기존 월드인포인포와 같은 내부 식별자를 사용합니다. <br />기존 확장을 삭제한 후 설치해 주세요. <br />(= 동시에 실행하지 마세요!)
 
 ## 이 확장, 누가 쓰면 좋을까? ✍️(◔◡◔)
 
@@ -332,40 +326,34 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 1.7.1-ambasa.30.**
-
 평소처럼 롤플 → 책 버튼의 주입 확인 로어 수 표시 확인 → 책 버튼 누르기 → 궁금한 로어 제목 누르기!
 
 실제 발동 조건이 궁금하다면?<br />책 버튼 우클릭(모바일은 꾹 누르기) → <b>로어 인사이트 보기</b>!
 
 ## 📖 사용 설명서
 
-> 안내 이미지는 실제 조작 방식과 UI를 바탕으로 정리한 한국어 예시 그림입니다. 로어북과 수치는 설명을 위한 예시이며 실제 화면 캡처가 아닙니다.
-
-### ① 채팅 보내고 책 버튼 누르기
+## ① 채팅 보내고 책 버튼 누르기
 
 평소처럼 채팅을 보내면 실리태번이 이번 답변에 사용할 로어를 불러옵니다. <br />실제 전송 직전 요청에 들어간 것으로 확인된 로어가 있으면 화면에 떠 있는 책 버튼에 숫자 배지가 나타납니다. <br />숫자는 이번 일반 롤플의 <b>주입 확인 로어 항목 수</b>입니다.
-
 책 버튼을 누르면 주입이 확인된 로어의 목록이 열립니다.
 
-<p align="left"><img src="assets/readme/mobile/ko-ui-activated-lore.svg" alt="확인된 주입 로어" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-four-ui-activated-lore-440.svg" width="440" alt="책 버튼과 주입 로어 목록" />
 
 <b>목록에서 확인할 수 있는 것</b>
 
 - <b>로어북 이름과 항목 제목:</b> 어느 책의 어떤 항목이 어떤 순서로 불려 왔는지 확인
-- <b>발동 방식 아이콘:</b> <br />🔵 상시 활성화(Constant)<br />🟢 일반 키워드(Normal)<br />벡터화(Vectorized) 등의 저장된 활성화 방식 <br />(+ 게으름뱅이 로어북 예산 관리기(STLO 포크)를 함께 쓰면 Jev 발동 항목은 🔮로 표시)
+- <b>발동 방식 아이콘:</b> <br />🔵 상시 활성화(Constant)<br />🟢 일반 키워드(Normal)<br />벡터화(Vectorized) 등의 저장된 활성화 방식 <br />(+ 게으름뱅이 로어북 예산관리기(STLO 포크)를 함께 쓰면 Jev 발동 항목은 🔮로 표시)
 - <b>Sticky 유지 횟수:</b> <br />📌 3처럼 표시 <br />해당 로어의 활성화가 앞으로 몇 메시지 동안 유지되는지 알 수 있음 (실제 주입까지 보장하지는 않음)
-- <b>주입 로어 토큰 합계:</b> <br /><i>설정에서 켜 두면</i> 답변이 끝난 뒤 목록 아래에 `합계 1,248`처럼 주입된 로어의 대략적인 토큰 수가 표시<b><br />기본값은 꺼짐<br /></b>(전체 프롬프트의 토큰 수가 아니라 주입이 확인된 로어만의 합계)
+- <b>주입 로어 토큰 합계:</b> <br /><i>설정에서 켜 두면</i> 답변이 끝난 뒤 목록 아래에 <code>Total 1,248</code>처럼 주입된 로어의 대략적인 토큰 수가 표시<b><br />기본값은 꺼짐<br /></b>(전체 프롬프트의 토큰 수가 아니라 주입이 확인된 로어만의 합계)
 
 <b>어느 답변을 기준으로 하나요?</b>
 
-마지막 일반 롤플을 기준으로 표시합니다.<br />발동했어도 실제 전송 직전 Chat Completion 요청에 삽입된 것이 확인되어야 책 목록에 나옵니다. 아웃렛(Outlet)도 마찬가지입니다. <br />새로고침하거나 채팅방을 전환하면 다시 답변을 생성해야 합니다. 단, 저장된 키워드 보고서는 `/wi-report`로 확인할 수 있습니다.
-
+마지막 일반 롤플을 기준으로 표시합니다.<br />발동했어도 실제 전송 직전 Chat Completion 요청에 삽입된 것이 확인되어야 책 목록에 나옵니다. 아웃렛(Outlet)도 마찬가지입니다. <br />새로고침하거나 채팅방을 전환하면 다시 답변을 생성해야 합니다. 단, 저장된 키워드 보고서는 <code>/wi-report</code>로 확인할 수 있습니다.
 <b>발동 조건은 충족했는데 목록에 없다고요?</b><br /><i>로어 인사이트</i>에서 확인된 제외 이유와 주입 미확인 수를 확인해 보세요!
 
 ---
 
-### ② 궁금한 로어 제목 누르기
+## ② 궁금한 로어 제목 누르기
 
 항목 제목을 누르면 기본적으로 채팅 위에 읽기 전용 열람창이 열립니다. <br />로어 제목, 이번에 기록된 실제 발동 이유, 마크다운으로 렌더링된 본문(예쁘다는 뜻)을 확인할 수 있습니다.
 
@@ -373,11 +361,11 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 열람창 헤더를 드래그하면 위치를 옮길 수 있고, 모바일과 PC의 위치를 각각 기억합니다.
 
-<p align="left"><img src="assets/readme/mobile/ko-ui-lore-reader.svg" alt="로어 열람창" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-wii-reader-440.svg" width="440" alt="로어 열람창" />
 
 <b>🌐 이미 특정 확장을 통해 번역한 로어라면?</b>
 
-- <b>로어북 매니저 원본+게으름뱅이 포크</b>의 저장된 제목 번역은 목록과 열람창에서, 저장된 본문 번역은 열람창에서 읽을 수 있습니다.
+- <b>로어북 매니저 원본+게으름뱅이 포크</b>의 저장된 제목과 본문 번역을 읽을 수 있습니다.
 - <b>로어북 번역기</b>의 저장된 본문 번역도 지원합니다.
 - 원문을 읽고 싶다면 책 버튼을 우클릭(모바일은 길게 누르기)한 후 <b>원문으로 보기</b>를 체크하세요.
 
@@ -388,7 +376,6 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 <b>‘이 로어의 발동 이유가 정확히 뭐지?’ (= 이 확장을 포크한 이유)</b>
 
 게으름뱅이 버전의 목록 아이콘은 로어에 저장된 발동 방식이고, <br />열람창의 발동 이유는 이번 생성에서 기록된 <b>실제 원인</b>입니다.
-
 예를 들어 벡터화로 설정한 로어가 이번에는 키워드가 일치해서 발동할 수도 있습니다. 목록의 아이콘과 열람창의 발동 이유가 다른 것은 이 때문입니다.
 
 <b>🟢 키워드 일치 (Keyword match)</b><br />일치한 기본 키워드와 기록된 보조 조건을 표시합니다.
@@ -401,9 +388,9 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 <b>외부 활성화 (External activation)</b><br />다른 확장이나 기능에서 활성화한 경우입니다.
 
-<b>`@@activate`</b><br />해당 지시로 활성화된 경우입니다.
+<b><code>@@activate</code></b><br />해당 지시로 활성화된 경우입니다.
 
-<b>🔮 Jev</b><br />게으름뱅이 로어북 예산 관리기(STLO 포크)에서 선택되어 실제 주입까지 확인된 항목입니다.
+<b>🔮 Jev</b><br />게으름뱅이 로어북 예산관리기(STLO 포크)에서 선택되어 실제 주입까지 확인된 항목입니다.
 
 <b>확인 불가 (Unknown)</b><br />원인을 확인할 수 있는 기록이 부족한 경우입니다.
 
@@ -413,23 +400,23 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ---
 
-### ③ 책 버튼의 설정 메뉴
+## ③ 책 버튼의 설정 메뉴
 
 🖥️ PC에서는 책 버튼을 <b>우클릭</b>, <br />📱 모바일에서는 <b>길게 누르기</b> 하면 설정 메뉴가 열립니다.
 
-<p align="left"><img src="assets/readme/mobile/ko-ui-insight-settings.svg" alt="책 버튼 설정" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-four-ui-insight-settings-440.svg" width="440" alt="책 버튼의 설정 메뉴" />
 
-- <b>로어북별로 묶기 (Group by lorebook):</b><br />활성 로어를 로어북별로 묶습니다.<br />기본값: 켜짐
-- <b>주입 순서대로 표시 (Show in injection order):</b><br />주입 위치와 순서를 기준으로 정렬합니다. 끄면 제목순으로 표시합니다.<br />기본값: 켜짐
-- <b>대화 메시지 위치 표시 (Show chat message positions):</b><br />로어 사이의 대화 메시지 위치를 표시합니다.<br />기본값: 켜짐
-- <b>주입 로어 토큰 합계 표시 (Show injected lore token total):</b><br />답변 종료 후 목록을 열 때 로어 토큰의 근사값을 계산합니다.<br />기본값: 꺼짐
-- <b>원문으로 보기 (View original text):</b><br />목록 제목과 기본 열람창의 제목과 본문을 원문으로 표시합니다.<br />기본값: 꺼짐
-- <b>로어북 서가 연동 (Link Lorebook Library):</b><br />기본 플로팅 대신 호환 로어북 매니저 포크의 독립 서재에서 해당 항목을 엽니다.<br />기본값: 꺼짐
-- <b>책 버튼 드래그 허용 (Allow dragging the book button):</b><br />책 버튼을 원하는 위치로 이동할 수 있습니다.<br />기본값: 꺼짐
+- [ ] <b>로어북별로 묶기 (Group by lorebook):</b><br />활성 로어를 로어북별로 묶습니다.<br />기본값: 켜짐
+- [ ] <b>주입 순서대로 표시 (Show in injection order):</b><br />주입 위치와 순서를 기준으로 정렬합니다. 끄면 제목순으로 표시합니다.<br />기본값: 켜짐
+- [ ] <b>대화 메시지 위치 표시 (Show chat message positions):</b><br />로어 사이의 대화 메시지 위치를 표시합니다.<br />기본값: 켜짐
+- [ ] <b>주입 로어 토큰 합계 표시 (Show injected lore token total):</b><br />답변 종료 후 목록을 열 때 로어 토큰의 근사값을 계산합니다.<br />기본값: 꺼짐
+- [ ] <b>원문으로 보기 (View original text):</b><br />목록 제목과 기본 열람창의 제목과 본문을 원문으로 표시합니다.<br />기본값: 꺼짐
+- [ ] <b>로어북 서가 연동 (Link Lorebook Library):</b><br />기본 플로팅 대신 호환 로어북 매니저 포크의 독립 서재에서 해당 항목을 엽니다.<br />기본값: 꺼짐
+- [ ] <b>책 버튼 드래그 허용 (Allow dragging the book button):</b><br />책 버튼을 원하는 위치로 이동할 수 있습니다.<br />기본값: 꺼짐
 
-- <b>로어 인사이트 보기 (View Lore Insight):</b><br />최근 롤플에서 확인된 주입 로어와 토큰 추정량, 확인된 미주입 항목과 주입 미확인 수를 보여 주는 별도 창입니다. (아래 ④ 참고!)
+- <b>로어 인사이트 보기 (View Lore Insight):</b><br />최근 롤플에서 확인된 주입 로어와 토큰 추정량, 확인된 미주입 항목과 주입 미확인 수 및 상세 목록을 보여 주는 별도 창입니다. (아래 ④ 참고!)
 
-책 버튼 위치를 초기화하려면 채팅 입력창에 `/wi-position-reset`을 입력하세요.
+책 버튼 위치를 초기화하려면 채팅 입력창에 <code>/wi-position-reset</code>을 입력하세요.
 
 <b>주입 위치가 궁금하다면?</b>
 
@@ -437,17 +424,17 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 책 구분 없이 로어의 주입 위치와 대화 메시지 사이의 배치를 볼 수 있어요. 메시지 묶음은 이제 말풍선 아이콘 대신 <b>3개</b> 같은 숫자로 표시됩니다. Author’s Note는 <b>작가 노트</b>로 표시해요.
 
-<p align="left"><img src="assets/readme/mobile/ko-ui-message-count.svg" alt="대화 메시지 위치와 작가 노트" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-wii-message-count-440.svg" width="440" alt="메시지 위치 표시 예시" />
 
 ---
 
-### ④ ‘대체 뭐가 얼마나 들어갔지?’
+## ④ ‘대체 뭐가 얼마나 들어갔지?’
 
 책 버튼을 우클릭(모바일은 꾹 누르기) → <b>로어 인사이트 보기</b>!
 
 실제 전송 직전 요청 확인이 끝나면 답변이 생성되는 중에도 열 수 있습니다. <br />창을 열면 토큰을 자동으로 추정해 줍니다. 별도 AI 호출은 없어요. (열지도 않은 창 때문에 매번 토큰을 계산하지 않습니다!)
 
-<p align="left"><img src="assets/readme/mobile/ko-ui-lore-insight.svg" alt="로어 인사이트 집계" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-four-ui-lore-insight-440.svg" width="440" alt="로어 인사이트" />
 
 <b>뭘 확인할 수 있나요?</b>
 
@@ -461,33 +448,31 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 <b>‘아니, 이 로어는 왜 안 들어갔지?’</b>
 
-<p align="left"><img src="assets/readme/mobile/ko-ui-lore-insight-details.svg" alt="로어 인사이트 상세 진단" width="480" /></p>
+<img src="assets/readme/final/ko/ko-medium-wii-insight-details-440.svg" width="440" alt="주입 근거와 제외 이유" />
 
 <b>주입된 로어</b><br />실제 전송 직전 요청에 삽입된 것이 확인된 항목.
 
 <b>발동했지만 주입되지 않은 로어</b><br />발동은 했는데 프리셋의 삽입 구역이 꺼져 있거나 입력 구성 중 제외된 것이 확인된 항목.
 
-<b>주입 여부 미확인</b><br />삽입 경로나 근거가 부족한 항목은 기본 접힌 영역에 표시됩니다. 펼치면 본문 일치, 중복·겹침, 원문 미발견, 확인 정보 부족 등의 근거를 확인할 수 있습니다. <b>미확인은 미주입이라는 뜻이 아니에요!</b>
+<b>주입 여부 미확인</b><br />삽입 경로나 근거가 부족한 경우 개수와 접힌 상세 목록을 표시합니다(.26 이상). <b>미확인은 미주입이라는 뜻이 아니에요!</b>
 
 <b>발동하지 않은 로어</b><br />현재 버전은 발동한 항목의 실제 주입 확인에 집중합니다. 처음부터 발동하지 않은 항목은 개별 목록에 표시하지 않습니다.
 
 밑줄이 있는 짧은 용어나 발동 아이콘을 눌러 보세요. 무슨 뜻인지 설명이 펼쳐집니다. <br />확인된 주입과 제외 항목의 기록된 근거를 확인할 수 있으며, 표시 한도와 기록 범위가 적용됩니다.
 
-미주입·미확인 영역은 기본 접힘이며, 펼칠 때만 상세 행을 생성합니다. 확인되지 않은 항목은 배지와 토큰 합계에 포함하지 않습니다. Text Completion(Kobold, Horde, Text Generation WebUI, NovelAI)은 실제 호스트 요청과 정적 스토리 템플릿, 명시적인 아웃렛 치환 및 명확한 비-Instruct Depth/작가 노트 경로를 대조합니다. Chat Completion에서는 같은 요청 메시지 안에 원래 로어 블록이 통째로 고유하게 보존된 경우의 앞뒤 추가 문구도 허용합니다. 복합 매크로, 변형된 요청 등 근거 부족 경로는 미확인으로 유지합니다. 별도 AI 호출이나 매크로 재실행은 없습니다.
-
 <b>🔮 게으름뱅이 STLO(로어북 예산 관리기)를 함께 쓰신다면?</b>
 
-게으름뱅이 로어북 예산 관리기(STLO 포크)와 월드인포인포를 함께 사용하면 Jev 항목에서 해당 기록이 제공되는 경우 <b>후보 경로, 선택 점수, 예산 통과 여부</b>도 확인할 수 있어요. (Jev가 직접 반환한 선택 기록이지, AI가 이유를 새로 지어내는 기능은 아닙니다.)
+게으름뱅이 로어북 예산관리기(STLO 포크)와 월드인포인포를 함께 사용하면 Jev 항목에서 해당 기록이 제공되는 경우 <b>후보 경로, 선택 점수, 예산 통과 여부</b>도 확인할 수 있어요. (Jev가 직접 반환한 선택 기록이지, AI가 이유를 새로 지어내는 기능은 아닙니다.)
 
-동일한 문자열과 토크나이저의 개별 계측을 공유하고, 실제 요청에서 확인한 주입 근거를 게으름뱅이 로어북 예산 관리기(STLO 포크)의 보고서로 전달합니다. 두 확장을 따로 써도 기본 기능은 그대로예요.
+동일한 문자열과 토크나이저의 개별 계측을 공유하고, 실제 요청에서 확인한 주입 근거를 게으름뱅이 로어북 예산관리기(STLO 포크)의 보고서로 전달합니다. 두 확장을 따로 써도 기본 기능은 그대로예요.
 
 <b>케챱 고백</b>
 
-토큰은 실리태번에서 전송 직전 확인한 본문의 추정치입니다. 공급자의 실제 청구 토큰이 아니고, 이후 변형되거나 확인 근거가 없는 요청 경로까지 보장하지 않습니다. 숨겨진 로어를 볼 권한이 없는 경우 전체 비중은 계산하지 않고, 한도에 도달한 계측은 미계측으로 남습니다. 미계측은 0이 아닙니다. 창을 닫으면 추가 예정 계산을 멈추며, 새 롤플, 채팅 전환, 토크나이저 변경 시 지난 계측이 섞이지 않도록 처리합니다…<br /><br />^^
+토큰은 실리태번에서 전송 직전 확인한 본문의 추정치입니다. 공급자의 실제 청구 토큰이 아니고, 이후 변형되거나 확인 근거가 없는 요청 경로까지 보장하지 않습니다. 숨겨진 로어를 볼 권한이 없는 경우 전체 비중은 계산하지 않고, 한도에 도달한 계측은 미계측으로 남습니다. 미계측은 0이 아닙니다. 창을 닫으면 추가 예정 계산을 멈추며, 새 롤플, 채팅 전환, 토크나이저 변경 시 지난 계측이 섞이지 않도록 처리합니다…<br /><br />\^\^
 
 ---
 
-### ⑤ 키워드와 재귀 발동 기록 확인하기 (어려우면 패스)
+## ⑤ 키워드와 재귀 발동 기록 확인하기 (어려우면 패스)
 
 로어가 예상하지 못한 상황에서 발동한다면 답변 생성 후 채팅 입력창에 이 명령어를 입력해 보세요.
 
@@ -504,8 +489,8 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ### 기타 명령어 및 보고서 참고 사항
 
-- `/wi-triggered`: 마지막으로 표시된 로어 목록을 JSON으로 반환합니다.
-- `/wi-position-reset`: 책 버튼 위치를 초기화합니다.
+- <code>/wi-triggered</code>: 마지막으로 표시된 로어 목록을 JSON으로 반환합니다.
+- <code>/wi-position-reset</code>: 책 버튼 위치를 초기화합니다.
 
 일치 횟수는 대화에 단어가 등장한 횟수가 아니라 기록된 발동 일치 횟수입니다. <br />이 보고서는 주입이 확인된 로어의 키워드 및 재귀 기록을 모아 보여 줍니다. 확인된 제외 항목과 주입 미확인 수는 ④ 로어 인사이트를 확인하세요.
 
@@ -522,27 +507,35 @@ Jev는 키워드 빈도에 포함되지 않습니다. <br />숨김 로어북 표
 
 ## 🧩 함께 쓰면 좋은 확장
 
-**[게으름뱅이 로어북 예산 관리기 / Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering)** 🔮
+[게으름뱅이 로어북 예산 관리기 / Lorebook Ordering (Sloth)](https://github.com/AmbasaS2/SillyTavern-LorebookOrdering#korean) 🔮
 
 각 로어북의 중요도 등을 설정해<b> 로어북 인풋 예산을 관리하는 확장</b>입니다.<br />Jev 기능을 사용하면<b> Jev가 직접 주요도를 판단해 주입</b>할 수도 있습니다.<br /><br /><b>월드인포인포와 어떤 호환?</b><br />예산 관리기 확장의 Jev 기능을 사용하면 실제 주입이 확인된 Jev 로어가 인포인포 목록에 🔮로 표시됩니다. <br />로어 인사이트에서 기록이 제공되는 경우 후보 경로, 선택 점수, 예산 통과 기록을 볼 수 있고, 주입 확인과 계측 결과도 STLO 보고서에 연동됩니다.
-
-**[게으름뱅이 로어북 매니저 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)**
+[로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager#korean)
 
 로어북을<b> 별도의 플로팅 창을 통해</b> 가독성 좋게 읽고 관리할 수 있는 확장입니다.<br />모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
 
 <b>월드인포인포와 어떤 호환?<br />인포인포 책 아이콘</b>을<b> </b>우클릭(또는 모바일 꾹 누르기)설정의 <b>로어북 서가 연동</b>을 켜면 주입이 확인된 로어를 눌렀을 때 로어북 매니저 포크의 독립 서재에서 해당 항목이 바로 열립니다. <br />로어북 이름과 항목 UID로 연결하며, 연동을 끄거나 사용할 수 없는 경우에는 인포인포의 기본 열람창이 열립니다.
 
 저장된 번역문 열람은 원본과 게으름뱅이 버전 모두 가능하며, 독립 서재는 호환 게으름뱅이에 있는 기능이기에 게으름뱅이 버전 로북매에서만 지원합니다.
-
-**[게으름뱅이 메모리북 / Memory Books (Sloth)](https://github.com/AmbasaS2/SillyTavern-MemoryBooks)**
+[게으름뱅이 메모리북 / Memory Books (Sloth)](https://github.com/AmbasaS2/SillyTavern-MemoryBooks#korean)
 
 넥서스와 메모리, <b>두 가지 로어북으로 나눠 기억을 수집하는 확장</b>입니다.<br />게으른 사람에게 최적화되어 있습니다.
 
 <b>월드인포인포와 어떤 호환?</b><br />메모리북으로 저장한 로어가 이번 RP에 실제로 들어갔는지 확인하기 좋습니다.
 
-**네 확장을 함께 쓸 때**
+[실리태번 로어북 4종 연동 사용설명서](docs/four-extensions-guide.md#한국어-안내)
 
 다만 모든 연동은 <b>선택 사항</b>이며, 게으름뱅이 월드인포인포는 단독으로도 사용할 수 있습니다!
+
+---
+
+#### 📋 원작 및 라이선스
+
+[원작 저장소](https://github.com/LenAnderson/SillyTavern-WorldInfoInfo) / [기반 포크 저장소](https://github.com/aikohanasaki/SillyTavern-WorldInfoInfo) / [AGPL-3.0 라이선스](https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo/blob/master/LICENSE)
+
+Copyright © 2026 AmbasaS2<br />Licensed under the GNU Affero General Public License v3.0.
+
+---
 
 <details>
 <summary>호환 버전, UI 언어 및 검증 참고 사항</summary>

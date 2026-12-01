@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="328" viewBox="0 0 480 328" role="img" aria-label="로어 열람창 / Lore reader">
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="301" viewBox="0 0 480 328" role="img" aria-label="로어 열람창 / Lore reader">
 <title>로어 열람창 / Lore reader</title><desc>Korean/English bilingual illustration based on the extension UI; sample data, not a screenshot.</desc>
 <style>text{font-family:'Noto Sans CJK KR','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',Arial,sans-serif}</style>
-<rect x="0" y="0" width="480" height="328" rx="13" fill="#f0f3f3" stroke="none"/>
-<rect x="13" y="13" width="454" height="302" rx="12" fill="#ffffff" stroke="#d9e0e5"/>
-<text x="28" y="39" font-size="18" font-weight="600" fill="#293440" text-anchor="start">로어 열람창</text>
-<text x="28" y="55" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Lore reader</text>
-<text x="449" y="40" font-size="23" font-weight="500" fill="#687681" text-anchor="end">×</text>
-<path d="M25 70L455 70" stroke="#d9e0e5" stroke-width="1" fill="none" stroke-linecap="round"/>
-<text x="29" y="101" font-size="21" font-weight="600" fill="#293440" text-anchor="start">첫 약속</text>
-<text x="29" y="117" font-size="12" font-weight="400" fill="#687681" text-anchor="start">The first promise</text>
-<rect x="25" y="132" width="430" height="48" rx="6" fill="#e5eee9" stroke="none"/>
-<text x="38" y="150" font-size="14" font-weight="600" fill="#577f70" text-anchor="start">🟢 키워드 일치 · promise</text>
-<text x="38" y="166" font-size="12" font-weight="400" fill="#687681" text-anchor="start">Keyword match · promise</text>
-<path d="M25 192L455 192" stroke="#d9e0e5" stroke-width="1" fill="none" stroke-linecap="round"/>
-<text x="30" y="217" font-size="15" font-weight="500" fill="#293440" text-anchor="start">우리는 서로에게 진실을 말하기로 약속했다.</text>
-<text x="30" y="240" font-size="13" font-weight="400" fill="#687681" text-anchor="start">EN gloss: We promised to tell each other the truth.</text>
-<text x="30" y="303" font-size="11" font-weight="400" fill="#687681" text-anchor="start">원문 또는 저장 번역문 / Only one body is shown in the app</text>
+<rect x="0" y="0" width="480" height="328" rx="13" fill="#eef2f4" stroke="none"/>
+<rect x="13" y="13" width="454" height="302" rx="12" fill="#ffffff" stroke="#d6dfe5"/>
+<text x="28" y="39" font-size="18" font-weight="600" fill="#24313b" text-anchor="start">로어 열람창</text>
+<text x="28" y="55" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Lore reader</text>
+<text x="449" y="40" font-size="23" font-weight="500" fill="#63727e" text-anchor="end">×</text>
+<path d="M25 70L455 70" stroke="#d6dfe5" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="29" y="101" font-size="21" font-weight="600" fill="#24313b" text-anchor="start">첫 약속</text>
+<text x="29" y="117" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">The first promise</text>
+<rect x="25" y="132" width="430" height="48" rx="6" fill="#edf3f9" stroke="none"/>
+<text x="38" y="150" font-size="14" font-weight="600" fill="#4c79a8" text-anchor="start">🟢 키워드 일치 · promise</text>
+<text x="38" y="166" font-size="12" font-weight="400" fill="#63727e" text-anchor="start">Keyword match · promise</text>
+<path d="M25 192L455 192" stroke="#d6dfe5" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="30" y="217" font-size="15" font-weight="500" fill="#24313b" text-anchor="start">우리는 서로에게 진실을 말하기로 약속했다.</text>
+<text x="30" y="240" font-size="13" font-weight="400" fill="#63727e" text-anchor="start">EN gloss: We promised to tell each other the truth.</text>
+<text x="30" y="303" font-size="11" font-weight="400" fill="#63727e" text-anchor="start">원문 또는 저장 번역문 / Only one body is shown in the app</text>
 </svg>
