@@ -52,3 +52,9 @@ Keep the list and settings mutually exclusive; close the reader and invalidate p
 - Use correlated prompt history for chat placement. Unproven positions remain unavailable.
 - Start temporary diagnostics in SillyTavern's generation interceptor, after the connection check and before native Vector Storage. Release diagnostics on the host's confirmed interceptor abort. Capture uses the existing host lifecycle and adds no DOM observers or recurring work.
 - Rollback baseline `647d62b6bf083388d988a97b44f948120966e00f`.
+
+## 1.7.1-ambasa.30 · Compact UI polish
+
+- Cap the lore list at 480px, settings at 360px, and keyword report at 680px while retaining viewport clamping. Keep reader/Insight widths and drag behavior.
+- Add seven decorative setting icons, style the existing native checkboxes, wrap long titles, improve diagnostic spacing, and refine Korean UI labels. No new event subscriptions, observers, polling, generation work, AI requests, or changes to insertion proof and deferred rendering.
+- Node 22.22.1: 138/138 regression tests passed, syntax and diff checks passed. Isolated SillyTavern 1.19.1 served HTTP successfully, but Chrome initialization timed out; actual host visuals, physical mobile and joint runtime performance remain unverified. Owner explicitly requested merge after this limitation was reported. Rollback baseline: 4e72e7dd4623f6b1babb91f1dd9c441d417ffb35 (.29).

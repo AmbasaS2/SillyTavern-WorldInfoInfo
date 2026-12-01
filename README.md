@@ -33,7 +33,7 @@ This fork uses the same internal identifier as the existing WorldInfo Info. Remo
 
 ## ⚡ Quick start
 
-**Current version: 1.7.1-ambasa.29.**
+**Current version: 1.7.1-ambasa.30.**
 
 > Roleplay as usual → check the verified lore count on the book button → open the book → tap an entry you're curious about!
 >
@@ -330,7 +330,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-**현재 버전: 1.7.1-ambasa.29.**
+**현재 버전: 1.7.1-ambasa.30.**
 
 평소처럼 롤플 → 책 버튼의 주입 확인 로어 수 표시 확인 → 책 버튼 누르기 → 궁금한 로어 제목 누르기!
 
@@ -353,7 +353,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 - <b>로어북 이름과 항목 제목:</b> 어느 책의 어떤 항목이 어떤 순서로 불려 왔는지 확인
 - <b>발동 방식 아이콘:</b> <br />🔵 상시 활성화(Constant)<br />🟢 일반 키워드(Normal)<br />벡터화(Vectorized) 등의 저장된 활성화 방식 <br />(+ 게으름뱅이 로어북 예산관리기(STLO 포크)를 함께 쓰면 Jev 발동 항목은 🔮로 표시)
 - <b>Sticky 유지 횟수:</b> <br />📌 3처럼 표시 <br />해당 로어의 활성화가 앞으로 몇 메시지 동안 유지되는지 알 수 있음 (실제 주입까지 보장하지는 않음)
-- <b>주입 로어 토큰 합계:</b> <br /><i>설정에서 켜 두면</i> 답변이 끝난 뒤 목록 아래에 `Total 1,248`처럼 주입된 로어의 대략적인 토큰 수가 표시<b><br />기본값은 꺼짐<br /></b>(전체 프롬프트의 토큰 수가 아니라 주입이 확인된 로어만의 합계)
+- <b>주입 로어 토큰 합계:</b> <br /><i>설정에서 켜 두면</i> 답변이 끝난 뒤 목록 아래에 `합계 1,248`처럼 주입된 로어의 대략적인 토큰 수가 표시<b><br />기본값은 꺼짐<br /></b>(전체 프롬프트의 토큰 수가 아니라 주입이 확인된 로어만의 합계)
 
 <b>어느 답변을 기준으로 하나요?</b>
 
@@ -545,7 +545,7 @@ Jev는 키워드 빈도에 포함되지 않습니다. <br />숨김 로어북 표
 <details>
 <summary>호환 버전, UI 언어 및 검증 참고 사항</summary>
 
-실리태번의 UI 언어를 따라 영어, 한국어, 일본어, 중국어 간체·번체, 스페인어, 프랑스어로 표시합니다. 그 외 UI 언어는 영어로 표시합니다. AND ANY, AND ALL, NOT ANY, NOT ALL은 영어 표기를 유지하며 한국어 목록의 토큰 합계는 `Total`로 표시합니다. 로어북 본문 자체를 자동 번역하지 않습니다.
+실리태번의 UI 언어를 따라 영어, 한국어, 일본어, 중국어 간체·번체, 스페인어, 프랑스어로 표시합니다. 그 외 UI 언어는 영어로 표시합니다. AND ANY, AND ALL, NOT ANY, NOT ALL은 영어 표기를 유지하며 한국어 목록의 토큰 합계는 `합계`로 표시합니다. 로어북 본문 자체를 자동 번역하지 않습니다.
 
 공유 계측 및 주입 확인 근거 연동은 월드인포인포 1.7.1-ambasa.13 이상과 STLO 2.2.4-ambasa.6 이상의 호환 조합에서 지원합니다. 독립 서가는 호환 로어북 매니저 1.4.85-ambasa.65 이상을 사용하세요. 저장 번역은 매니저의 기본 로어 언어 23종과 유효한 사용자 지정 언어를 지원합니다.
 
