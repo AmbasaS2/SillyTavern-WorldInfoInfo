@@ -10,7 +10,7 @@
     filter: none;
     display: block;
 
-    &:not([data-stwii--badge-count="0"]) {
+    &[data-stwii--badge-count]:not([data-stwii--badge-count=""]):not([data-stwii--badge-count="0"]) {
         &:hover::after { opacity: 1; }
         &::after {
             content: attr(data-stwii--badge-count);
@@ -25,11 +25,19 @@
             line-height: 1;
             padding: 0.25em;
             border-radius: 50%;
+            /* Apply the aspect ratio to the padded badge in WebKit as well. */
+            box-sizing: border-box;
+            display: grid;
+            place-items: center;
+            width: max-content;
+            min-width: 1.5em;
+            height: auto;
+            min-height: 0;
             aspect-ratio: 1 / 1;
-            height: 1lh;
+            white-space: nowrap;
             text-align: center;
             pointer-events: none;
-            transition: 200ms;
+            transition: opacity 200ms;
         }
         &.stwii--badge-in::after {
             animation: stwii--badge-popin 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
