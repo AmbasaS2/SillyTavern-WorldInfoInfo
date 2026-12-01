@@ -21,6 +21,7 @@ function fixture() {
         panelNeedsRender: false, lastRenderedGenerationEntries: null, tokenFooter: null,
         panel: { textContent: '', classList: { contains: () => open } },
         syncTokenFooter() {}, clearListTitles() {},wiT:key=>key,
+        refreshListTitles(list) { context.renderPanelContents(list); context.panelNeedsRender = false; },
         updateBadge(ids) { badges.push(Array.from(ids)); },
         renderPanelContents(list) {
             renders.push({ ids: Array.from(list, e => e.uid),
@@ -73,7 +74,7 @@ test('closed settings changes defer repaint; the open trigger flushes before pos
     assert.equal(h.renders.length, 1);
     h.open();
     assert.equal(h.renders.length, 2);
-    assert.match(source, /if \(opened && panelNeedsRender\) updatePanel\(currentEntryList\);\s*requestAnimationFrame\(ensurePanelsVisible\)/);
+    assert.match(source, /if \(opened && panelNeedsRender\) updatePanel\(currentEntryList\);[\s\S]*if \(!opened \|\| panel\.style\?\.visibility !== 'hidden'\) requestAnimationFrame\(ensurePanelsVisible\)/);
 });
 
 test('unrelated idle generation stop preserves the last verified display and diagnostic state', () => {

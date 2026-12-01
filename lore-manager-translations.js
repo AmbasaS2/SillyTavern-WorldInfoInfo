@@ -114,10 +114,17 @@ export function createManagerListTitleSession(readBook) {
             if (closed) return Promise.resolve(null);
             if (books.has(book)) return books.get(book).promise;
             const controller = new AbortController();
-            const promise = Promise.resolve().then(() => controller.signal.aborted
-                ? null : readBook(book, controller.signal)).catch(() => null);
-            books.set(book, { controller, promise });
-            return promise;
+            const record = { controller, promise: null, snapshot: undefined };
+            record.promise = Promise.resolve().then(() => controller.signal.aborted
+                ? null : readBook(book, controller.signal)).catch(() => null).then(snapshot => {
+                record.snapshot = snapshot ?? null;
+                return record.snapshot;
+            });
+            books.set(book, record);
+            return record.promise;
+        },
+        peek(book) {
+            return books.get(book)?.snapshot;
         },
         retain(needed) {
             const keep = new Set(needed);

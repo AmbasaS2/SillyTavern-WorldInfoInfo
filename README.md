@@ -280,7 +280,7 @@ This fork focuses on reading and inspecting lore directly during RP. The origina
 - **Activation tracking:** observes existing generation events, without a second lorebook activation scan.
 - **Sticky:** reads existing in-memory metadata.
 - **List:** defers closed-panel rendering; only confirmed request members are shown.
-- **Translation:** reuses loaded Manager titles, reads missing saved titles once per needed book while the list is open, and looks up the selected book when its reader opens; no polling or automatic AI translation.
+- **Translation:** resolves saved Manager titles before sorting and painting the visible list, reads each needed book once per open session, and looks up the selected book when its reader opens. No original-title flash, polling, or automatic AI translation; unchanged reopens reuse the existing rows.
 - **Token count:** optional footer after the reply ends; Lore Insight counts only on open, including during streaming. Collapsed diagnostic sections are built on demand.
 
 WorldInfo Info does not decide what lore should be activated or injected. The core activation rules, probability, budget, recursion, and prompt assembly remain SillyTavern's responsibility.
