@@ -37,6 +37,17 @@ test('list and right-click settings share the book top on desktop', () => {
     assert.equal(settings.top,'220px');
     assert.equal(settings.left,'243px');
 });
+test('desktop list and settings have distinct fixed width ceilings', () => {
+    const [list,settings]=run({left:0,top:0,width:2560,height:1440},
+        {left:200,right:240,top:220,height:40}, [{width:480,height:180},{width:360,height:380}]);
+    assert.equal(list['max-width'],'480px');
+    assert.equal(settings['max-width'],'360px');
+    const [smallList,smallSettings]=run({left:0,top:0,width:390,height:500},
+        {left:8,right:48,top:40,height:40}, [{width:312,height:100},{width:312,height:300}]);
+    assert.equal(smallList['max-width'],'312px');
+    assert.equal(smallSettings['max-width'],'312px');
+});
+
 test('mobile long-press and list align to the same top with visualViewport offsets', () => {
     const [list,settings] = run({left:0,top:120,width:390,height:500},
         {left:340,right:380,top:180,height:40}, [{width:180,height:100},{width:260,height:240}]);

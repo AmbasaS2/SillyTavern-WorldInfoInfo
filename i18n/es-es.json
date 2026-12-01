@@ -1,4 +1,5 @@
 {
+  "worldInfoInfo.settings.title": "Ajustes de WorldInfo Info",
   "worldInfoInfo.trigger.tooltip": "Entradas de lore insertadas\nTocar: abrir lista · Mantener pulsado / clic derecho: ajustes",
   "worldInfoInfo.settings.group.label": "Agrupar por libro de lore",
   "worldInfoInfo.settings.group.hint": "Agrupa las entradas insertadas según su libro de lore.",

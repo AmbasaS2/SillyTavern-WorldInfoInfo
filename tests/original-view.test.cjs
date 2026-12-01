@@ -99,6 +99,9 @@ test('settings checkbox defaults off, persists changes and redraws only the exis
         classList: { add() {} },
         addEventListener(name, cb) { this[name] = cb; },
         append(...children) { this.children = children; },
+        prepend(child) { this.children.unshift(child); },
+        querySelector() { return this.children.find(child => child.type === 'checkbox'); },
+        setAttribute(name,value) { this[name]=value; },
     }) };
     const context = {
         document, extension_settings: settings, wiT: s => s,
@@ -110,9 +113,13 @@ test('settings checkbox defaults off, persists changes and redraws only the exis
     };
     const ctx = vm.createContext(context);
     vm.runInContext(helpers, ctx);
+    vm.runInContext(between('        function decorateSetting(', '        const rowGroup'), ctx);
     const row = between('        const originalRow = document.createElement', '        // Optional bridge to Lorebook Manager');
     vm.runInContext('{' + row + '}', ctx);
-    const checkbox = rows[0].children[0];
+    const checkbox = rows[0].children[1];
+    assert.equal(rows[0].children[0].className, 'fa-solid fa-fw fa-language');
+    assert.equal(rows[0].children[0]['aria-hidden'], 'true');
+    assert.equal(checkbox.role, 'switch');
     assert.equal(checkbox.type, 'checkbox');
     assert.equal(checkbox.checked, false);
     for (const checked of [true, false, true]) {
@@ -124,7 +131,7 @@ test('settings checkbox defaults off, persists changes and redraws only the exis
     assert.equal(redraw, 3);
     assert.equal(positioned, 3);
     vm.runInContext('{' + row + '}', ctx);
-    assert.equal(rows[1].children[0].checked, true);
+    assert.equal(rows[1].children[1].checked, true);
     assert.match(js, /const enabled = extension_settings\.worldInfoInfo\?\.linkLoreLibrary === true/);
 });
 

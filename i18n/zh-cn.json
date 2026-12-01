@@ -1,4 +1,5 @@
 {
+  "worldInfoInfo.settings.title": "WorldInfo Info 设置",
   "worldInfoInfo.trigger.tooltip": "已注入的世界书条目\n轻点：打开列表 · 长按／右键：设置",
   "worldInfoInfo.settings.group.label": "按世界书分组",
   "worldInfoInfo.settings.group.hint": "按所属世界书归类已注入的条目。",

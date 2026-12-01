@@ -1,4 +1,5 @@
 {
+  "worldInfoInfo.settings.title": "Paramètres de WorldInfo Info",
   "worldInfoInfo.trigger.tooltip": "Entrées de lore insérées\nToucher : ouvrir la liste · Appui long / clic droit : paramètres",
   "worldInfoInfo.settings.group.label": "Regrouper par livre de lore",
   "worldInfoInfo.settings.group.hint": "Regroupe les entrées insérées par livre de lore.",

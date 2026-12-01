@@ -1,4 +1,5 @@
 {
+  "worldInfoInfo.settings.title": "WorldInfo Info 設定",
   "worldInfoInfo.trigger.tooltip": "挿入されたロア一覧\nタップ：一覧を開く · 長押し／右クリック：設定",
   "worldInfoInfo.settings.group.label": "ロアブックごとにまとめる",
   "worldInfoInfo.settings.group.hint": "挿入されたエントリーをロアブック別にまとめます。",

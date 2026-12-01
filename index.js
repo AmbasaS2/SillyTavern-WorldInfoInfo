@@ -25,6 +25,7 @@ import { power_user, persona_description_positions } from '../../../power-user.j
 // Localize only extension-authored UI. Lorebook text and stored translations are untouched.
 const WI_UI_EN = {
     "trigger.tooltip": "Injected lore entries\nTap: show list · Long press / right click: settings",
+    "settings.title": "WorldInfo Info settings",
     "settings.group.label": "Group by lorebook",
     "settings.group.hint": "Group injected entries by their lorebook.",
     "settings.order.label": "Show in injection order",
@@ -849,12 +850,25 @@ const init = ()=>{
         document.body.append(trigger);
     }
     const panel = document.createElement('div'); {
-        panel.classList.add('stwii--panel');
+        panel.classList.add('stwii--panel', 'stwii--list-panel');
         panel.textContent = '?';
         document.body.append(panel);
     }
     const configPanel = document.createElement('div'); {
-        configPanel.classList.add('stwii--panel');
+        configPanel.classList.add('stwii--panel', 'stwii--config-panel');
+        const heading = document.createElement('div');
+        heading.className = 'stwii--config-heading';
+        heading.textContent = wiT('settings.title');
+        configPanel.append(heading);
+        // Decoration only; keep the native checkbox and all existing settings handlers.
+        function decorateSetting(row, icon) {
+            const decoration = document.createElement('i');
+            decoration.className = 'fa-solid fa-fw ' + icon;
+            decoration.setAttribute('aria-hidden', 'true');
+            const checkbox = row.querySelector('input[type="checkbox"]');
+            checkbox.setAttribute('role', 'switch');
+            row.prepend(decoration);
+        }
         const rowGroup = document.createElement('label'); {
             rowGroup.classList.add('stwii--configRow');
             rowGroup.title = wiT('settings.group.hint');
@@ -875,6 +889,7 @@ const init = ()=>{
                 lbl.textContent = wiT('settings.group.label');
                 rowGroup.append(lbl);
             }
+            decorateSetting(rowGroup, 'fa-book');
             configPanel.append(rowGroup);
         }
         const orderRow = document.createElement('label'); {
@@ -897,6 +912,7 @@ const init = ()=>{
                 lbl.textContent = wiT('settings.order.label');
                 orderRow.append(lbl);
             }
+            decorateSetting(orderRow, 'fa-list-ol');
             configPanel.append(orderRow);
         }
         const mesRow = document.createElement('label'); {
@@ -919,6 +935,7 @@ const init = ()=>{
                 lbl.textContent = wiT('settings.messages.label');
                 mesRow.append(lbl);
             }
+            decorateSetting(mesRow, 'fa-comments');
             configPanel.append(mesRow);
         }
         // Opt-in token total. OFF by default, no tokenizer work at boot or
@@ -940,6 +957,7 @@ const init = ()=>{
             const lbl = document.createElement('div');
             lbl.textContent = wiT('settings.tokens.label');
             tokenRow.append(cb, lbl);
+            decorateSetting(tokenRow, 'fa-calculator');
             configPanel.append(tokenRow);
         }
         // Display preference only. Reuse the existing list, never rescan lore.
@@ -959,6 +977,7 @@ const init = ()=>{
             const lbl = document.createElement('div');
             lbl.textContent = wiT('settings.original.label');
             originalRow.append(cb, lbl);
+            decorateSetting(originalRow, 'fa-language');
             configPanel.append(originalRow);
         }
         // Optional bridge to Lorebook Manager's standalone library. Disabled
@@ -977,6 +996,7 @@ const init = ()=>{
             const lbl = document.createElement('div');
             lbl.textContent = wiT('settings.library.label');
             libraryRow.append(cb, lbl);
+            decorateSetting(libraryRow, 'fa-book-open');
             configPanel.append(libraryRow);
         }
         // Drag-to-move toggle
@@ -1004,6 +1024,7 @@ const init = ()=>{
                 lbl.textContent = wiT('settings.drag.label');
                 dragRow.append(lbl);
             }
+            decorateSetting(dragRow, 'fa-arrows-up-down-left-right');
             configPanel.append(dragRow);
         }
         // Replace the settings action; retain the recovery slash command.
@@ -1087,7 +1108,8 @@ const init = ()=>{
     function placePanelNearTrigger(el) {
         const bounds = getVisibleBounds();
         const margin = 3;
-        const maxWidth = Math.max(1, Math.min(bounds.width * 0.8, bounds.width - 2 * margin));
+        const widthLimit = el === configPanel ? 360 : 480;
+        const maxWidth = Math.max(1, Math.min(widthLimit, bounds.width * 0.8, bounds.width - 2 * margin));
         const maxHeight = Math.max(1, Math.min(bounds.height * 0.7, bounds.height - 2 * margin));
         el.style.setProperty('max-width', maxWidth + 'px', 'important');
         el.style.setProperty('max-height', maxHeight + 'px', 'important');
@@ -3289,11 +3311,10 @@ window.STWII.destroy = function() {
             const popup = new Popup(container, POPUP_TYPE.TEXT, '', {
                 allowVerticalScrolling: true,
                 okButton: wiT('reader.close'),
-                wide: true,
-                large: true,
                 leftAlign: true,
                 animation: 'fast',
             });
+            popup.dlg.classList.add('stwii-report-popup');
             await popup.show();
             return wiT('command.report.done');
         },

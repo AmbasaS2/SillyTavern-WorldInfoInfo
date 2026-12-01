@@ -77,9 +77,9 @@ test('reader and report preserve English condition labels and user keywords',()=
     }
 });
 
-test('Korean token footer retains the original Total label',()=>{
+test('Korean token footer uses the localized total label',()=>{
     for(const locale of ['ko','ko-kr']){
         const {ctx}=harness(locale);
-        assert.equal(ctx.wiT('panel.tokens.total','1,248'),'Total 1,248',locale);
+        assert.equal(ctx.wiT('panel.tokens.total','1,248'),'합계 1,248',locale);
     }
 });
