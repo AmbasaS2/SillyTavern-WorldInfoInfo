@@ -65,14 +65,14 @@ async function harness({original=false, manager=true, legacy=null, order=true, g
     };
     const build = new Function('env', 'const {'+Object.keys(env).join(',')+'}=env;\n'+
         'let currentEntryList=[],currentDepths=new Map(),currentChat=[],currentChatNote="",currentChatNoteDepth;'+
-        'let panelNeedsRender=false,listRenderedTitles=new Map(),listTitleSession=null,listTitleRequest=null;\n'+
+        'let panelNeedsRender=false,listRenderedTitleSignature="",listTitleSession=null,listTitleRequest=null;\n'+
         extract('function showOriginalLore() {','// Cherry&Solti RT')+
         extract('    function releaseListTitleSession() {','    // Raw console lines are transient')+
-        '\nreturn {set(items){currentEntryList=items;updatePanel(items);},open(){if(panelNeedsRender)updatePanel(currentEntryList);else refreshListTitles();},refresh:refreshListTitles,close:releaseListTitleSession,clear(){clearListTitles();currentEntryList=[];panelNeedsRender=false;}};');
+        '\nreturn {set(items){currentEntryList=items;updatePanel(items);},replaceSnapshot(items){currentEntryList=items;},open(){if(panelNeedsRender)updatePanel(currentEntryList);else refreshListTitles();},refresh:refreshListTitles,close:releaseListTitleSession,clear(){clearListTitles();currentEntryList=[];panelNeedsRender=false;}};');
     const runtime=build(env);
     return {
         lib,calls,writes,panel,settings,
-        set:runtime.set,refresh:runtime.refresh,
+        set:runtime.set,refresh:runtime.refresh,replaceSnapshot:runtime.replaceSnapshot,
         close(){active=false;runtime.close();},
         open(){active=true;runtime.open();},
         clear(){runtime.clear();panel.children=[];},
@@ -98,7 +98,7 @@ test('cold list resolves saved titles before its first render; warm refresh and 
     assert.equal(h.panel.style.visibility,'');assert.equal(h.placements(),1);
     for(const {options} of h.calls){assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');assert.equal(options.headers['X-Test'],'1');}
     h.refresh();await tick();assert.equal(h.calls.length,2);assert.equal(h.renders(),1);
-    h.close();h.open();assert.equal(h.panel.style.visibility,'hidden');await tick();
+    h.close();h.replaceSnapshot([a,b,c,known].map(item=>({...item})));h.open();assert.equal(h.panel.style.visibility,'hidden');await tick();
     assert.equal(h.calls.length,4);assert.equal(h.renders(),1);assert.equal(h.writes.length,4);
 });
 test('original mode, missing manager, empty or closed list do no translation reads',async()=>{
@@ -154,6 +154,21 @@ test('alphabetical mode sorts final translated titles before constructing rows; 
         assert.deepEqual(h.labels(),['A','Z','panel.hidden']);assert.deepEqual(h.writes,h.labels());
         assert.equal(h.calls.length,1);assert.equal(h.renders(),1);
     }
+});
+test('injection order preserves the existing tie breaker rather than reordering on file translations',async()=>{
+    const a=entry('A',1,'Alpha'), b=entry('A',2,'Beta');
+    b.order=a.order;
+    const h=await harness({fetchBook:()=>file('A',[[a,'Z'],[b,'A']])});
+    h.set([b,a]);h.open();await tick();
+    assert.deepEqual(h.labels(),['Z','A']);assert.equal(h.renders(),1);
+});
+test('switching to original mode aborts pending translation reads and rejects late titles',async()=>{
+    const a=entry('A',1,'First');let resolve;
+    const h=await harness({fetchBook:()=>new Promise(r=>resolve=r)});
+    h.set([a]);h.open();await tick();h.settings.worldInfoInfo.showOriginalLore=true;h.set([a]);
+    assert.equal(h.calls[0].options.signal.aborted,true);assert.deepEqual(h.writes,['First']);
+    resolve(file('A',[[a,'번역']]));await tick();assert.equal(h.renders(),1);
+    assert.deepEqual(h.labels(),['First']);assert.equal(h.panel.style.visibility,'');
 });
 test('reader suppresses provisional original title when Manager is active; lifecycle clears list session',()=>{
     assert.match(source,/if \(showOriginalLore\(\) \|\| !\(extension_settings\['simple-lorebook'\] \|\| window\.__slbLoreManagerActive\)\) \{\s*title\.textContent=displayWiTitle\(entry\);/);

@@ -839,7 +839,8 @@ const init = ()=>{
             if (!opened) releaseListTitleSession();
             else if (!panelNeedsRender) refreshListTitles();
             if (opened && panelNeedsRender) updatePanel(currentEntryList);
-            requestAnimationFrame(ensurePanelsVisible);
+            // A pending title read positions the final list itself.
+            if (!opened || panel.style?.visibility !== 'hidden') requestAnimationFrame(ensurePanelsVisible);
             if (opened) scheduleTokenSummary();
         });
         trigger.addEventListener('contextmenu', (evt)=>{
@@ -1384,7 +1385,7 @@ const init = ()=>{
     let currentChatNote = '';
     let currentChatNoteDepth;
     let panelNeedsRender = false;
-    let listRenderedTitles = new Map();
+    let listRenderedTitleSignature = '';
     let listTitleSession = null;
     let listTitleRequest = null;
     let pendingEntries = [];
@@ -1863,7 +1864,7 @@ const init = ()=>{
 
     function clearListTitles() {
         releaseListTitleSession();
-        listRenderedTitles = new Map();
+        listRenderedTitleSignature = '';
     }
 
     // Resolve titles before creating/sorting any list rows. A cold read can
@@ -1897,12 +1898,14 @@ const init = ()=>{
         const finish = () => {
             if (listTitleRequest !== request || !panel.classList.contains('stwii--isActive')) return;
             listTitleRequest = null;
-            const changed = titles.size !== listRenderedTitles.size ||
-                [...titles].some(([entry, label]) => listRenderedTitles.get(entry) !== label);
+            // Compare stable identity and label, not transient scan object references.
+            const signature = JSON.stringify(entryList.filter(entry => titles.has(entry))
+                .map(entry => [entry.world, entry.uid, titles.get(entry)]));
+            const changed = signature !== listRenderedTitleSignature;
             const wasHidden = panel.style.visibility === 'hidden';
             if (panelNeedsRender || changed) {
                 renderPanelContents(entryList, titles);
-                listRenderedTitles = titles;
+                listRenderedTitleSignature = signature;
                 panelNeedsRender = false;
             }
             if (wasHidden) {
@@ -2003,7 +2006,9 @@ const init = ()=>{
                         if (aDepthPos && bDepthPos && sortDepth(a) !== sortDepth(b)) return sortDepth(b)-sortDepth(a);
                         if ((a.order ?? Number.MAX_SAFE_INTEGER) > (b.order ?? Number.MAX_SAFE_INTEGER)) return 1;
                         if ((a.order ?? Number.MAX_SAFE_INTEGER) < (b.order ?? Number.MAX_SAFE_INTEGER)) return -1;
-                        return titleFor(a).toLowerCase().localeCompare(titleFor(b).toLowerCase());
+                        // Preserve the existing injection-order tie breaker; only the
+                        // explicit alphabetical mode sorts by resolved file titles.
+                        return displayWiTitle(a).toLowerCase().localeCompare(displayWiTitle(b).toLowerCase());
                     } else {
                         // order alphabetically
                         return titleFor(a).toLowerCase().localeCompare(titleFor(b).toLowerCase())
