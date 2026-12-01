@@ -29,12 +29,14 @@
   line-height: 1;
   padding: 0.25em;
   border-radius: 50%;
-  box-sizing: content-box;
+  /* Apply the aspect ratio to the padded badge in WebKit as well. */
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   width: max-content;
-  min-width: 1em;
+  min-width: 1.5em;
   height: auto;
+  min-height: 0;
   aspect-ratio: 1 / 1;
   white-space: nowrap;
   text-align: center;

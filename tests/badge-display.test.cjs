@@ -6,6 +6,7 @@ const vm=require('node:vm');
 
 const source=readFileSync(join(__dirname,'../index.js'),'utf8');
 const css=readFileSync(join(__dirname,'../style.css'),'utf8');
+const less=readFileSync(join(__dirname,'../style.less'),'utf8');
 const attribute='data-stwii--badge-count';
 
 function badgeHarness(){
@@ -67,12 +68,19 @@ test('all badge pseudo-element selectors require a present, nonempty, nonzero co
     }
 });
 
-test('badge diameter follows text width and bounce uses uniform scaling',()=>{
-    const rule=css.match(/\.stwii--trigger[^\n]*::after \{\n  content: attr\(data-stwii--badge-count\);[^}]+\}/)?.[0];
-    assert.ok(rule);
-    for(const property of ['box-sizing: content-box','display: grid','place-items: center','width: max-content','min-width: 1em','height: auto','aspect-ratio: 1 / 1','border-radius: 50%','white-space: nowrap','transition: opacity 200ms']){
-        assert.ok(rule.includes(property),property);
+test('both styles size the padded badge as a circle that grows with its centered count',()=>{
+    const countRule=/::after\s*\{\s*content: attr\(data-stwii--badge-count\);[^}]+\}/;
+    const properties=['box-sizing: border-box','padding: 0.25em','display: grid','place-items: center','width: max-content','min-width: 1.5em','height: auto','min-height: 0','aspect-ratio: 1 / 1','border-radius: 50%','white-space: nowrap','transition: opacity 200ms'];
+    for(const [file,stylesheet] of [['style.css',css],['style.less',less]]){
+        const rule=stylesheet.match(countRule)?.[0];
+        assert.ok(rule,file);
+        for(const property of properties){
+            assert.ok(rule.includes(`${property};`),`${file}: ${property}`);
+        }
     }
+});
+
+test('badge animations use uniform scaling',()=>{
     const frames=css.slice(css.indexOf('@keyframes stwii--badge-popin'),css.indexOf('@keyframes stwii--badge-bounce')+css.slice(css.indexOf('@keyframes stwii--badge-bounce')).indexOf('\n}\n')+3);
     assert.ok(frames.includes('@keyframes stwii--badge-bounce'));
     assert.doesNotMatch(frames,/scale\([^)]*,[^)]*\)|scale[XY]\(/);
