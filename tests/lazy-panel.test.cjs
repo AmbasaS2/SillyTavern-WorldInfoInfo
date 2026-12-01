@@ -21,6 +21,7 @@ function fixture() {
         panelNeedsRender: false, lastRenderedGenerationEntries: null, tokenFooter: null,
         panel: { textContent: '', classList: { contains: () => open } },
         syncTokenFooter() {}, clearListTitles() {},wiT:key=>key,
+        refreshListTitles(list) { context.renderPanelContents(list); context.panelNeedsRender = false; },
         updateBadge(ids) { badges.push(Array.from(ids)); },
         renderPanelContents(list) {
             renders.push({ ids: Array.from(list, e => e.uid),

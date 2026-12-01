@@ -3,16 +3,18 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-const vm = require('node:vm');
 const root = join(__dirname, '..');
 const source = readFileSync(join(root, 'index.js'), 'utf8');
 const api = () => import(pathToFileURL(join(root, 'lore-manager-translations.js')).href);
+const visibility = async () => (await import(pathToFileURL(join(root, 'lore-insight.mjs')).href)).canShowInsightWorld;
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
 function extract(start, end) {
     const a = source.indexOf(start), b = source.indexOf(end, a);
     assert.ok(a >= 0 && b > a, start);
     return source.slice(a, b);
 }
-const entry = (world, uid, comment, jev = false) => ({type:'wi',world,uid,comment,stwiiJevRecall:jev});
+const entry = (world, uid, comment, jev = false) => ({type:'wi',world,uid,comment,position:0,order:uid,stwiiJevRecall:jev});
 function record(item, text, language='Korean') {
     return {language, fields:{comment:{source:item.comment,text}}};
 }
@@ -25,149 +27,139 @@ function file(book, items) {
     }
     return {format:'lore-manager-translations-v1',book,revision:1,records,pairs};
 }
-const tick = () => new Promise(resolve => setImmediate(resolve));
-async function harness({original=false, manager=true, legacy=null, order=true, fetchBook}={}) {
-    const lib = await api();
-    let active = true, placements=0, moves=0;
-    const calls=[], children=[];
-    const settings={worldInfoInfo:{showOriginalLore:original,order}};
-    if(legacy) settings['simple-lorebook']=legacy;
-    const panel={
-        classList:{contains:()=>active},
-        insertBefore(row,before) {
-            moves++;
-            children.splice(children.indexOf(row),1);
-            if(before===null)children.push(row);
-            else children.splice(children.indexOf(before),0,row);
-        },
-    };
+async function harness({original=false, manager=true, legacy=null, order=true, group=true, fetchBook, admin=true, handle='me'}={}) {
+    const lib = await api(), canShowInsightWorld = await visibility();
+    let active = false, placements=0, renders=0;
+    const calls=[], writes=[];
     function node() {
-        const result={};
-        Object.defineProperty(result,'nextSibling',{get:()=>children[children.indexOf(result)+1] || null});
-        return result;
+        const classes = new Set();
+        let content = '';
+        return {
+            children:[], style:{visibility:''}, title:'',
+            classList:{add(...names){names.forEach(n=>classes.add(n));},contains(n){return classes.has(n);}},
+            append(...nodes){this.children.push(...nodes);},
+            setAttribute(){},addEventListener(){},
+            get textContent(){return content;},
+            set textContent(value){content=value;if(classes.has('stwii--title'))writes.push(value);},
+            set innerHTML(value){this.children=[];renders++;},
+        };
     }
-    const ctx=vm.createContext({
-        ...lib, panel, extension_settings:settings, window:{__slbLoreManagerActive:manager},
+    const panel=node();
+    panel.classList.contains=()=>active;
+    const settings={worldInfoInfo:{showOriginalLore:original,order,group,mes:false}};
+    if(legacy) settings['simple-lorebook']=legacy;
+    const env={
+        ...lib, canShowInsightWorld, panel, extension_settings:settings, window:{__slbLoreManagerActive:manager},
         getContext:()=>({getRequestHeaders:()=>({'X-Test':'1'})}),
+        document:{createElement:node},
         wiT:key=>key, placePanelNearTrigger(){placements++;},
         fetch:async(url,options)=>{
             calls.push({url,options});
             const snapshot=await fetchBook?.(url,options);
             return snapshot?{ok:true,json:async()=>snapshot}:{ok:false,status:404};
         },
-        listTitleRows:[],listTitleSession:null,
-    });
-    vm.runInContext(extract('function showOriginalLore() {','// Cherry&Solti RT')+
-        extract('    function releaseListTitleSession() {','    function updatePanel(entryList) {'),ctx);
-    function render(items) {
-        children.length=0;
-        const header=node(); children.push(header);
-        const rows=items.map(entry=>{
-            const row=node(), title={textContent:ctx.displayWiTitle(entry)};
-            row.title='['+entry.world+'] '+title.textContent+(entry.stwiiJevRecall?'\nreader.reason.jev':'');
-            children.push(row); return {entry,row,title,header};
-        });
-        ctx.listTitleRows=rows;
-        return rows;
-    }
+        isAdmin:()=>admin,getCurrentUserHandle:()=>handle,
+        world_info_position:{before:0,after:1,ANBottom:2,ANTop:3,atDepth:4,EMTop:5,EMBottom:6},
+        chat_metadata:{},metadata_keys:{},getStrategy:()=> 'normal',strategy:{normal:'green'},syncTokenFooter(){},
+        showInjectedLore(){},
+    };
+    const build = new Function('env', 'const {'+Object.keys(env).join(',')+'}=env;\n'+
+        'let currentEntryList=[],currentDepths=new Map(),currentChat=[],currentChatNote="",currentChatNoteDepth;'+
+        'let panelNeedsRender=false,listRenderedTitles=new Map(),listTitleSession=null,listTitleRequest=null;\n'+
+        extract('function showOriginalLore() {','// Cherry&Solti RT')+
+        extract('    function releaseListTitleSession() {','    // Raw console lines are transient')+
+        '\nreturn {set(items){currentEntryList=items;updatePanel(items);},open(){if(panelNeedsRender)updatePanel(currentEntryList);else refreshListTitles();},refresh:refreshListTitles,close:releaseListTitleSession,clear(){clearListTitles();currentEntryList=[];panelNeedsRender=false;}};');
+    const runtime=build(env);
     return {
-        lib,calls,children,settings,render,refresh:()=>ctx.refreshListTitles(),
-        close(){active=false;ctx.releaseListTitleSession();},
-        open(){active=true;ctx.refreshListTitles();},
-        clear(){ctx.clearListTitles();children.length=0;},
-        placements:()=>placements,moves:()=>moves,
+        lib,calls,writes,panel,settings,
+        set:runtime.set,refresh:runtime.refresh,
+        close(){active=false;runtime.close();},
+        open(){active=true;runtime.open();},
+        clear(){runtime.clear();panel.children=[];},
+        labels(){return panel.children.filter(n=>n.classList.contains('stwii--entry')).map(n=>n.children.find(c=>c.classList.contains('stwii--title')).textContent);},
+        rows(){return panel.children.filter(n=>n.classList.contains('stwii--entry'));},
+        placements:()=>placements,renders:()=>renders,
     };
 }
-test('cold visible list reads each needed book once and uses saved titles, without changing lore or injection order',async()=>{
-    const a=entry('A',1,'First',true), b=entry('A',2,'Second'), c=entry('B',1,'First');
-    const known=entry('Loaded',1,'Loaded');
+test('cold list resolves saved titles before its first render; warm refresh and unchanged reopen reuse rows',async()=>{
+    const a=entry('A',1,'First',true), b=entry('A',2,'Second'), c=entry('B',1,'First'), known=entry('Loaded',1,'Loaded');
     const legacy={translations:{['Loaded\u241f1']:record(known,'이미 로드됨')}};
     const lib=await api();
     const files=new Map([[lib.managerTranslationBookPath('A'),file('A',[[a,'첫째'],[b,'둘째']])],
         [lib.managerTranslationBookPath('B'),file('B',[[c,'다른 책']])]]);
     const h=await harness({legacy,fetchBook:url=>files.get(url)});
-    const rows=h.render([a,b,c,known]);
-    assert.deepEqual(rows.map(x=>x.title.textContent),['First','Second','First','이미 로드됨']);
-    h.refresh();h.refresh();await tick();
-    assert.equal(h.calls.length,2);
-    assert.deepEqual(rows.map(x=>x.title.textContent),['첫째','둘째','다른 책','이미 로드됨']);
-    assert.equal(rows[0].row.title,'[A] 첫째\nreader.reason.jev');
-    assert.equal(a.comment,'First');
-    assert.equal(h.moves(),0);
-    assert.ok(h.placements()>=1);
-    for(const {options} of h.calls) {
-        assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');
-        assert.equal(options.headers['X-Test'],'1');
-    }
-    h.refresh();await tick();assert.equal(h.calls.length,2);
+    h.set([a,b,c,known]);assert.equal(h.calls.length,0);h.open();h.refresh();
+    assert.equal(h.renders(),0);assert.equal(h.panel.style.visibility,'hidden');assert.deepEqual(h.writes,[]);
+    await tick();
+    assert.equal(h.calls.length,2);assert.equal(h.renders(),1);
+    assert.deepEqual(h.labels(),['첫째','둘째','다른 책','이미 로드됨']);
+    assert.deepEqual(h.writes,h.labels());
+    assert.equal(h.rows()[0].title,'[A] 첫째\nreader.reason.jev');assert.equal(a.comment,'First');
+    assert.equal(h.panel.style.visibility,'');assert.equal(h.placements(),1);
+    for(const {options} of h.calls){assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');assert.equal(options.headers['X-Test'],'1');}
+    h.refresh();await tick();assert.equal(h.calls.length,2);assert.equal(h.renders(),1);
+    h.close();h.open();assert.equal(h.panel.style.visibility,'hidden');await tick();
+    assert.equal(h.calls.length,4);assert.equal(h.renders(),1);assert.equal(h.writes.length,4);
 });
-test('original mode, absent manager, closed list and empty list do no translation reads',async()=>{
+test('original mode, missing manager, empty or closed list do no translation reads',async()=>{
     const a=entry('A',1,'First');
     for(const options of [{original:true},{manager:false},{}]){
-        const h=await harness(options);
-        const rows=h.render(options.original||options.manager===false?[a]:[]);
-        h.refresh();await tick();
+        const h=await harness(options);h.set(options.original||options.manager===false?[a]:[]);h.open();await tick();
         assert.equal(h.calls.length,0);
-        if(rows.length)assert.equal(rows[0].title.textContent,'First');
+        if(options.original||options.manager===false){assert.deepEqual(h.labels(),['First']);assert.equal(h.renders(),1);}
     }
-    const h=await harness();
-    h.render([a]);h.close();h.refresh();await tick();
-    assert.equal(h.calls.length,0);
+    const h=await harness();h.set([a]);h.refresh();await tick();
+    assert.equal(h.calls.length,0);assert.equal(h.renders(),0);
 });
-test('stale source, missing file or mismatched language never renders a wrong title; reopening retries',async()=>{
+test('stale source, missing file and mismatched language fall back only after the read; reopen revalidates',async()=>{
     const a=entry('A',1,'Current'), b=entry('A',2,'Other');
     let snapshot=file('A',[[{...a,comment:'Old'},'오래된 제목'],[b,'다른 제목']]);
     snapshot.pairs['A\u241f2'].translationLanguage='Japanese';
-    const h=await harness({fetchBook:()=>snapshot});
-    const rows=h.render([a,b]);h.refresh();await tick();
-    assert.deepEqual(rows.map(x=>x.title.textContent),['Current','Other']);
-    h.close();snapshot=file('A',[[a,'최신 제목'],[b,'정상 제목']]);
-    h.open();await tick();
-    assert.deepEqual(rows.map(x=>x.title.textContent),['최신 제목','정상 제목']);
-    assert.equal(h.calls.length,2);
+    const h=await harness({fetchBook:()=>snapshot});h.set([a,b]);h.open();
+    assert.deepEqual(h.writes,[]);await tick();assert.deepEqual(h.labels(),['Current','Other']);
+    h.close();snapshot=file('A',[[a,'최신 제목'],[b,'정상 제목']]);h.open();
+    assert.equal(h.panel.style.visibility,'hidden');await tick();
+    assert.deepEqual(h.labels(),['최신 제목','정상 제목']);assert.equal(h.renders(),2);
     h.close();snapshot=null;h.open();await tick();
-    assert.deepEqual(rows.map(x=>x.title.textContent),['Current','Other']);
-    assert.equal(h.calls.length,3);
+    assert.deepEqual(h.labels(),['Current','Other']);assert.equal(h.calls.length,3);assert.equal(h.renders(),3);
 });
 test('close and chat replacement abort outstanding reads and reject late replies',async()=>{
     const a=entry('A',1,'First'), b=entry('B',1,'Second');
-    const lib=await api();
-    const pending=new Map();
+    const lib=await api(), pending=new Map();
     const h=await harness({fetchBook:url=>new Promise(resolve=>pending.set(url,resolve))});
-    const old=h.render([a]);h.refresh();await tick();
-    h.clear();
+    h.set([a]);h.open();await tick();h.clear();
     assert.equal(h.calls[0].options.signal.aborted,true);
-    const next=h.render([b]);h.refresh();await tick();
-    pending.get(lib.managerTranslationBookPath('A'))(file('A',[[a,'이전 채팅']]));
-    pending.get(lib.managerTranslationBookPath('B'))(file('B',[[b,'현재 채팅']]));
-    await tick();
-    assert.equal(old[0].title.textContent,'First');
-    assert.equal(next[0].title.textContent,'현재 채팅');
+    h.set([b]);await tick();pending.get(lib.managerTranslationBookPath('A'))(file('A',[[a,'이전 채팅']]));
+    pending.get(lib.managerTranslationBookPath('B'))(file('B',[[b,'현재 채팅']]));await tick();
+    assert.deepEqual(h.writes,['현재 채팅']);assert.equal(h.renders(),1);
     h.close();assert.equal(h.calls[1].options.signal.aborted,true);
+    const next=await harness({fetchBook:()=>new Promise(resolve=>pending.set('closed',resolve))});
+    next.set([a]);next.open();await tick();next.close();pending.get('closed')(file('A',[[a,'닫힌 목록']]));await tick();
+    assert.equal(next.renders(),0);assert.deepEqual(next.writes,[]);assert.equal(next.panel.style.visibility,'');
 });
-test('a visible list repaint reuses its current book read and ignores replaced rows',async()=>{
-    const a=entry('A',1,'First'), b=entry('A',2,'Second');
-    let resolve;
+test('visible list replacement reuses its pending book read and only renders the latest rows',async()=>{
+    const a=entry('A',1,'First'), b=entry('A',2,'Second');let resolve;
     const h=await harness({fetchBook:()=>new Promise(r=>resolve=r)});
-    const old=h.render([a]);h.refresh();await tick();
-    const next=h.render([a,b]);h.refresh();await tick();
-    assert.equal(h.calls.length,1);
-    resolve(file('A',[[a,'첫째'],[b,'둘째']]));
-    await tick();
-    assert.equal(old[0].title.textContent,'First');
-    assert.deepEqual(next.map(x=>x.title.textContent),['첫째','둘째']);
+    h.set([a]);h.open();await tick();h.set([a,b]);await tick();
+    assert.equal(h.calls.length,1);assert.equal(h.renders(),0);
+    resolve(file('A',[[a,'첫째'],[b,'둘째']]));await tick();
+    assert.deepEqual(h.labels(),['첫째','둘째']);assert.equal(h.renders(),1);
+    h.set([a]);assert.deepEqual(h.labels(),['첫째']);assert.equal(h.calls.length,1);assert.equal(h.renders(),2);
 });
-test('alphabetical mode moves existing nodes into translated title order without rebuilding them',async()=>{
-    const a=entry('A',1,'Alpha'), b=entry('A',2,'Beta');
-    const h=await harness({order:false,fetchBook:()=>file('A',[[a,'Z'],[b,'A']])});
-    const rows=h.render([a,b]);h.refresh();await tick();
-    assert.deepEqual(h.children.slice(1),[rows[1].row,rows[0].row]);
-    assert.equal(h.moves(),1);
+test('alphabetical mode sorts final translated titles before constructing rows; hidden books are not read',async()=>{
+    const a=entry('A',1,'Alpha'), b=entry('A',2,'Beta'), hidden=entry('Z-other-private',3,'Secret');
+    for(const group of [true,false]){
+        const h=await harness({order:false,group,admin:false,fetchBook:()=>file('A',[[a,'Z'],[b,'A']])});
+        h.set([a,b,hidden]);h.open();await tick();
+        assert.deepEqual(h.labels(),['A','Z','panel.hidden']);assert.deepEqual(h.writes,h.labels());
+        assert.equal(h.calls.length,1);assert.equal(h.renders(),1);
+    }
 });
-test('only actual visible lore rows are registered; lifecycle clears the translation session',()=>{
-    assert.match(source,/listTitleRows\.push\(\{ entry, title, row: e, header: w \}\)/);
+test('reader suppresses provisional original title when Manager is active; lifecycle clears list session',()=>{
+    assert.match(source,/if \(showOriginalLore\(\) \|\| !\(extension_settings\['simple-lorebook'\] \|\| window\.__slbLoreManagerActive\)\) \{\s*title\.textContent=displayWiTitle\(entry\);/);
     assert.match(source,/if \(!opened\) releaseListTitleSession\(\)/);
     assert.match(source,/function renderGenerationEntries\(list\)[\s\S]*else \{ clearListTitles\(\);/);
     assert.match(source,/const onChatChanged = \(\) => \{[\s\S]*clearListTitles\(\);/);
     assert.match(source,/window\.STWII\.destroy = function\(\) \{\s*clearListTitles\(\);/);
+    assert.ok(!source.includes('listTitleRows.push'));
 });
