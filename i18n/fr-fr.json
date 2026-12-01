@@ -1,5 +1,5 @@
 {
-  "worldInfoInfo.settings.title": "Paramètres de WorldInfo Info",
+  "worldInfoInfo.settings.title": "Paramètres de WorldInfo Info (Sloth)",
   "worldInfoInfo.trigger.tooltip": "Entrées de lore insérées\nToucher : ouvrir la liste · Appui long / clic droit : paramètres",
   "worldInfoInfo.settings.group.label": "Regrouper par livre de lore",
   "worldInfoInfo.settings.group.hint": "Regroupe les entrées insérées par livre de lore.",
@@ -154,7 +154,7 @@
   "worldInfoInfo.nav.controlMissing": "La commande de l’entrée est introuvable.",
   "worldInfoInfo.nav.contentMissing": "Le champ de contenu de l’entrée est introuvable.",
   "worldInfoInfo.nav.entryUnavailable": "L’entrée est indisponible dans l’éditeur.",
-  "worldInfoInfo.toast.title": "Infos de World Info",
+  "worldInfoInfo.toast.title": "WorldInfo Info (Sloth)",
   "worldInfoInfo.nav.unexpected": "Impossible d’ouvrir l’entrée de lore.",
   "worldInfoInfo.logic.AND_ANY": "AND ANY",
   "worldInfoInfo.logic.AND_ALL": "AND ALL",

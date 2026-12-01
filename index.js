@@ -25,7 +25,7 @@ import { power_user, persona_description_positions } from '../../../power-user.j
 // Localize only extension-authored UI. Lorebook text and stored translations are untouched.
 const WI_UI_EN = {
     "trigger.tooltip": "Injected lore entries\nTap: show list · Long press / right click: settings",
-    "settings.title": "WorldInfo Info settings",
+    "settings.title": "WorldInfo Info (Sloth) settings",
     "settings.group.label": "Group by lorebook",
     "settings.group.hint": "Group injected entries by their lorebook.",
     "settings.order.label": "Show in injection order",
@@ -41,7 +41,7 @@ const WI_UI_EN = {
     "panel.tokens.label": "Injected lore total",
     "panel.tokens.value": "~{0} tokens",
     "panel.tokens.total": "Total {0}",
-    "toast.title": "WorldInfo Info",
+    "toast.title": "WorldInfo Info (Sloth)",
     "nav.unexpected": "Could not open the lore entry.",
     "logic.AND_ANY": "AND ANY",
     "logic.AND_ALL": "AND ALL",

@@ -1,12 +1,12 @@
-# 📚 WorldInfo Info of Sloth
+# 📚 WorldInfo Info (Sloth)
 
-<!-- Branding update: WorldInfo Info of Sloth; existing installation URL, commands and settings are unchanged. -->
+<!-- Branding update: WorldInfo Info (Sloth); existing installation URL, commands and settings are unchanged. -->
 
-**WorldInfo Info of Sloth is a SillyTavern extension for inspecting the lorebook entries verified as inserted in the current roleplay request, reading their contents, and checking recorded activation reasons without leaving the chat.**
+**WorldInfo Info (Sloth) is a SillyTavern extension for inspecting the lorebook entries verified as inserted in the current roleplay request, reading their contents, and checking recorded activation reasons without leaving the chat.**
 
 This is a fork of [aikohanasaki's WorldInfo Info](https://github.com/aikohanasaki/SillyTavern-WorldInfoInfo), itself based on [LenAnderson's original WorldInfo Info](https://github.com/LenAnderson/SillyTavern-WorldInfoInfo). The floating book, activation list and keyword/recursion report are the work this fork builds upon. Thank you to both authors for making this workflow possible.
 
-[한국어 안내 ↓](#-월드인포인포)
+[한국어 안내 ↓](#korean)
 
 **Use this when you want to see what actually went into your RP, not change what is injected.**
 
@@ -232,7 +232,7 @@ Collect memories into two kinds of lorebooks: Nexus and Memory. Optimized for la
 
 **How does it work with WorldInfo Info?** See whether lore saved by Memory Books actually entered the current RP request.
 
-All integrations are **optional**. WorldInfo Info of Sloth also works on its own!
+All integrations are **optional**. WorldInfo Info (Sloth) also works on its own!
 
 <details>
 <summary>Compatibility, language support and implementation notes</summary>
@@ -301,7 +301,9 @@ See [development and verification notes](docs/lore-insight-v1.md) for release hi
 
 <a id="-월드인포인포"></a>
 
-# 📚 게으름뱅이가 읽는 월드인포인포
+<a name="korean"></a>
+
+# 📚 게으름뱅이 월드인포인포
 
 **이번 RP에 어떤 로어가 실제로 주입됐는지 채팅 화면에서 바로 확인하는 확장입니다.** 로어를 새로 만들거나 주입 여부를 결정하는 확장이 아닙니다.
 
@@ -351,7 +353,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 <b>목록에서 확인할 수 있는 것</b>
 
 - <b>로어북 이름과 항목 제목:</b> 어느 책의 어떤 항목이 어떤 순서로 불려 왔는지 확인
-- <b>발동 방식 아이콘:</b> <br />🔵 상시 활성화(Constant)<br />🟢 일반 키워드(Normal)<br />벡터화(Vectorized) 등의 저장된 활성화 방식 <br />(+ 게으름뱅이 로어북 예산관리기(STLO 포크)를 함께 쓰면 Jev 발동 항목은 🔮로 표시)
+- <b>발동 방식 아이콘:</b> <br />🔵 상시 활성화(Constant)<br />🟢 일반 키워드(Normal)<br />벡터화(Vectorized) 등의 저장된 활성화 방식 <br />(+ 게으름뱅이 로어북 예산 관리기(STLO 포크)를 함께 쓰면 Jev 발동 항목은 🔮로 표시)
 - <b>Sticky 유지 횟수:</b> <br />📌 3처럼 표시 <br />해당 로어의 활성화가 앞으로 몇 메시지 동안 유지되는지 알 수 있음 (실제 주입까지 보장하지는 않음)
 - <b>주입 로어 토큰 합계:</b> <br /><i>설정에서 켜 두면</i> 답변이 끝난 뒤 목록 아래에 `합계 1,248`처럼 주입된 로어의 대략적인 토큰 수가 표시<b><br />기본값은 꺼짐<br /></b>(전체 프롬프트의 토큰 수가 아니라 주입이 확인된 로어만의 합계)
 
@@ -401,7 +403,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 <b>`@@activate`</b><br />해당 지시로 활성화된 경우입니다.
 
-<b>🔮 Jev</b><br />게으름뱅이 로어북 예산관리기(STLO 포크)에서 선택되어 실제 주입까지 확인된 항목입니다.
+<b>🔮 Jev</b><br />게으름뱅이 로어북 예산 관리기(STLO 포크)에서 선택되어 실제 주입까지 확인된 항목입니다.
 
 <b>확인 불가 (Unknown)</b><br />원인을 확인할 수 있는 기록이 부족한 경우입니다.
 
@@ -475,9 +477,9 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 <b>🔮 게으름뱅이 STLO(로어북 예산 관리기)를 함께 쓰신다면?</b>
 
-게으름뱅이 로어북 예산관리기(STLO 포크)와 월드인포인포를 함께 사용하면 Jev 항목에서 해당 기록이 제공되는 경우 <b>후보 경로, 선택 점수, 예산 통과 여부</b>도 확인할 수 있어요. (Jev가 직접 반환한 선택 기록이지, AI가 이유를 새로 지어내는 기능은 아닙니다.)
+게으름뱅이 로어북 예산 관리기(STLO 포크)와 월드인포인포를 함께 사용하면 Jev 항목에서 해당 기록이 제공되는 경우 <b>후보 경로, 선택 점수, 예산 통과 여부</b>도 확인할 수 있어요. (Jev가 직접 반환한 선택 기록이지, AI가 이유를 새로 지어내는 기능은 아닙니다.)
 
-동일한 문자열과 토크나이저의 개별 계측을 공유하고, 실제 요청에서 확인한 주입 근거를 게으름뱅이 로어북 예산관리기(STLO 포크)의 보고서로 전달합니다. 두 확장을 따로 써도 기본 기능은 그대로예요.
+동일한 문자열과 토크나이저의 개별 계측을 공유하고, 실제 요청에서 확인한 주입 근거를 게으름뱅이 로어북 예산 관리기(STLO 포크)의 보고서로 전달합니다. 두 확장을 따로 써도 기본 기능은 그대로예요.
 
 <b>케챱 고백</b>
 
@@ -524,7 +526,7 @@ Jev는 키워드 빈도에 포함되지 않습니다. <br />숨김 로어북 표
 
 각 로어북의 중요도 등을 설정해<b> 로어북 인풋 예산을 관리하는 확장</b>입니다.<br />Jev 기능을 사용하면<b> Jev가 직접 주요도를 판단해 주입</b>할 수도 있습니다.<br /><br /><b>월드인포인포와 어떤 호환?</b><br />예산 관리기 확장의 Jev 기능을 사용하면 실제 주입이 확인된 Jev 로어가 인포인포 목록에 🔮로 표시됩니다. <br />로어 인사이트에서 기록이 제공되는 경우 후보 경로, 선택 점수, 예산 통과 기록을 볼 수 있고, 주입 확인과 계측 결과도 STLO 보고서에 연동됩니다.
 
-**[로어북 매니저: 게으름뱅이 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)**
+**[게으름뱅이 로어북 매니저 / Lorebook Manager (Sloth)](https://github.com/AmbasaS2/lore-manager)**
 
 로어북을<b> 별도의 플로팅 창을 통해</b> 가독성 좋게 읽고 관리할 수 있는 확장입니다.<br />모바일에서도 쉽게 로어 항목을 찾아낼 수 있습니다.
 

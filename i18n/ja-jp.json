@@ -1,5 +1,5 @@
 {
-  "worldInfoInfo.settings.title": "WorldInfo Info 設定",
+  "worldInfoInfo.settings.title": "WorldInfo Info (Sloth) 設定",
   "worldInfoInfo.trigger.tooltip": "挿入されたロア一覧\nタップ：一覧を開く · 長押し／右クリック：設定",
   "worldInfoInfo.settings.group.label": "ロアブックごとにまとめる",
   "worldInfoInfo.settings.group.hint": "挿入されたエントリーをロアブック別にまとめます。",
@@ -154,7 +154,7 @@
   "worldInfoInfo.nav.controlMissing": "項目の操作ボタンが見つかりません。",
   "worldInfoInfo.nav.contentMissing": "項目の本文入力欄が見つかりません。",
   "worldInfoInfo.nav.entryUnavailable": "エディターで項目を開けません。",
-  "worldInfoInfo.toast.title": "ワールドインフォ情報",
+  "worldInfoInfo.toast.title": "WorldInfo Info (Sloth)",
   "worldInfoInfo.nav.unexpected": "ロア項目を開けませんでした。",
   "worldInfoInfo.logic.AND_ANY": "AND ANY",
   "worldInfoInfo.logic.AND_ALL": "AND ALL",

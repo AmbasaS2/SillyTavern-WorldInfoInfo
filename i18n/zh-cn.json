@@ -1,5 +1,5 @@
 {
-  "worldInfoInfo.settings.title": "WorldInfo Info 设置",
+  "worldInfoInfo.settings.title": "WorldInfo Info (Sloth) 设置",
   "worldInfoInfo.trigger.tooltip": "已注入的世界书条目\n轻点：打开列表 · 长按／右键：设置",
   "worldInfoInfo.settings.group.label": "按世界书分组",
   "worldInfoInfo.settings.group.hint": "按所属世界书归类已注入的条目。",
@@ -154,7 +154,7 @@
   "worldInfoInfo.nav.controlMissing": "无法找到条目控件。",
   "worldInfoInfo.nav.contentMissing": "无法找到条目内容输入框。",
   "worldInfoInfo.nav.entryUnavailable": "该条目在编辑器中不可用。",
-  "worldInfoInfo.toast.title": "世界书信息",
+  "worldInfoInfo.toast.title": "WorldInfo Info (Sloth)",
   "worldInfoInfo.nav.unexpected": "无法打开世界书条目。",
   "worldInfoInfo.logic.AND_ANY": "AND ANY",
   "worldInfoInfo.logic.AND_ALL": "AND ALL",
