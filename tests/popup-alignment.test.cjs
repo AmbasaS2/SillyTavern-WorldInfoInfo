@@ -11,7 +11,7 @@ function extract(start, end) {
     assert.ok(a >= 0 && b > a);
     return source.slice(a, b);
 }
-function run(bounds, triggerRect, sizes) {
+function run(bounds, triggerRect, sizes, layoutWidth = bounds.width) {
     function panel(size) {
         return {
             style: { setProperty(name, value) { this[name] = value; } },
@@ -21,7 +21,13 @@ function run(bounds, triggerRect, sizes) {
     }
     const list = panel(sizes[0]), settings = panel(sizes[1]);
     const ctx = vm.createContext({
-        window: { visualViewport: { offsetLeft: bounds.left, offsetTop: bounds.top, width: bounds.width, height: bounds.height } },
+        window: {
+            visualViewport: { offsetLeft: bounds.left, offsetTop: bounds.top, width: bounds.width, height: bounds.height },
+            matchMedia(query) {
+                assert.equal(query, '(max-width: 600px)');
+                return { matches: layoutWidth <= 600 };
+            },
+        },
         trigger: { getBoundingClientRect: () => triggerRect },
         panel: list, configPanel: settings, keepTriggerVisible() {},
     });
@@ -44,8 +50,17 @@ test('desktop list and settings have distinct fixed width ceilings', () => {
     assert.equal(settings['max-width'],'360px');
     const [smallList,smallSettings]=run({left:0,top:0,width:390,height:500},
         {left:8,right:48,top:40,height:40}, [{width:312,height:100},{width:312,height:300}]);
-    assert.equal(smallList['max-width'],'312px');
+    assert.ok(Math.abs(parseFloat(smallList['max-width']) - 366.6) < 0.001);
+    assert.equal(smallList['max-height'],'320px');
     assert.equal(smallSettings['max-width'],'312px');
+    assert.equal(smallSettings['max-height'],'350px');
+
+    // A narrow visual viewport caused by desktop zoom is not a mobile layout.
+    const [zoomedList, zoomedSettings] = run({left:0,top:0,width:390,height:500},
+        {left:8,right:48,top:40,height:40}, [{width:312,height:100},{width:312,height:300}], 1200);
+    assert.equal(zoomedList['max-width'],'312px');
+    assert.equal(zoomedList['max-height'],'350px');
+    assert.equal(zoomedSettings['max-width'],'312px');
 });
 
 test('mobile long-press and list align to the same top with visualViewport offsets', () => {
@@ -61,6 +76,35 @@ test('both popups remain completely visible near bottom of a small viewport', ()
     assert.equal(list.top,'397px');
     assert.equal(settings.top,'197px');
     assert.equal(settings['max-height'],'350px');
+});
+
+test('numbered date titles split for display without losing any original characters', () => {
+    const ctx = vm.createContext({ document: { createElement(tag) {
+        assert.equal(tag, 'span');
+        return { textContent: '', className: '' };
+    } } });
+    vm.runInContext(extract('function renderListTitle(', 'function displayWiBody('), ctx);
+    const render = label => {
+        const title = { textContent: '', children: [], append(child) { this.children.push(child); } };
+        ctx.renderListTitle(title, label);
+        return title;
+    };
+    for (const label of [
+        '038 - 1981/10/16–1981/10/17 | 캐서린과 리무스의 첫 파리 여행',
+        '048 - 1981/10/21 | 코트와 결혼 농담',
+        '001 - 1981-10-16–17 | <literal>',
+        '002 — 1981.10.16 ~ 10.17 ｜ 日本語',
+    ]) {
+        const title = render(label);
+        assert.deepEqual(title.children.map(x => x.className),
+            ['stwii--title-meta', 'stwii--title-separator', 'stwii--title-name']);
+        assert.equal(title.children.map(x => x.textContent).join(''), label);
+    }
+    for (const label of ['LT 08 | 사적인 애칭', '핵심 기억', 'Other | title', '038 - 1981/10/16 | ', '<literal>']) {
+        const title = render(label);
+        assert.equal(title.children.length, 0);
+        assert.equal(title.textContent, label);
+    }
 });
 
 function gestureHarness(drag = false) {
