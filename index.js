@@ -321,6 +321,26 @@ function displayWiTitle(entry, snapshot = null) {
     return managerTranslatedTitle(entry, snapshot, extension_settings['simple-lorebook']) || original;
 }
 
+function renderListTitle(title, label) {
+    // Only split a recognizable numbered date prefix. Keep the original title
+    // intact for sorting, tooltips, desktop display and lore reading.
+    const parts = /^(\s*\d+\s*[-–—]\s*\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:\s*[-–—~〜]\s*(?:(?:\d{4}[-/.])?\d{1,2}[-/.])?\d{1,2})?)(\s*[|｜]\s*)(\S[\s\S]*)$/u.exec(label);
+    if (!parts) {
+        title.textContent = label;
+        return;
+    }
+    for (const [className, text] of [
+        ['stwii--title-meta', parts[1]],
+        ['stwii--title-separator', parts[2]],
+        ['stwii--title-name', parts[3]],
+    ]) {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = text;
+        title.append(span);
+    }
+}
+
 function displayWiBody(entry, snapshot = null) {
     const source = String(entry?.content ?? '');
     if (showOriginalLore()) return source;
@@ -1115,8 +1135,9 @@ const init = ()=>{
         const bounds = getVisibleBounds();
         const margin = 3;
         const widthLimit = el === configPanel ? 360 : 480;
-        const maxWidth = Math.max(1, Math.min(widthLimit, bounds.width * 0.8, bounds.width - 2 * margin));
-        const maxHeight = Math.max(1, Math.min(bounds.height * 0.7, bounds.height - 2 * margin));
+        const compactList = el === panel && window.matchMedia('(max-width: 600px)').matches;
+        const maxWidth = Math.max(1, Math.min(widthLimit, bounds.width * (compactList ? 0.94 : 0.8), bounds.width - 2 * margin));
+        const maxHeight = Math.max(1, Math.min(bounds.height * (compactList ? 0.64 : 0.7), bounds.height - 2 * margin));
         el.style.setProperty('max-width', maxWidth + 'px', 'important');
         el.style.setProperty('max-height', maxHeight + 'px', 'important');
         const tr = trigger.getBoundingClientRect();
@@ -2133,8 +2154,9 @@ const init = ()=>{
                         const title = document.createElement('div'); {
                             title.classList.add('stwii--title');
                             if (entry.type == 'wi') {
-                                title.textContent = titleFor(entry);
-                                e.title = '[' + entry.world + '] ' + title.textContent;
+                                const label = titleFor(entry);
+                                renderListTitle(title, label);
+                                e.title = '[' + entry.world + '] ' + label;
                                 if (entry.stwiiJevRecall === true) e.title += '\n' + wiT('reader.reason.jev');
                             } else if (entry.type == 'mes') {
                                 const first = document.createElement('div'); {

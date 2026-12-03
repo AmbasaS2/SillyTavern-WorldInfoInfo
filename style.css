@@ -581,3 +581,24 @@
   .stwii-report-table .stwii-report-table-count {width:3.5em;}
   .stwii-report-table th,.stwii-report-table td {padding:5px 4px;}
 }
+
+/* Compact mobile lore list only; the desktop list and other panels retain their layout. */
+@media (max-width: 600px) {
+  .stwii--list-panel { line-height: 1.32; padding: .4em; }
+  .stwii--list-panel .stwii--world { padding: .35em .25em .2em; }
+  .stwii--list-panel .stwii--entry.stwii--actionable {
+    gap: .4em; padding: .18em .25em .18em .35em;
+  }
+  .stwii--list-panel .stwii--actionable > .stwii--strategy,
+  .stwii--list-panel .stwii--actionable > .stwii--sticky {
+    font-size: .82em; line-height: 1.5;
+  }
+  .stwii--list-panel .stwii--actionable > .stwii--title {
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .stwii--list-panel .stwii--title-meta {
+    display: block; font-size: .8em; line-height: 1.2; opacity: .78;
+  }
+  .stwii--list-panel .stwii--title-separator { display: none; }
+  .stwii--list-panel .stwii--title-name { display: block; }
+}
