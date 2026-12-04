@@ -98,10 +98,14 @@
   overflow-wrap: anywhere;
 }
 .stwii--list-panel {
-  width: 280px;
-  max-width: min(280px, calc(100dvw - 6px)) !important;
+  width: 245px;
+  max-width: min(245px, calc(100dvw - 6px)) !important;
   max-height: min(280px, calc(100dvh - 6px)) !important;
   line-height: 1.4;
+}
+.stwii--list-panel:not(:has(> *)) {
+  width: max-content;
+  overflow-wrap: anywhere;
 }
 .stwii--list-panel > * {
   flex-shrink: 0;
