@@ -11,7 +11,7 @@ function extract(start, end) {
     assert.ok(a >= 0 && b > a);
     return source.slice(a, b);
 }
-function run(bounds, triggerRect, sizes, layoutWidth = bounds.width) {
+function run(bounds, triggerRect, sizes) {
     function panel(size) {
         return {
             style: { setProperty(name, value) { this[name] = value; } },
@@ -23,10 +23,6 @@ function run(bounds, triggerRect, sizes, layoutWidth = bounds.width) {
     const ctx = vm.createContext({
         window: {
             visualViewport: { offsetLeft: bounds.left, offsetTop: bounds.top, width: bounds.width, height: bounds.height },
-            matchMedia(query) {
-                assert.equal(query, '(max-width: 600px)');
-                return { matches: layoutWidth <= 600 };
-            },
         },
         trigger: { getBoundingClientRect: () => triggerRect },
         panel: list, configPanel: settings, keepTriggerVisible() {},
@@ -43,24 +39,28 @@ test('list and right-click settings share the book top on desktop', () => {
     assert.equal(settings.top,'220px');
     assert.equal(settings.left,'243px');
 });
-test('desktop list and settings have distinct fixed width ceilings', () => {
+test('list has the same 280px bounds on desktop and mobile; settings keep their original bounds', () => {
     const [list,settings]=run({left:0,top:0,width:2560,height:1440},
-        {left:200,right:240,top:220,height:40}, [{width:480,height:180},{width:360,height:380}]);
-    assert.equal(list['max-width'],'480px');
+        {left:200,right:240,top:220,height:40}, [{width:280,height:180},{width:360,height:380}]);
+    assert.equal(list['max-width'],'280px');
+    assert.equal(list['max-height'],'280px');
     assert.equal(settings['max-width'],'360px');
     const [smallList,smallSettings]=run({left:0,top:0,width:390,height:500},
-        {left:8,right:48,top:40,height:40}, [{width:312,height:100},{width:312,height:300}]);
-    assert.ok(Math.abs(parseFloat(smallList['max-width']) - 366.6) < 0.001);
-    assert.equal(smallList['max-height'],'320px');
+        {left:8,right:48,top:40,height:40}, [{width:280,height:100},{width:312,height:300}]);
+    assert.equal(smallList['max-width'],'280px');
+    assert.equal(smallList['max-height'],'280px');
     assert.equal(smallSettings['max-width'],'312px');
     assert.equal(smallSettings['max-height'],'350px');
 
-    // A narrow visual viewport caused by desktop zoom is not a mobile layout.
-    const [zoomedList, zoomedSettings] = run({left:0,top:0,width:390,height:500},
-        {left:8,right:48,top:40,height:40}, [{width:312,height:100},{width:312,height:300}], 1200);
-    assert.equal(zoomedList['max-width'],'312px');
-    assert.equal(zoomedList['max-height'],'350px');
-    assert.equal(zoomedSettings['max-width'],'312px');
+    // A tiny visual viewport (e.g. zoom or a keyboard) must still contain the list.
+    const [tinyList, tinySettings] = run({left:10,top:20,width:240,height:200},
+        {left:20,right:60,top:40,height:40}, [{width:234,height:194},{width:192,height:140}]);
+    assert.equal(tinyList['max-width'],'234px');
+    assert.equal(tinyList['max-height'],'194px');
+    assert.equal(tinyList.left,'13px');
+    assert.equal(tinyList.top,'23px');
+    assert.equal(tinySettings['max-width'],'192px');
+    assert.equal(tinySettings['max-height'],'140px');
 });
 
 test('mobile long-press and list align to the same top with visualViewport offsets', () => {
