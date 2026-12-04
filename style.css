@@ -584,10 +584,10 @@
 
 /* Compact mobile lore list only; the desktop list and other panels retain their layout. */
 @media (max-width: 600px) {
-  .stwii--list-panel { line-height: 1.32; padding: .4em; }
+  .stwii--list-panel { line-height: 1.25; padding: .4em; }
   .stwii--list-panel .stwii--world { padding: .35em .25em .2em; }
   .stwii--list-panel .stwii--entry.stwii--actionable {
-    gap: .4em; padding: .18em .25em .18em .35em;
+    gap: .35em; padding: .18em .25em .18em .15em;
   }
   .stwii--list-panel .stwii--actionable > .stwii--strategy,
   .stwii--list-panel .stwii--actionable > .stwii--sticky {
