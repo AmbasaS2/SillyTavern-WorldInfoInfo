@@ -1135,7 +1135,7 @@ const init = ()=>{
         const bounds = getVisibleBounds();
         const margin = 3;
         const isList = el === panel;
-        const maxWidth = Math.max(1, Math.min(isList ? 280 : 360, isList ? bounds.width : bounds.width * 0.8, bounds.width - 2 * margin));
+        const maxWidth = Math.max(1, Math.min(isList ? 245 : 360, isList ? bounds.width : bounds.width * 0.8, bounds.width - 2 * margin));
         const maxHeight = Math.max(1, Math.min(isList ? 280 : bounds.height * 0.7, bounds.height - 2 * margin));
         el.style.setProperty('max-width', maxWidth + 'px', 'important');
         el.style.setProperty('max-height', maxHeight + 'px', 'important');
@@ -1923,12 +1923,13 @@ const init = ()=>{
                 .map(entry => [entry.world, entry.uid, titles.get(entry)]));
             const changed = signature !== listRenderedTitleSignature;
             const wasHidden = panel.style.visibility === 'hidden';
+            const wasStatusOnly = !panel.firstElementChild;
             if (panelNeedsRender || changed) {
                 renderPanelContents(entryList, titles);
                 listRenderedTitleSignature = signature;
                 panelNeedsRender = false;
             }
-            if (wasHidden) {
+            if (wasHidden || (wasStatusOnly && panel.firstElementChild)) {
                 placePanelNearTrigger(panel);
                 panel.style.visibility = '';
             }

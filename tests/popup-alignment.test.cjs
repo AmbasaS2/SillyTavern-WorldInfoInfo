@@ -39,15 +39,15 @@ test('list and right-click settings share the book top on desktop', () => {
     assert.equal(settings.top,'220px');
     assert.equal(settings.left,'243px');
 });
-test('list has the same 280px bounds on desktop and mobile; settings keep their original bounds', () => {
+test('list has the same 245px width and 280px height on desktop and mobile; settings keep their original bounds', () => {
     const [list,settings]=run({left:0,top:0,width:2560,height:1440},
-        {left:200,right:240,top:220,height:40}, [{width:280,height:180},{width:360,height:380}]);
-    assert.equal(list['max-width'],'280px');
+        {left:200,right:240,top:220,height:40}, [{width:245,height:180},{width:360,height:380}]);
+    assert.equal(list['max-width'],'245px');
     assert.equal(list['max-height'],'280px');
     assert.equal(settings['max-width'],'360px');
     const [smallList,smallSettings]=run({left:0,top:0,width:390,height:500},
-        {left:8,right:48,top:40,height:40}, [{width:280,height:100},{width:312,height:300}]);
-    assert.equal(smallList['max-width'],'280px');
+        {left:8,right:48,top:40,height:40}, [{width:245,height:100},{width:312,height:300}]);
+    assert.equal(smallList['max-width'],'245px');
     assert.equal(smallList['max-height'],'280px');
     assert.equal(smallSettings['max-width'],'312px');
     assert.equal(smallSettings['max-height'],'350px');
@@ -61,6 +61,16 @@ test('list has the same 280px bounds on desktop and mobile; settings keep their 
     assert.equal(tinyList.top,'23px');
     assert.equal(tinySettings['max-width'],'192px');
     assert.equal(tinySettings['max-height'],'140px');
+});
+
+test('text-only status popup retains its intrinsic width near the viewport edge', () => {
+    const bounds = {left:0,top:0,width:390,height:500};
+    const trigger = {left:340,right:380,top:180,height:40};
+    const [status] = run(bounds, trigger, [{width:20,height:24},{width:260,height:240}]);
+    const [populated] = run(bounds, trigger, [{width:245,height:280},{width:260,height:240}]);
+    assert.equal(status.left,'317px');
+    assert.equal(populated.left,'92px');
+    assert.equal(status['max-width'],'245px');
 });
 
 test('mobile long-press and list align to the same top with visualViewport offsets', () => {
