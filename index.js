@@ -3390,6 +3390,9 @@ window.STWII.destroy = function() {
                 const total = loops.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
                 if (!Number.isFinite(total) || total <= 0) return;
 
+                const idsByLoop = Array.isArray(lastBuild?.loopEntryIds) ? lastBuild.loopEntryIds :
+                    (Array.isArray(chat_metadata.stwiiLastLoopEntryIds) ? chat_metadata.stwiiLastLoopEntryIds : null);
+                let byId = null;
                 let offset = 0;
                 for (let i = 0; i < loops.length; i++) {
                     const cnt = Number(loops[i]);
@@ -3401,10 +3404,9 @@ window.STWII.destroy = function() {
                     container.append(header);
 
                     let list = [];
-                    const idsByLoop = Array.isArray(lastBuild?.loopEntryIds) ? lastBuild.loopEntryIds :
-                        (Array.isArray(chat_metadata.stwiiLastLoopEntryIds) ? chat_metadata.stwiiLastLoopEntryIds : null);
                     if (idsByLoop && Array.isArray(idsByLoop[i]) && idsByLoop[i]?.length === cnt) {
-                        const byId = new Map(events.map(ev => [`${ev.world}:${ev.uid}`, ev]));
+                        // Lazily share one lookup across all report sections.
+                        byId ??= new Map(events.map(ev => [`${ev.world}:${ev.uid}`, ev]));
                         list = idsByLoop[i].map(id => byId.get(id)).filter(Boolean);
                     } else {
                         const start = offset;
