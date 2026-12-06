@@ -146,21 +146,113 @@
 }
 
 
+.stwii--config-panel {
+  width: 280px;
+  max-width: min(280px, 80dvw) !important;
+  padding: 7px;
+  gap: 0;
+}
+.stwii--config-heading {
+  font-weight: 600;
+  line-height: 1.4;
+  flex: 0 0 auto;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 22%, transparent);
+  overflow-wrap: anywhere;
+}
 .stwii--configRow {
-    display: flex;
-    align-items: center;
-    gap: 0.45em;
-    padding: 0.25em 0.5em;
-    cursor: pointer;
-    opacity: 0.5;
-    transition: 200ms;
-    &:hover {
-        opacity: 1;
-    }
+  display: grid;
+  grid-template-columns: 1.15em minmax(0, 1fr) 28px;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 3px 4px;
+  min-height: 30px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.stwii--configRow > i {
+  grid-column: 1;
+  grid-row: 1;
+  opacity: .76;
+}
+.stwii--configRow > div {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stwii--configRow:hover {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 8%, transparent);
+}
+/* A scoped visual switch; the native checkbox still owns checked state,
+   label activation, focus, keyboard handling and the existing event paths. */
+.stwii--configRow > input[type="checkbox"] {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: block;
+  position: relative;
+  width: 26px;
+  height: 16px;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 55%, transparent);
+  border-radius: 12px;
+  padding: 0;
+  margin: 0;
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 15%, transparent);
+  box-shadow: none;
+  outline: none;
+  filter: none;
+  transform: none;
+}
+.stwii--configRow > input[type="checkbox"]::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  clip-path: none;
+  background: var(--SmartThemeBodyColor, currentColor);
+  box-shadow: none;
+  transform: none;
+  transition: transform 120ms ease-out;
+}
+.stwii--configRow > input[type="checkbox"]:checked {
+  background: #648a77;
+  border-color: #648a77;
+}
+.stwii--configRow > input[type="checkbox"]:checked::before {
+  background: #fff;
+  transform: translateX(10px);
+}
+.stwii--configRow > input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--SmartThemeEmColor, currentColor);
+  outline-offset: 2px;
+}
+.stwii--configRow > input[type="checkbox"]:disabled {
+  opacity: .5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stwii--configRow > input[type="checkbox"]::before { transition: none; }
 }
 
-
-
+.stwii--insight-button {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  width:100%; min-height:30px; flex:0 0 auto; box-sizing:border-box; margin:4px 0 0;
+  padding:4px 8px; border:1px solid var(--SmartThemeBorderColor,currentColor);
+  border-radius:7px; color:inherit; cursor:pointer; font:inherit;
+  background:var(--SmartThemeBlurTintColor,transparent);
+}
+.stwii--insight-button:focus-visible,.stwii--insight-measure:focus-visible {
+  outline:2px solid var(--SmartThemeEmColor,currentColor);outline-offset:2px;
+}
 
 @keyframes stwii--badge-popin {
     0% {

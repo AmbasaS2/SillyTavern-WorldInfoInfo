@@ -190,29 +190,31 @@
   padding-bottom: 0.6em;
 }
 .stwii--config-panel {
-  width: 360px;
-  max-width: min(360px, 80dvw) !important;
-  padding: 10px;
-  gap: 2px;
+  width: 280px;
+  max-width: min(280px, 80dvw) !important;
+  padding: 7px;
+  gap: 0;
 }
 .stwii--config-heading {
   font-weight: 600;
   line-height: 1.4;
-  padding: 3px 5px 9px;
+  flex: 0 0 auto;
+  padding: 2px 4px 6px;
   border-bottom: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 22%, transparent);
   overflow-wrap: anywhere;
 }
 .stwii--configRow {
   display: grid;
-  grid-template-columns: 1.15em minmax(0, 1fr) 34px;
+  grid-template-columns: 1.15em minmax(0, 1fr) 28px;
   align-items: center;
-  gap: 9px;
-  padding: 7px 5px;
-  min-height: 36px;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 3px 4px;
+  min-height: 30px;
   box-sizing: border-box;
   border-radius: 5px;
   cursor: pointer;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 .stwii--configRow > i {
   grid-column: 1;
@@ -239,8 +241,8 @@
   box-sizing: border-box;
   display: block;
   position: relative;
-  width: 32px;
-  height: 19px;
+  width: 26px;
+  height: 16px;
   border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 55%, transparent);
   border-radius: 12px;
   padding: 0;
@@ -256,8 +258,8 @@
   position: absolute;
   left: 2px;
   top: 2px;
-  width: 13px;
-  height: 13px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   clip-path: none;
   background: var(--SmartThemeBodyColor, currentColor);
@@ -271,7 +273,7 @@
 }
 .stwii--configRow > input[type="checkbox"]:checked::before {
   background: #fff;
-  transform: translateX(13px);
+  transform: translateX(10px);
 }
 .stwii--configRow > input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--SmartThemeEmColor, currentColor);
@@ -521,9 +523,9 @@
 
 /* Separate Lore Insight dialog; scoped to its own UI. */
 .stwii--insight-button {
-  display:flex; align-items:center; justify-content:center; gap:7px;
-  width:100%; min-height:34px; box-sizing:border-box; margin-top:7px;
-  padding:6px 10px; border:1px solid var(--SmartThemeBorderColor,currentColor);
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  width:100%; min-height:30px; flex:0 0 auto; box-sizing:border-box; margin:4px 0 0;
+  padding:4px 8px; border:1px solid var(--SmartThemeBorderColor,currentColor);
   border-radius:7px; color:inherit; cursor:pointer; font:inherit;
   background:var(--SmartThemeBlurTintColor,transparent);
 }
