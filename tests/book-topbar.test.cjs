@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'..','index.js'),'utf8');
 function harness(){
     const classes=new Set();
-    let moved=0,notified=0,cancelled=0,available=true;
+    let moved=0,notified=0,cancelled=0,closed=0,available=true;
     const body={id:'body',append(node){node.parentElement=this;moved++;}};
     const bar={id:'extensionTopBar',insertBefore(node,anchor){assert.equal(anchor,close);node.parentElement=this;moved++;}};
     const close={parentElement:bar};
@@ -15,11 +15,11 @@ function harness(){
     }};
     const ctx={trigger,bookDockRow:{},dragRow:{},STWII:{},extension_settings:{worldInfoInfo:{triggerPos:{left:12,top:33}}},
         document:{body,getElementById(id){return id==='extensionTopBar'?(available?bar:null):close;}},
-        cancelGesture(){cancelled++;},keepTriggerVisible(){},STLOTopBar:{sync(){notified++;}}};
+        setConfigPanelOpen(open){assert.equal(open,false);closed++;},cancelGesture(){cancelled++;},keepTriggerVisible(){},STLOTopBar:{sync(){notified++;}}};
     const start=source.indexOf('    function syncBookDock(){');
     const end=source.indexOf('    // One coalesced reposition',start);
     vm.runInNewContext(source.slice(start,end),ctx);
-    return {ctx,body,bar,trigger,classes,available:value=>available=value,moved:()=>moved,notified:()=>notified,cancelled:()=>cancelled};
+    return {ctx,body,bar,trigger,classes,available:value=>available=value,moved:()=>moved,notified:()=>notified,cancelled:()=>cancelled,closed:()=>closed};
 }
 test('only installed chat top bar exposes checkbox; same book and badge moves once and restores',()=>{
     const h=harness(),{ctx,body,bar,trigger}=h;
@@ -27,11 +27,11 @@ test('only installed chat top bar exposes checkbox; same book and badge moves on
     ctx.extension_settings.worldInfoInfo.dockBookInTopBar=true;
     ctx.syncBookDock();assert.equal(trigger.parentElement,bar);assert.equal(trigger.badge,8);
     assert.equal(ctx.STWII.isBookDocked(),true);assert.equal(ctx.dragRow.hidden,true);
-    assert.equal(h.notified(),1);assert.equal(h.moved(),1);
-    ctx.syncBookDock();assert.equal(h.notified(),1);assert.equal(h.moved(),1);
+    assert.equal(h.notified(),1);assert.equal(h.moved(),1);assert.equal(h.closed(),1);
+    ctx.syncBookDock();assert.equal(h.notified(),1);assert.equal(h.moved(),1);assert.equal(h.closed(),1);
     ctx.extension_settings.worldInfoInfo.dockBookInTopBar=false;
     ctx.syncBookDock();assert.equal(trigger.parentElement,body);assert.equal(ctx.dragRow.hidden,false);
-    assert.equal(ctx.STWII.isBookDocked(),false);assert.equal(h.notified(),2);
+    assert.equal(ctx.STWII.isBookDocked(),false);assert.equal(h.notified(),2);assert.equal(h.closed(),2);
     assert.equal(ctx.extension_settings.worldInfoInfo.triggerPos.left,12);
 });
 test('missing top bar falls back even with stored checked option; later ready can dock',()=>{

@@ -860,7 +860,7 @@ const init = ()=>{
         trigger.addEventListener('dragstart', event => event.preventDefault());
         trigger.addEventListener('click', ()=>{
             const opened = panel.classList.toggle('stwii--isActive');
-            if (opened) configPanel.classList.remove('stwii--isActive');
+            if (opened) setConfigPanelOpen(false);
             // The latest scan is already captured; build the detail DOM only
             // when it is opened, after any needed saved titles are available.
             if (!opened) releaseListTitleSession();
@@ -874,7 +874,7 @@ const init = ()=>{
             evt.preventDefault();
             clearTimeout(longPressTimer);
             if (Date.now() - lastLongPressMenuAt < 900) return;
-            if (configPanel.classList.toggle('stwii--isActive')) {
+            if (setConfigPanelOpen(!configPanel.classList.contains('stwii--isActive'))) {
                 panel.classList.remove('stwii--isActive');
                 releaseListTitleSession();
             }
@@ -1044,8 +1044,8 @@ const init = ()=>{
                 if(!extension_settings.worldInfoInfo)extension_settings.worldInfoInfo={};
                 extension_settings.worldInfoInfo.dockBookInTopBar=cb.checked;
                 saveSettingsDebounced();
+                setConfigPanelOpen(false);
                 syncBookDock();
-                requestAnimationFrame(ensurePanelsVisible);
             });
             const lbl=document.createElement('div');
             lbl.textContent=wiT('settings.topbar.label');
@@ -1093,12 +1093,31 @@ const init = ()=>{
         insightLabel.textContent = wiT('settings.insight.label');
         insightButton.append(insightIcon, insightLabel);
         insightButton.addEventListener('click', () => {
-            configPanel.classList.remove('stwii--isActive');
+            setConfigPanelOpen(false);
             STWII.loreInsight?.open();
         });
         configPanel.append(insightButton);
         document.body.append(configPanel);
         STWII.trigger = trigger; STWII.panel = panel; STWII.configPanel = configPanel;
+    }
+
+    // Listen for outside taps only for the lifetime of the open settings menu.
+    // Do not consume the underlying interaction or interfere with the list.
+    function onConfigOutsidePointer(event) {
+        if (configPanel.contains(event.target) || trigger.contains(event.target)) return;
+        setConfigPanelOpen(false);
+    }
+    function setConfigPanelOpen(open) {
+        const active = configPanel.classList.contains('stwii--isActive');
+        if (open === active) return active;
+        if (open) {
+            configPanel.classList.add('stwii--isActive');
+            document.addEventListener('pointerdown', onConfigOutsidePointer, true);
+        } else {
+            configPanel.classList.remove('stwii--isActive');
+            document.removeEventListener('pointerdown', onConfigOutsidePointer, true);
+        }
+        return open;
     }
 
     // Apply saved position if present
@@ -1164,7 +1183,7 @@ const init = ()=>{
         const bounds = getVisibleBounds();
         const margin = 3;
         const isList = el === panel;
-        const maxWidth = Math.max(1, Math.min(isList ? 245 : 360, isList ? bounds.width : bounds.width * 0.8, bounds.width - 2 * margin));
+        const maxWidth = Math.max(1, Math.min(isList ? 245 : 280, isList ? bounds.width : bounds.width * 0.8, bounds.width - 2 * margin));
         const maxHeight = Math.max(1, Math.min(isList ? 280 : bounds.height * 0.7, bounds.height - 2 * margin));
         el.style.setProperty('max-width', maxWidth + 'px', 'important');
         el.style.setProperty('max-height', maxHeight + 'px', 'important');
@@ -1271,7 +1290,7 @@ const init = ()=>{
             // A long press opens settings rather than also toggling the entry list.
             panel.classList.remove('stwii--isActive');
             releaseListTitleSession();
-            configPanel.classList.add('stwii--isActive');
+            setConfigPanelOpen(true);
             requestAnimationFrame(ensurePanelsVisible);
         }, 550);
     }
@@ -1407,6 +1426,7 @@ const init = ()=>{
         const target=docked?bar:document.body;
         const changed=trigger.parentElement!==target||trigger.classList.contains('stwii--trigger-docked')!==docked;
         if(!changed)return;
+        setConfigPanelOpen(false);
         cancelGesture();
         if(docked){
             const close=document.getElementById('extensionTopBarCloseChat');
@@ -1722,6 +1742,7 @@ const init = ()=>{
         linkedLoreClickSerial++;
         closeLoreViewer();
         backgroundOverlap = false;
+        setConfigPanelOpen(false);
         insight.clear();
         insightTokens.clear();
         generationSerial++;
@@ -2858,6 +2879,7 @@ window.STWII.destroy = function() {
     closeLoreViewer();
     releaseWorldInfoConsoleCapture();
     releasePromptTrace();noteBeforeScan=null;
+    setConfigPanelOpen(false);
     // Release an active gesture and its timers before removing the trigger.
     trigger.removeEventListener('pointerdown', beginGesture);
     cancelGesture();

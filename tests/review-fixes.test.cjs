@@ -18,16 +18,18 @@ test('book list and settings switch exclusively in both directions', () => {
         let active = false;
         return { classList: {
             toggle() { return active = !active; },
+            add() { active = true; },
             remove() { active = false; },
             contains() { return active; }
         }};
     }
     const panel = makePanel(), configPanel = makePanel();
-    const code = extract("        trigger.addEventListener('click', ()=>{", "        document.body.append(trigger);");
+    const code = extract('    function onConfigOutsidePointer(', '    // Apply saved position if present') +
+        extract("        trigger.addEventListener('click', ()=>{", "        document.body.append(trigger);");
     new Function('trigger', 'panel', 'configPanel', 'panelNeedsRender', 'requestAnimationFrame',
         'ensurePanelsVisible', 'scheduleTokenSummary', 'longPressTimer', 'lastLongPressMenuAt',
-        'refreshListTitles', 'releaseListTitleSession',
-        code)(trigger, panel, configPanel, false, fn => fn(), () => {}, () => {}, null, 0, () => {}, () => {});
+        'refreshListTitles', 'releaseListTitleSession', 'document',
+        code)(trigger, panel, configPanel, false, fn => fn(), () => {}, () => {}, null, 0, () => {}, () => {}, {addEventListener(){},removeEventListener(){}});
     const state = () => [panel.classList.contains(), configPanel.classList.contains()];
     const right = () => handlers.contextmenu({ preventDefault() {} });
     handlers.click(); assert.deepEqual(state(), [true, false]);

@@ -39,17 +39,17 @@ test('list and right-click settings share the book top on desktop', () => {
     assert.equal(settings.top,'220px');
     assert.equal(settings.left,'243px');
 });
-test('list has the same 245px width and 280px height on desktop and mobile; settings keep their original bounds', () => {
+test('list has the same 245px width and 280px height on desktop and mobile; settings use a compact 280px maximum', () => {
     const [list,settings]=run({left:0,top:0,width:2560,height:1440},
-        {left:200,right:240,top:220,height:40}, [{width:245,height:180},{width:360,height:380}]);
+        {left:200,right:240,top:220,height:40}, [{width:245,height:180},{width:280,height:280}]);
     assert.equal(list['max-width'],'245px');
     assert.equal(list['max-height'],'280px');
-    assert.equal(settings['max-width'],'360px');
+    assert.equal(settings['max-width'],'280px');
     const [smallList,smallSettings]=run({left:0,top:0,width:390,height:500},
-        {left:8,right:48,top:40,height:40}, [{width:245,height:100},{width:312,height:300}]);
+        {left:8,right:48,top:40,height:40}, [{width:245,height:100},{width:280,height:260}]);
     assert.equal(smallList['max-width'],'245px');
     assert.equal(smallList['max-height'],'280px');
-    assert.equal(smallSettings['max-width'],'312px');
+    assert.equal(smallSettings['max-width'],'280px');
     assert.equal(smallSettings['max-height'],'350px');
 
     // A tiny visual viewport (e.g. zoom or a keyboard) must still contain the list.
@@ -145,7 +145,7 @@ function gestureHarness(drag = false) {
         window, trigger,
         extension_settings: { worldInfoInfo: { drag } },
         panel: { classList: { remove() {} } },
-        configPanel: { classList: { add() { opened++; } } },
+        setConfigPanelOpen(open) { if(open) opened++; },
         getVisibleBounds: () => ({ left: 0, top: 0, right: 500, bottom: 500 }),
         clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
         setTriggerPosition(left, top) { rect = { left, top }; moved.push([left, top]); },
