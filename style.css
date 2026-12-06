@@ -615,3 +615,25 @@
   .stwii--list-panel .stwii--title-separator { display: none; }
   .stwii--list-panel .stwii--title-name { display: block; }
 }
+
+
+/* Reuse the existing book button inside the optional Chat Top Bar. */
+#extensionTopBar .stwii--trigger.stwii--trigger-docked {
+    position: relative;
+    inset: auto !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    font-size: inherit;
+    opacity: .85;
+    z-index: auto;
+    touch-action: manipulation;
+}
+#extensionTopBar .stwii--trigger.stwii--trigger-docked::after {
+    bottom: -.32em;
+    right: -.35em;
+    font-size: .65em;
+}
+.stwii--config-panel .stwii--configRow[hidden] { display: none !important; }
+.stwii--trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
