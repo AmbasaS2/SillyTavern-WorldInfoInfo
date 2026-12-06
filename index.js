@@ -1440,8 +1440,17 @@ const init = ()=>{
         if(currentEntryList.length)panelNeedsRender=true;
         cancelGesture();
         if(docked){
-            const close=document.getElementById('extensionTopBarCloseChat');
-            if(trigger.parentElement!==bar)bar.insertBefore(trigger,close?.parentElement===bar?close:null);
+            if(trigger.parentElement!==bar){
+                // Keep the memory and lore shortcuts together. If Memory Books
+                // initializes later, it inserts before the same chat-name anchor.
+                const jobs=document.getElementById('stmb-jobs-topbar');
+                const name=document.getElementById('extensionTopBarChatName');
+                const close=document.getElementById('extensionTopBarCloseChat');
+                const anchor=jobs?.parentElement===bar?jobs.nextElementSibling
+                    :name?.parentElement===bar?name
+                    :close?.parentElement===bar?close:null;
+                bar.insertBefore(trigger,anchor);
+            }
         }else if(trigger.parentElement!==document.body)document.body.append(trigger);
         trigger.classList.toggle('stwii--trigger-docked',docked);
         trigger.classList.toggle('right_menu_button',docked);
