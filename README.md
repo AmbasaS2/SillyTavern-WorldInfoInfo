@@ -46,19 +46,27 @@ Right-click the book (long-press on mobile) and select **View Lore Insight**!
 ### ① Send a chat message and open the book
 
 Send a chat message as usual, and SillyTavern loads lore for the next reply.<br />
-If at least one entry is verified in the request immediately before sending, a number badge appears on the floating book button.<br />
+If at least one entry is verified in the request immediately before sending, a number badge appears on the book button.<br />
 The number is the **count of verified inserted lore entries** for this normal RP generation.
 
 Tap the book button to open the list of verified inserted lore.
 
-<img src="assets/readme/final/en/wii-ui-activated-lore-mobile-wide.svg" width="560" alt="Book button and verified inserted lore" />
+<img src="assets/readme/final/en/wii-ui-activated-lore-mobile-wide.svg" width="560" alt="Floating book and verified lore" />
+
+**Using Chat Top Bar?**<br />
+Enable **Show book button in Chat Top Bar** in the book settings.<br />
+Click the book to open a drawer directly below the bar.<br />
+Lorebooks, chat messages and Author’s Note appear in separate cards without changing the injection order.<br />
+The completed token estimate appears at the top when token display is enabled.
+
+<img src="assets/readme/final/en/wii-docked-lore-mobile.svg" width="360" alt="Mobile example of the docked lore drawer" />
 
 #### What you can see in the list
 
 - **Lorebook names and entry titles:** which entries from which books were called, and in what order.
 - **Activation strategy icons:**<br />🔵 Constant<br />🟢 Normal (keyword)<br />🔗 Vectorized and other configured strategies.<br />(With Lorebook Ordering (Sloth / STLO fork), verified Jev entries are marked 🔮.)
 - **Remaining Sticky rounds:**<br />A marker such as 📌 3 tells you how many more messages the entry's activation remains active.<br />(It does not guarantee insertion into every request.)
-- **Injected lore token total:**<br />If you enable this in settings, the bottom of the list shows an approximate lore-only total, such as `Total 1,248`, after the reply finishes.<br />**Off by default.**<br />(It counts verified inserted lore, not the entire prompt.)
+- **Injected lore token total:**<br />If enabled, the estimate appears after the reply finishes and the list is opened.<br />The floating list shows it at the bottom.<br />The Chat Top Bar drawer shows it in the header.<br />**Off by default.**<br />It counts verified inserted lore, not the entire prompt.
 
 > [!NOTE]
 > **Which reply is this based on?**
@@ -140,9 +148,10 @@ Identical text in another position or transformed text can make exact identifica
 ### ③ Book-button settings
 
 🖥️ On desktop, **right-click** the book button.<br />
-📱 On mobile, **long-press** it to open the settings menu.
+📱 On mobile, **long-press** it to open the settings menu.<br />
+Tap outside the menu to close it.
 
-<img src="assets/readme/final/en/wii-ui-insight-settings-mobile-wide.svg" width="560" alt="Book-button settings" />
+<img src="assets/readme/final/en/wii-docked-settings-mobile.svg" width="360" alt="Compact book settings example with Chat Top Bar enabled" />
 
 - [ ] **Group by lorebook:**<br />Groups activated lore by lorebook.<br />Default: On
 - [ ] **Show in injection order:**<br />Sorts by injection position and order.<br />When off, sorts by title.<br />Default: On
@@ -150,8 +159,8 @@ Identical text in another position or transformed text can make exact identifica
 - [ ] **Show injected lore token total:**<br />Estimates lore tokens when the list is opened after generation.<br />Default: Off
 - [ ] **View original text:**<br />Shows original list titles and original titles and bodies in the built-in reader.<br />Default: Off
 - [ ] **Link Lorebook Library:**<br />Opens the entry in the independent library of the compatible Lorebook Manager fork instead of the default floating reader.<br />Default: Off
-- [ ] **Show book button in Chat Top Bar:**<br />Moves the existing book button and its verified-entry badge into Chat Top Bar. Only available when that extension is present. Click to expand the lore list in a full-width drawer immediately below Chat Top Bar, like Memory Books. Compact lorebook, chat-message and Author’s Note cards preserve the displayed injection order; a measured token total appears in the header. The floating list is unchanged. Right-click or long-press for settings and Lore Insight.<br />Default: Off<br />With a compatible STLO version, docking suppresses its redundant top-bar shortcut; its budget/Jev report remains in its own settings.
-- [ ] **Allow dragging the book button:**<br />Lets you move the floating book button wherever you like. Available when the book is not docked.<br />Default: Off
+- [ ] **Show book button in Chat Top Bar:**<br />Moves the book and its verified-entry badge into Chat Top Bar.<br />The option is hidden if Chat Top Bar is not installed.<br />Turning it off restores the floating book and list.<br />When enabled, a compatible STLO hides its own Chat Top Bar shortcut.<br />Budget and Jev statistics remain in STLO Search results.<br />Default: Off
+- [ ] **Allow dragging the book button:**<br />Lets you move the floating book button wherever you like.<br />This option is hidden while the book is in Chat Top Bar.<br />Default: Off
 
 - **View Lore Insight:**<br />Opens a separate window showing verified inserted lore, token estimates, verified omissions, and the count and details of entries whose insertion is unverified. (See ④ below!)
 
@@ -405,18 +414,26 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ### ① 채팅 보내고 책 버튼 누르기
 
-평소처럼 채팅을 보내면 실리태번이 이번 답변에 사용할 로어를 불러옵니다.<br />실제 전송 직전 요청에 들어간 것으로 확인된 로어가 있으면 화면에 떠 있는 책 버튼에 숫자 배지가 나타납니다.<br />숫자는 이번 일반 롤플의 <b>주입 확인 로어 항목 수</b>입니다.
+평소처럼 채팅을 보내면 실리태번이 이번 답변에 사용할 로어를 불러옵니다.<br />실제 전송 직전 요청에 들어간 것으로 확인된 로어가 있으면 책 버튼에 숫자 배지가 나타납니다.<br />숫자는 이번 일반 롤플의 <b>주입 확인 로어 항목 수</b>입니다.
 
 책 버튼을 누르면 주입이 확인된 로어의 목록이 열립니다.
 
-<img src="assets/readme/final/ko/ko-medium-four-ui-activated-lore-mobile-wide.svg" width="560" alt="책 버튼과 주입 로어 목록" />
+<img src="assets/readme/final/ko/ko-medium-four-ui-activated-lore-mobile-wide.svg" width="560" alt="플로팅 책 버튼과 주입 로어 목록" />
+
+<b>챗탑바를 쓴다면?</b><br />
+책 버튼 설정에서 <b>책 버튼을 챗탑바에 표시</b>를 켜세요.<br />
+책 버튼을 누르면 챗탑바 바로 아래에 목록이 펼쳐집니다.<br />
+로어북과 대화 메시지, 작가 노트는 기존 주입 순서를 유지한 채 콜아웃으로 구분됩니다.<br />
+토큰 합계 표시를 켰다면 계측이 끝난 값이 목록 상단에 표시됩니다.
+
+<img src="assets/readme/final/ko/wii-docked-lore-mobile.svg" width="360" alt="챗탑바 로어 목록 모바일 예시" />
 
 #### 목록에서 확인할 수 있는 것
 
 - <b>로어북 이름과 항목 제목:</b> 어느 책의 어떤 항목이 어떤 순서로 불려 왔는지 확인
 - <b>발동 방식 아이콘:</b><br />🔵 상시 활성화(Constant)<br />🟢 일반 키워드(Normal)<br />벡터화(Vectorized) 등의 저장된 활성화 방식<br />(+ 게으름뱅이 로어북 예산관리기(STLO 포크)를 함께 쓰면 Jev 발동 항목은 🔮로 표시)
 - <b>Sticky 유지 횟수:</b><br />📌 3처럼 표시<br />해당 로어의 활성화가 앞으로 몇 메시지 동안 유지되는지 알 수 있음 (실제 주입까지 보장하지는 않음)
-- <b>주입 로어 토큰 합계:</b><br /><i>설정에서 켜 두면</i> 답변이 끝난 뒤 목록 아래에 <code>Total 1,248</code>처럼 주입된 로어의 대략적인 토큰 수가 표시<b><br />기본값은 꺼짐<br /></b>(전체 프롬프트의 토큰 수가 아니라 주입이 확인된 로어만의 합계)
+- <b>주입 로어 토큰 합계:</b><br />설정에서 켜 두면 답변이 끝난 뒤 목록을 열 때 주입 로어의 토큰 수를 추정합니다.<br />플로팅 목록에서는 하단에 표시합니다.<br />챗탑바 패널에서는 상단에 표시합니다.<br /><b>기본값: 꺼짐</b><br />전체 프롬프트가 아니라 주입이 확인된 로어만의 합계입니다.
 
 > [!NOTE]
 > **어느 답변을 기준으로 하나요?**
@@ -477,9 +494,10 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ### ③ 책 버튼의 설정 메뉴
 
-🖥️ PC에서는 책 버튼을 <b>우클릭</b>,<br />📱 모바일에서는 <b>길게 누르기</b> 하면 설정 메뉴가 열립니다.
+🖥️ PC에서는 책 버튼을 <b>우클릭</b>,<br />📱 모바일에서는 <b>길게 누르기</b> 하면 설정 메뉴가 열립니다.<br />
+메뉴 바깥을 누르면 닫힙니다.
 
-<img src="assets/readme/final/ko/ko-medium-four-ui-insight-settings-mobile-wide.svg" width="560" alt="책 버튼의 설정 메뉴" />
+<img src="assets/readme/final/ko/wii-docked-settings-mobile.svg" width="360" alt="챗탑바를 켠 책 버튼 설정 예시" />
 
 - [ ] <b>로어북별로 묶기 (Group by lorebook):</b><br />활성 로어를 로어북별로 묶습니다.<br />기본값: 켜짐
 - [ ] <b>주입 순서대로 표시 (Show in injection order):</b><br />주입 위치와 순서를 기준으로 정렬합니다.<br />끄면 제목순으로 표시합니다.<br />기본값: 켜짐
@@ -487,8 +505,8 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 - [ ] <b>주입 로어 토큰 합계 표시 (Show injected lore token total):</b><br />답변 종료 후 목록을 열 때 로어 토큰의 근사값을 계산합니다.<br />기본값: 꺼짐
 - [ ] <b>원문으로 보기 (View original text):</b><br />목록 제목과 기본 열람창의 제목과 본문을 원문으로 표시합니다.<br />기본값: 꺼짐
 - [ ] <b>로어북 서가 연동 (Link Lorebook Library):</b><br />기본 플로팅 대신 호환 로어북 매니저 포크의 독립 서재에서 해당 항목을 엽니다.<br />기본값: 꺼짐
-- [ ] <b>책 버튼을 챗탑바에 표시:</b><br />챗탑바가 있으면 기존 책 버튼과 주입 확인 배지를 옮깁니다. 클릭하면 메모리북처럼 챗탑바 바로 아래에 채팅 영역 너비의 로어 목록 패널이 펼쳐집니다. 로어북·대화 메시지·작가 노트는 주입 순서를 유지하는 콜아웃으로 표시하고, 계측된 토큰 합계는 상단에 표시합니다. 기존 플로팅 목록은 그대로 유지됩니다. 우클릭·길게 누르면 설정과 로어 인사이트를 열 수 있습니다.<br />기본값: 꺼짐<br />호환되는 STLO와 함께 사용하면 도킹 중 STLO의 챗탑바 바로가기만 사라지고, 예산·Jev 실행 결과는 STLO 설정에 유지됩니다.
-- [ ] <b>책 버튼 드래그 허용 (Allow dragging the book button):</b><br />플로팅 책 버튼을 원하는 위치로 이동할 수 있습니다. 챗탑바에 표시 중이면 이 옵션은 숨깁니다.<br />기본값: 꺼짐
+- [ ] <b>책 버튼을 챗탑바에 표시:</b><br />기존 책 버튼과 주입 확인 배지를 챗탑바로 옮깁니다.<br />챗탑바가 없으면 이 옵션은 나타나지 않습니다.<br />끄면 기존 플로팅 책 버튼과 목록으로 돌아갑니다.<br />호환 STLO의 챗탑바 바로가기는 사라집니다.<br />예산 및 Jev 통계는 STLO의 검색 결과에서 확인합니다.<br />기본값: 꺼짐
+- [ ] <b>책 버튼 드래그 허용 (Allow dragging the book button):</b><br />플로팅 책 버튼을 원하는 위치로 이동할 수 있습니다.<br />챗탑바에 표시 중이면 이 옵션은 숨깁니다.<br />기본값: 꺼짐
 
 - <b>로어 인사이트 보기 (View Lore Insight):</b><br />최근 롤플에서 확인된 주입 로어와 토큰 추정량, 확인된 미주입 항목과 주입 미확인 수 및 상세 목록을 보여 주는 별도 창입니다. (아래 ④ 참고!)
 
