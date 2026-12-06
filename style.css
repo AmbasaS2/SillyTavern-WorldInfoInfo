@@ -190,8 +190,8 @@
   padding-bottom: 0.6em;
 }
 .stwii--config-panel {
-  width: 280px;
-  max-width: min(280px, 80dvw) !important;
+  width: 240px;
+  max-width: min(240px, 80dvw) !important;
   padding: 7px;
   gap: 0;
 }
@@ -636,6 +636,29 @@
     bottom: -.32em;
     right: -.35em;
     font-size: .65em;
+}
+
+/* Docked lore list: an in-flow drawer immediately after Chat Top Bar,
+   like the Memory Books jobs panel. The floating list is unchanged. */
+.stwii--list-panel.stwii--list-docked {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    flex: 0 0 auto;
+    align-self: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100% !important;
+    max-height: min(40dvh, 420px) !important;
+    margin: 0 !important;
+    padding: .45em .65em;
+    border: 1px solid var(--SmartThemeBorderColor, currentColor);
+    border-radius: 0 0 10px 10px;
+    background-color: var(--SmartThemeBlurTintColor);
+    font-size: calc(var(--mainFontSize) * .9);
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 .stwii--config-panel .stwii--configRow[hidden] { display: none !important; }
 .stwii--trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

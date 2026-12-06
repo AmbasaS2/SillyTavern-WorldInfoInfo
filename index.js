@@ -1180,10 +1180,12 @@ const init = ()=>{
     }
 
     function placePanelNearTrigger(el) {
+        const isList = el === panel;
+        // Docked lore uses the host chat layout, not floating coordinates.
+        if (isList && trigger.parentElement?.id === 'extensionTopBar') return;
         const bounds = getVisibleBounds();
         const margin = 3;
-        const isList = el === panel;
-        const maxWidth = Math.max(1, Math.min(isList ? 245 : 280, isList ? bounds.width : bounds.width * 0.8, bounds.width - 2 * margin));
+        const maxWidth = Math.max(1, Math.min(isList ? 245 : 240, isList ? bounds.width : bounds.width * 0.8, bounds.width - 2 * margin));
         const maxHeight = Math.max(1, Math.min(isList ? 280 : bounds.height * 0.7, bounds.height - 2 * margin));
         el.style.setProperty('max-width', maxWidth + 'px', 'important');
         el.style.setProperty('max-height', maxHeight + 'px', 'important');
@@ -1420,13 +1422,17 @@ const init = ()=>{
     // Only initialization, host-ready, chat changes and user toggles reach this path.
     function syncBookDock(){
         const bar=document.getElementById('extensionTopBar');
-        const docked=!!bar&&extension_settings.worldInfoInfo?.dockBookInTopBar===true;
+        const docked=!!bar?.parentElement&&extension_settings.worldInfoInfo?.dockBookInTopBar===true;
         bookDockRow.hidden=!bar;
         dragRow.hidden=docked;
         const target=docked?bar:document.body;
-        const changed=trigger.parentElement!==target||trigger.classList.contains('stwii--trigger-docked')!==docked;
+        const listTarget=docked?bar.parentElement:document.body;
+        const changed=trigger.parentElement!==target||trigger.classList.contains('stwii--trigger-docked')!==docked
+            ||panel.parentElement!==listTarget||panel.classList.contains('stwii--list-docked')!==docked;
         if(!changed)return;
         setConfigPanelOpen(false);
+        panel.classList.remove('stwii--isActive');
+        releaseListTitleSession();
         cancelGesture();
         if(docked){
             const close=document.getElementById('extensionTopBarCloseChat');
@@ -1435,6 +1441,17 @@ const init = ()=>{
         trigger.classList.toggle('stwii--trigger-docked',docked);
         trigger.classList.toggle('right_menu_button',docked);
         for(const side of ['left','top','right','bottom'])trigger.style[side]='';
+
+        // Like Memory Books, use a sibling drawer in the chat's normal flow.
+        // Move the original list and clear stale floating inline constraints.
+        const wasDocked=panel.classList.contains('stwii--list-docked');
+        panel.classList.toggle('stwii--list-docked',docked);
+        panel.id=docked?'top_chat_stwii_lore':'';
+        for(const property of ['position','left','top','right','bottom','max-width','max-height'])
+            panel.style.removeProperty(property);
+        if(docked){
+            if(!wasDocked||panel.parentElement!==listTarget)bar.insertAdjacentElement('afterend',panel);
+        }else if(panel.parentElement!==document.body)document.body.append(panel);
         keepTriggerVisible();
         // The companion owns its own button and restores it if docking is disabled.
         globalThis.STLOTopBar?.sync?.();

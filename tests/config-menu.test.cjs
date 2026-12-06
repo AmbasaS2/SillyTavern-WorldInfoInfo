@@ -43,7 +43,7 @@ test('docking, insight, chat change and teardown explicitly close the settings m
     assert.match(source,/setConfigPanelOpen\(false\);\s*\/\/ Release an active gesture and its timers/);
 });
 test('settings dimensions are compact while whole labels remain touch targets',()=>{
-    assert.match(css,/\.stwii--config-panel \{\s*width: 280px;/);
+    assert.match(css,/\.stwii--config-panel \{\s*width: 240px;/);
     assert.match(css,/\.stwii--configRow \{[^}]*min-height: 30px;/);
     assert.match(css,/\.stwii--configRow > input\[type="checkbox"\] \{[^}]*width: 26px;\s*height: 16px;/);
 });

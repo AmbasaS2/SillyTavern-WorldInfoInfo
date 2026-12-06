@@ -39,17 +39,17 @@ test('list and right-click settings share the book top on desktop', () => {
     assert.equal(settings.top,'220px');
     assert.equal(settings.left,'243px');
 });
-test('list has the same 245px width and 280px height on desktop and mobile; settings use a compact 280px maximum', () => {
+test('list has the same 245px width and 280px height on desktop and mobile; settings use a compact 240px maximum', () => {
     const [list,settings]=run({left:0,top:0,width:2560,height:1440},
-        {left:200,right:240,top:220,height:40}, [{width:245,height:180},{width:280,height:280}]);
+        {left:200,right:240,top:220,height:40}, [{width:245,height:180},{width:240,height:280}]);
     assert.equal(list['max-width'],'245px');
     assert.equal(list['max-height'],'280px');
-    assert.equal(settings['max-width'],'280px');
+    assert.equal(settings['max-width'],'240px');
     const [smallList,smallSettings]=run({left:0,top:0,width:390,height:500},
-        {left:8,right:48,top:40,height:40}, [{width:245,height:100},{width:280,height:260}]);
+        {left:8,right:48,top:40,height:40}, [{width:245,height:100},{width:240,height:260}]);
     assert.equal(smallList['max-width'],'245px');
     assert.equal(smallList['max-height'],'280px');
-    assert.equal(smallSettings['max-width'],'280px');
+    assert.equal(smallSettings['max-width'],'240px');
     assert.equal(smallSettings['max-height'],'350px');
 
     // A tiny visual viewport (e.g. zoom or a keyboard) must still contain the list.
@@ -82,7 +82,7 @@ test('mobile long-press and list align to the same top with visualViewport offse
 });
 test('both popups remain completely visible near bottom of a small viewport', () => {
     const [list,settings] = run({left:0,top:0,width:390,height:500},
-        {left:8,right:48,top:452,height:40}, [{width:180,height:100},{width:280,height:300}]);
+        {left:8,right:48,top:452,height:40}, [{width:180,height:100},{width:240,height:300}]);
     assert.equal(list.top,'397px');
     assert.equal(settings.top,'197px');
     assert.equal(settings['max-height'],'350px');
