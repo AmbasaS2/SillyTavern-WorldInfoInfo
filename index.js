@@ -58,6 +58,7 @@ const WI_UI_EN = {
     "panel.tokens.waiting": "Available after generation",
     "panel.tokens.ready": "Open list to calculate",
     "panel.tokens.unavailable": "Token count unavailable",
+    "settings.topbar.label": "Show book button in Chat Top Bar",
     "settings.drag.label": "Allow dragging the book button",
     "settings.drag.hint": "Allow the book button to be moved to another location.",
     "settings.reset.label": "Reset book button position",
@@ -848,6 +849,12 @@ const init = ()=>{
         trigger.setAttribute('data-stwii--badge-count', '0');
         trigger.title = wiT('trigger.tooltip');
         trigger.draggable = false;
+        trigger.tabIndex = 0;
+        trigger.setAttribute('role','button');
+        trigger.setAttribute('aria-label',wiT('trigger.tooltip'));
+        trigger.addEventListener('keydown',event=>{
+            if(event.key==='Enter'||event.key===' '){event.preventDefault();trigger.click();}
+        });
         // Disable native mobile browser dragging without touching the optional
         // extension-controlled drag mode or introducing an observer.
         trigger.addEventListener('dragstart', event => event.preventDefault());
@@ -880,6 +887,7 @@ const init = ()=>{
         panel.textContent = '?';
         document.body.append(panel);
     }
+    let bookDockRow, dragRow;
     const configPanel = document.createElement('div'); {
         configPanel.classList.add('stwii--panel', 'stwii--config-panel');
         const heading = document.createElement('div');
@@ -1025,8 +1033,28 @@ const init = ()=>{
             decorateSetting(libraryRow, 'fa-book-open');
             configPanel.append(libraryRow);
         }
+        // Only offer the dock control when the optional host bar actually exists.
+        bookDockRow = document.createElement('label'); {
+            bookDockRow.classList.add('stwii--configRow');
+            bookDockRow.hidden = true;
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = extension_settings.worldInfoInfo?.dockBookInTopBar === true;
+            cb.addEventListener('change',()=>{
+                if(!extension_settings.worldInfoInfo)extension_settings.worldInfoInfo={};
+                extension_settings.worldInfoInfo.dockBookInTopBar=cb.checked;
+                saveSettingsDebounced();
+                syncBookDock();
+                requestAnimationFrame(ensurePanelsVisible);
+            });
+            const lbl=document.createElement('div');
+            lbl.textContent=wiT('settings.topbar.label');
+            bookDockRow.append(cb,lbl);
+            decorateSetting(bookDockRow,'fa-window-maximize');
+            configPanel.append(bookDockRow);
+        }
         // Drag-to-move toggle
-        const dragRow = document.createElement('label'); {
+        dragRow = document.createElement('label'); {
             dragRow.classList.add('stwii--configRow');
             dragRow.title = wiT('settings.drag.hint');
             const cb = document.createElement('input'); {
@@ -1039,7 +1067,7 @@ const init = ()=>{
 
                     // If enabling for the first time and no saved position, convert current visual spot
                     const hasSaved = !!extension_settings.worldInfoInfo.triggerPos;
-                    if (cb.checked && !wasEnabled && !hasSaved) {
+                    if (cb.checked && !wasEnabled && !hasSaved && trigger.parentElement?.id !== 'extensionTopBar') {
                         materializeDefaultPosition();
                     }
                     saveSettingsDebounced();
@@ -1108,6 +1136,7 @@ const init = ()=>{
     }
 
     function keepTriggerVisible() {
+        if (trigger.parentElement?.id === 'extensionTopBar') return;
         const bounds = getVisibleBounds();
         const stored = extension_settings.worldInfoInfo?.triggerPos;
         const hasStored = Number.isFinite(stored?.left) && Number.isFinite(stored?.top);
@@ -1144,6 +1173,18 @@ const init = ()=>{
         const pw = rect.width;
         const ph = rect.height;
 
+        if (trigger.parentElement?.id === 'extensionTopBar') {
+            const x=clamp(tr.right-pw,bounds.left+margin,bounds.right-pw-margin);
+            const below=tr.bottom+margin,above=tr.top-ph-margin;
+            const y=below+ph<=bounds.bottom-margin?below:above>=bounds.top+margin?above:
+                clamp(below,bounds.top+margin,bounds.bottom-ph-margin);
+            el.style.position='fixed';
+            el.style.left=x+'px';
+            el.style.top=y+'px';
+            el.style.right='auto';
+            el.style.bottom='auto';
+            return;
+        }
         // Prefer the side of the button with room. Keep the entire panel in
         // the visible mobile viewport (including after keyboard / rotation).
         const right = tr.right + margin;
@@ -1241,7 +1282,7 @@ const init = ()=>{
     }
 
     function onPointerDown(e) {
-        if (!(extension_settings.worldInfoInfo?.drag)) return; // dragging disabled
+        if (trigger.parentElement?.id === 'extensionTopBar' || !(extension_settings.worldInfoInfo?.drag)) return; // dragging disabled
         if (e.button !== 0 && e.pointerType !== 'touch') return; // left mouse or touch
         dragging = true;
         movedEnough = false;
@@ -1331,7 +1372,7 @@ const init = ()=>{
 
     function beginGesture(e) {
         if (gesturePointerId !== null || e.button !== 0) return;
-        if (e.pointerType !== 'touch' && !extension_settings.worldInfoInfo?.drag) return;
+        if (e.pointerType !== 'touch' && (trigger.parentElement?.id === 'extensionTopBar' || !extension_settings.worldInfoInfo?.drag)) return;
         gesturePointerId = e.pointerId;
         window.addEventListener('pointermove', onGestureMove);
         window.addEventListener('pointerup', finishGesture);
@@ -1355,6 +1396,30 @@ const init = ()=>{
             e.preventDefault();
         }
     }, true);
+
+    // The same trigger (including its badge and gestures) is moved, never cloned.
+    // Only initialization, host-ready, chat changes and user toggles reach this path.
+    function syncBookDock(){
+        const bar=document.getElementById('extensionTopBar');
+        const docked=!!bar&&extension_settings.worldInfoInfo?.dockBookInTopBar===true;
+        bookDockRow.hidden=!bar;
+        dragRow.hidden=docked;
+        const target=docked?bar:document.body;
+        const changed=trigger.parentElement!==target||trigger.classList.contains('stwii--trigger-docked')!==docked;
+        if(!changed)return;
+        cancelGesture();
+        if(docked){
+            const close=document.getElementById('extensionTopBarCloseChat');
+            if(trigger.parentElement!==bar)bar.insertBefore(trigger,close?.parentElement===bar?close:null);
+        }else if(trigger.parentElement!==document.body)document.body.append(trigger);
+        trigger.classList.toggle('stwii--trigger-docked',docked);
+        trigger.classList.toggle('right_menu_button',docked);
+        for(const side of ['left','top','right','bottom'])trigger.style[side]='';
+        keepTriggerVisible();
+        // The companion owns its own button and restores it if docking is disabled.
+        globalThis.STLOTopBar?.sync?.();
+    }
+    STWII.isBookDocked=()=>trigger.isConnected&&trigger.parentElement?.id==='extensionTopBar';
 
     // One coalesced reposition per viewport change, never a full list redraw.
     let positionRepairFrame = null;
@@ -1694,6 +1759,7 @@ const init = ()=>{
         tokenFooter = null;
         syncTokenFooter();
         void updateBadge([]);
+        syncBookDock();
     };
     eventSource.on(event_types.CHAT_CHANGED, onChatChanged);
 
@@ -2781,6 +2847,7 @@ window.STWII.destroy = function() {
         eventSource.removeListener?.(generationStartEvent, beginRealGeneration);
         eventSource.removeListener?.(event_types.WORLDINFO_ENTRIES_LOADED, onWorldInfoEntriesLoaded);
         eventSource.removeListener?.(event_types.CHAT_CHANGED, onChatChanged);
+        eventSource.removeListener?.(event_types.APP_READY, syncBookDock);
         eventSource.removeListener?.(event_types.WORLD_INFO_ACTIVATED, onWorldInfoActivated);
         eventSource.removeListener?.(event_types.GENERATE_AFTER_DATA, onGenerateAfterData);
     } catch {}
@@ -2812,6 +2879,8 @@ window.STWII.destroy = function() {
         STWII.repairPositions = null;
     } catch {}
     window.STWII.initialized = false;
+    delete STWII.isBookDocked;
+    globalThis.STLOTopBar?.sync?.();
 };
 
     registerOwnedCommand(SlashCommand.fromProps({ name: 'wi-triggered',
@@ -3318,5 +3387,7 @@ window.STWII.destroy = function() {
             return wiT('command.report.done');
         },
     }));
+    syncBookDock();
+    eventSource.once(event_types.APP_READY,syncBookDock);
 };
 init();

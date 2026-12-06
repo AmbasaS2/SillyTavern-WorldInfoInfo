@@ -159,5 +159,6 @@
   "worldInfoInfo.logic.AND_ANY": "AND ANY",
   "worldInfoInfo.logic.AND_ALL": "AND ALL",
   "worldInfoInfo.logic.NOT_ANY": "NOT ANY",
-  "worldInfoInfo.logic.NOT_ALL": "NOT ALL"
+  "worldInfoInfo.logic.NOT_ALL": "NOT ALL",
+  "worldInfoInfo.settings.topbar.label": "本のボタンをチャット上部バーに表示"
 }
