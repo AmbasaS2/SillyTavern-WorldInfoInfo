@@ -4,30 +4,32 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'..','index.js'),'utf8');
-function harness(){
+function harness({withJobs=false,withName=true}={}){
     function classList(){
         const classes=new Set();
         return {contains:name=>classes.has(name),toggle(name,value){value?classes.add(name):classes.delete(name);},remove:name=>classes.delete(name)};
     }
-    let moved=0,listMoved=0,notified=0,cancelled=0,closed=0,released=0,available=true;
+    let moved=0,listMoved=0,notified=0,cancelled=0,closed=0,released=0,available=true,buttonAnchor;
     const body={id:'body',append(node){node.parentElement=this;if(node===panel)listMoved++;else moved++;}};
     const host={id:'sheld'};
     const bar={id:'extensionTopBar',parentElement:host,
-        insertBefore(node,anchor){assert.equal(anchor,close);node.parentElement=this;moved++;},
+        insertBefore(node,anchor){buttonAnchor=anchor;node.parentElement=this;moved++;},
         insertAdjacentElement(where,node){assert.equal(where,'afterend');assert.equal(node,panel);node.parentElement=this.parentElement;listMoved++;}
     };
     const close={parentElement:bar};
+    const name={parentElement:bar};
+    const jobs={parentElement:bar,nextElementSibling:withName?name:close};
     const trigger={parentElement:body,isConnected:true,style:{left:'12px'},badge:8,classList:classList()};
     const panel={id:'',parentElement:body,classList:classList(),style:{position:'fixed',left:'11px','max-width':'245px','max-height':'280px',
         removeProperty(name){delete this[name];}}};
     const ctx={trigger,panel,currentEntryList:[{uid:1}],panelNeedsRender:false,bookDockRow:{},dragRow:{},STWII:{},extension_settings:{worldInfoInfo:{triggerPos:{left:12,top:33}}},
-        document:{body,getElementById(id){return id==='extensionTopBar'?(available?bar:null):close;}},
+        document:{body,getElementById(id){return id==='extensionTopBar'?(available?bar:null):id==='stmb-jobs-topbar'?(withJobs?jobs:null):id==='extensionTopBarChatName'?(withName?name:null):id==='extensionTopBarCloseChat'?close:null;}},
         setConfigPanelOpen(open){assert.equal(open,false);closed++;},releaseListTitleSession(){released++;},
         cancelGesture(){cancelled++;},keepTriggerVisible(){},STLOTopBar:{sync(){notified++;}}};
     const start=source.indexOf('    function syncBookDock(){');
     const end=source.indexOf('    // One coalesced reposition',start);
     vm.runInNewContext(source.slice(start,end),ctx);
-    return {ctx,body,bar,host,trigger,panel,available:value=>available=value,moved:()=>moved,listMoved:()=>listMoved,
+    return {ctx,body,bar,host,trigger,panel,name,jobs,close,buttonAnchor:()=>buttonAnchor,available:value=>available=value,moved:()=>moved,listMoved:()=>listMoved,
         notified:()=>notified,cancelled:()=>cancelled,closed:()=>closed,released:()=>released};
 }
 test('only installed chat top bar exposes checkbox; same book and badge moves once and restores',()=>{
@@ -52,6 +54,18 @@ test('only installed chat top bar exposes checkbox; same book and badge moves on
     assert.equal(panel.parentElement,body);assert.equal(panel.id,'');
     assert.equal(panel.classList.contains('stwii--list-docked'),false);assert.equal(h.listMoved(),2);assert.equal(ctx.panelNeedsRender,true);
     assert.equal(ctx.extension_settings.worldInfoInfo.triggerPos.left,12);
+});
+test('docked button goes next to Memory Books, or before the chat name without it',()=>{
+    for(const options of [{withJobs:true},{withJobs:false},{withJobs:false,withName:false}]){
+        const h=harness(options);
+        h.ctx.extension_settings.worldInfoInfo.dockBookInTopBar=true;
+        h.ctx.syncBookDock();
+        assert.equal(h.buttonAnchor(),options.withJobs?h.jobs.nextElementSibling:options.withName===false?h.close:h.name);
+        assert.equal(h.moved(),1);
+        h.ctx.syncBookDock();
+        assert.equal(h.moved(),1);
+        assert.equal(h.listMoved(),1);
+    }
 });
 test('missing top bar falls back even with stored checked option; later ready can dock',()=>{
     const h=harness(),{ctx,body,bar,host,trigger,panel}=h;ctx.extension_settings.worldInfoInfo.dockBookInTopBar=true;
