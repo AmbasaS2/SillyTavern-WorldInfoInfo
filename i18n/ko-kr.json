@@ -160,5 +160,8 @@
   "worldInfoInfo.logic.AND_ALL": "AND ALL",
   "worldInfoInfo.logic.NOT_ANY": "NOT ANY",
   "worldInfoInfo.logic.NOT_ALL": "NOT ALL",
-  "worldInfoInfo.settings.topbar.label": "책 버튼을 챗탑바에 표시"
+  "worldInfoInfo.settings.topbar.label": "책 버튼을 챗탑바에 표시",
+  "worldInfoInfo.panel.dock.title": "월드인포인포",
+  "worldInfoInfo.panel.dock.entries": "{0}개",
+  "worldInfoInfo.panel.dock.messages": "대화 메시지"
 }

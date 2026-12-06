@@ -67,6 +67,9 @@ const WI_UI_EN = {
     "panel.waiting": "Checking the prompt…",
     "panel.hidden": "(hidden entries)",
     "panel.ungrouped": "Lore entries",
+    "panel.dock.title": "WorldInfo Info",
+    "panel.dock.entries": "{0} entries",
+    "panel.dock.messages": "Chat messages",
     "entry.note": "Author’s Note",
     "entry.sticky": "Sticky for {0} more rounds",
     "entry.message.one": "Message #{0}",
@@ -1433,6 +1436,8 @@ const init = ()=>{
         setConfigPanelOpen(false);
         panel.classList.remove('stwii--isActive');
         releaseListTitleSession();
+        // The next open uses the appropriate layout, without a hidden redraw.
+        if(currentEntryList.length)panelNeedsRender=true;
         cancelGesture();
         if(docked){
             const close=document.getElementById('extensionTopBarCloseChat');
@@ -1608,17 +1613,27 @@ const init = ()=>{
             tokenFooter = null;
             return;
         }
-        if (!tokenFooter || tokenFooter.parentElement !== panel) {
+        const docked=panel.id==='top_chat_stwii_lore';
+        const header=docked&&panel.firstElementChild?.classList.contains('stwii--dock-header')?panel.firstElementChild:null;
+        if(docked&&!header){
+            // Reuse the measured total once the existing title render finishes.
+            tokenFooter?.remove();
+            tokenFooter=null;
+            return;
+        }
+        const target=header??panel;
+        if (!tokenFooter || tokenFooter.parentElement !== target) {
+            tokenFooter?.remove();
             tokenFooter = document.createElement('div');
             tokenFooter.className = 'stwii--token-total';
             const value = document.createElement('span');
             value.className = 'stwii--token-total-value';
             tokenFooter.append(value);
-            panel.append(tokenFooter);
-        } else if (tokenFooter !== panel.lastElementChild) {
-            panel.append(tokenFooter);
+            target.append(tokenFooter);
+        } else if (tokenFooter !== target.lastElementChild) {
+            target.append(tokenFooter);
         }
-        tokenFooter.lastElementChild.textContent = wiT('panel.tokens.total', tokenSummary.count.toLocaleString());
+        tokenFooter.lastElementChild.textContent = wiT(docked?'panel.tokens.value':'panel.tokens.total', tokenSummary.count.toLocaleString());
     }
     function scheduleTokenSummary() {
         if (generationEvidenceLimited || !showTokenTotal() || currentEntryList.length === 0 ||
@@ -2070,6 +2085,15 @@ const init = ()=>{
         const isMes = extension_settings.worldInfoInfo?.mes ?? true;
         const titleFor = entry => titles.get(entry) ?? displayWiTitle(entry);
         panel.innerHTML = '';
+        const docked=panel.id==='top_chat_stwii_lore';
+        if(docked){
+            const header=document.createElement('div');
+            header.classList.add('stwii--dock-header');
+            const title=document.createElement('strong');
+            title.textContent=wiT('panel.dock.title');
+            header.append(title);
+            panel.append(header);
+        }
         const adminBypass = isAdmin();
 
         // Same visibility rule for title reads and the actual rendered rows.
@@ -2093,10 +2117,41 @@ const init = ()=>{
             return (entryDepth(entry)??configured??Number.MAX_SAFE_INTEGER)+(entry.position===world_info_position.ANTop?0.1:0);
         };
         for (const [world, entries] of Object.entries(grouped)) {
-            const w = document.createElement('div'); {
-                w.classList.add('stwii--world');
-                w.textContent = world;
-                panel.append(w);
+            // Group adjacent lore rows without moving message/note positions.
+            let loreRun=null;
+            const appendLoreRow=(node,counted=true)=>{
+                if(!docked){panel.append(node);return;}
+                if(!loreRun){
+                    const card=document.createElement('div');
+                    card.classList.add('stwii--dock-lore-card');
+                    const heading=document.createElement('div');
+                    heading.classList.add('stwii--world','stwii--dock-lore-heading');
+                    const name=document.createElement('span');
+                    name.textContent=world;
+                    heading.append(name);
+                    card.append(heading);
+                    panel.append(card);
+                    loreRun={card,heading,count:0};
+                }
+                loreRun.card.append(node);
+                if(counted)loreRun.count++;
+            };
+            const finishLoreRun=()=>{
+                if(loreRun?.count){
+                    const count=document.createElement('span');
+                    count.classList.add('stwii--dock-count');
+                    count.textContent=wiT('panel.dock.entries',loreRun.count);
+                    loreRun.heading.append(count);
+                }
+                loreRun=null;
+            };
+            {
+                if(!docked){
+                    const w = document.createElement('div');
+                    w.classList.add('stwii--world');
+                    w.textContent = world;
+                    panel.append(w);
+                }
                 if (!adminBypass && isGrouped && isHiddenWorld(world)) {
                     const placeholder = document.createElement('div'); {
                         placeholder.classList.add('stwii--entry');
@@ -2116,7 +2171,7 @@ const init = ()=>{
                             sticky.title = '';
                             placeholder.append(sticky);
                         }
-                        panel.append(placeholder);
+                        appendLoreRow(placeholder,false);
                     }
                     continue;
                 }
@@ -2244,11 +2299,25 @@ const init = ()=>{
                             if (entry.type == 'wi') {
                                 const entryStrategy = getStrategy(entry);
                                 strat.textContent = strategy[entryStrategy];
+                                if(docked&&(entryStrategy==='normal'||entryStrategy==='constant')){
+                                    strat.classList.add('stwii--dock-dot','stwii--dock-dot-'+entryStrategy);
+                                }
                                 if (entryStrategy === 'jev') {
                                     strat.setAttribute('role', 'img');
                                     strat.setAttribute('aria-label', wiT('reader.reason.jev'));
                                 }
                             } else if (entry.type == 'mes') {
+                                if(docked){
+                                    const caption=document.createElement('div');
+                                    caption.classList.add('stwii--dock-message-label');
+                                    const icon=document.createElement('i');
+                                    icon.classList.add('fa-solid','fa-fw','fa-comments');
+                                    icon.setAttribute('aria-hidden','true');
+                                    const text=document.createElement('span');
+                                    text.textContent=wiT('panel.dock.messages');
+                                    caption.append(icon,text);
+                                    e.append(caption);
+                                }
                                 strat.textContent = wiT('entry.message.count', entry.count);
                             } else if (entry.type == 'note') {
                                 strat.classList.add('fa-solid', 'fa-fw', 'fa-note-sticky');
@@ -2296,7 +2365,10 @@ const init = ()=>{
                             sticky.title = wiT('entry.sticky', entry.sticky);
                             e.append(sticky);
                         }
-                        panel.append(e);
+                        if(docked&&(entry.type==='mes'||entry.type==='note')){
+                            finishLoreRun();
+                            panel.append(e);
+                        }else appendLoreRow(e,entry.type==='wi');
                     }
                 }
                 if (!adminBypass && !isGrouped && hadHidden) {
@@ -2318,9 +2390,10 @@ const init = ()=>{
                             sticky.title = '';
                             placeholder.append(sticky);
                         }
-                        panel.append(placeholder);
+                        appendLoreRow(placeholder,false);
                     }
                 }
+                finishLoreRun();
             }
         }
         syncTokenFooter();
