@@ -150,7 +150,7 @@ Identical text in another position or transformed text can make exact identifica
 - [ ] **Show injected lore token total:**<br />Estimates lore tokens when the list is opened after generation.<br />Default: Off
 - [ ] **View original text:**<br />Shows original list titles and original titles and bodies in the built-in reader.<br />Default: Off
 - [ ] **Link Lorebook Library:**<br />Opens the entry in the independent library of the compatible Lorebook Manager fork instead of the default floating reader.<br />Default: Off
-- [ ] **Show book button in Chat Top Bar:**<br />Moves the existing book button and its verified-entry badge into Chat Top Bar. Only available when that extension is present. Click for the separate lore list; right-click or long-press for settings and Lore Insight.<br />Default: Off<br />With a compatible STLO version, docking suppresses its redundant top-bar shortcut; its budget/Jev report remains in its own settings.
+- [ ] **Show book button in Chat Top Bar:**<br />Moves the existing book button and its verified-entry badge into Chat Top Bar. Only available when that extension is present. Click to expand the lore list in a full-width drawer immediately below Chat Top Bar, like Memory Books; right-click or long-press for settings and Lore Insight.<br />Default: Off<br />With a compatible STLO version, docking suppresses its redundant top-bar shortcut; its budget/Jev report remains in its own settings.
 - [ ] **Allow dragging the book button:**<br />Lets you move the floating book button wherever you like. Available when the book is not docked.<br />Default: Off
 
 - **View Lore Insight:**<br />Opens a separate window showing verified inserted lore, token estimates, verified omissions, and the count and details of entries whose insertion is unverified. (See ④ below!)
@@ -487,7 +487,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 - [ ] <b>주입 로어 토큰 합계 표시 (Show injected lore token total):</b><br />답변 종료 후 목록을 열 때 로어 토큰의 근사값을 계산합니다.<br />기본값: 꺼짐
 - [ ] <b>원문으로 보기 (View original text):</b><br />목록 제목과 기본 열람창의 제목과 본문을 원문으로 표시합니다.<br />기본값: 꺼짐
 - [ ] <b>로어북 서가 연동 (Link Lorebook Library):</b><br />기본 플로팅 대신 호환 로어북 매니저 포크의 독립 서재에서 해당 항목을 엽니다.<br />기본값: 꺼짐
-- [ ] <b>책 버튼을 챗탑바에 표시:</b><br />챗탑바가 있으면 기존 책 버튼과 주입 확인 배지를 옮깁니다. 클릭하면 독립 목록, 우클릭·길게 누르면 설정과 로어 인사이트를 열 수 있습니다.<br />기본값: 꺼짐<br />호환되는 STLO와 함께 사용하면 도킹 중 STLO의 챗탑바 바로가기만 사라지고, 예산·Jev 실행 결과는 STLO 설정에 유지됩니다.
+- [ ] <b>책 버튼을 챗탑바에 표시:</b><br />챗탑바가 있으면 기존 책 버튼과 주입 확인 배지를 옮깁니다. 클릭하면 메모리북처럼 챗탑바 바로 아래에 채팅 영역 너비의 로어 목록 패널이 펼쳐집니다. 우클릭·길게 누르면 설정과 로어 인사이트를 열 수 있습니다.<br />기본값: 꺼짐<br />호환되는 STLO와 함께 사용하면 도킹 중 STLO의 챗탑바 바로가기만 사라지고, 예산·Jev 실행 결과는 STLO 설정에 유지됩니다.
 - [ ] <b>책 버튼 드래그 허용 (Allow dragging the book button):</b><br />플로팅 책 버튼을 원하는 위치로 이동할 수 있습니다. 챗탑바에 표시 중이면 이 옵션은 숨깁니다.<br />기본값: 꺼짐
 
 - <b>로어 인사이트 보기 (View Lore Insight):</b><br />최근 롤플에서 확인된 주입 로어와 토큰 추정량, 확인된 미주입 항목과 주입 미확인 수 및 상세 목록을 보여 주는 별도 창입니다. (아래 ④ 참고!)
