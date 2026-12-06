@@ -160,5 +160,8 @@
   "worldInfoInfo.logic.AND_ALL": "AND ALL",
   "worldInfoInfo.logic.NOT_ANY": "NOT ANY",
   "worldInfoInfo.logic.NOT_ALL": "NOT ALL",
-  "worldInfoInfo.settings.topbar.label": "本のボタンをチャット上部バーに表示"
+  "worldInfoInfo.settings.topbar.label": "本のボタンをチャット上部バーに表示",
+  "worldInfoInfo.panel.dock.title": "WorldInfo Info",
+  "worldInfoInfo.panel.dock.entries": "{0}件",
+  "worldInfoInfo.panel.dock.messages": "会話メッセージ"
 }

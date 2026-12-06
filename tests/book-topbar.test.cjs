@@ -20,7 +20,7 @@ function harness(){
     const trigger={parentElement:body,isConnected:true,style:{left:'12px'},badge:8,classList:classList()};
     const panel={id:'',parentElement:body,classList:classList(),style:{position:'fixed',left:'11px','max-width':'245px','max-height':'280px',
         removeProperty(name){delete this[name];}}};
-    const ctx={trigger,panel,bookDockRow:{},dragRow:{},STWII:{},extension_settings:{worldInfoInfo:{triggerPos:{left:12,top:33}}},
+    const ctx={trigger,panel,currentEntryList:[{uid:1}],panelNeedsRender:false,bookDockRow:{},dragRow:{},STWII:{},extension_settings:{worldInfoInfo:{triggerPos:{left:12,top:33}}},
         document:{body,getElementById(id){return id==='extensionTopBar'?(available?bar:null):close;}},
         setConfigPanelOpen(open){assert.equal(open,false);closed++;},releaseListTitleSession(){released++;},
         cancelGesture(){cancelled++;},keepTriggerVisible(){},STLOTopBar:{sync(){notified++;}}};
@@ -41,15 +41,16 @@ test('only installed chat top bar exposes checkbox; same book and badge moves on
     assert.equal(panel.parentElement,host);assert.equal(panel.id,'top_chat_stwii_lore');
     assert.equal(panel.classList.contains('stwii--list-docked'),true);
     assert.equal(panel.classList.contains('stwii--isActive'),false);
+    assert.equal(ctx.panelNeedsRender,true);ctx.panelNeedsRender=false;
     assert.equal(panel.style.position,undefined);assert.equal(panel.style['max-width'],undefined);
     assert.equal(h.listMoved(),1);assert.equal(h.released(),1);
     ctx.syncBookDock();assert.equal(h.notified(),1);assert.equal(h.moved(),1);assert.equal(h.closed(),1);
-    assert.equal(h.listMoved(),1);assert.equal(h.released(),1);
+    assert.equal(h.listMoved(),1);assert.equal(h.released(),1);assert.equal(ctx.panelNeedsRender,false);
     ctx.extension_settings.worldInfoInfo.dockBookInTopBar=false;
     ctx.syncBookDock();assert.equal(trigger.parentElement,body);assert.equal(ctx.dragRow.hidden,false);
     assert.equal(ctx.STWII.isBookDocked(),false);assert.equal(h.notified(),2);assert.equal(h.closed(),2);
     assert.equal(panel.parentElement,body);assert.equal(panel.id,'');
-    assert.equal(panel.classList.contains('stwii--list-docked'),false);assert.equal(h.listMoved(),2);
+    assert.equal(panel.classList.contains('stwii--list-docked'),false);assert.equal(h.listMoved(),2);assert.equal(ctx.panelNeedsRender,true);
     assert.equal(ctx.extension_settings.worldInfoInfo.triggerPos.left,12);
 });
 test('missing top bar falls back even with stored checked option; later ready can dock',()=>{
