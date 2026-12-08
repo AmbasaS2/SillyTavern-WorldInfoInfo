@@ -1,3 +1,4 @@
+import { slothDebug, mountSlothDebugPanel, copySlothDebugText } from './slothDebug.mjs';
 import { chat, chat_metadata, event_types, eventSource, main_api, extension_prompts, saveSettingsDebounced, getCurrentChatId } from '../../../../script.js';
 import { translate as stTranslate } from '../../../i18n.js';
 import { metadata_keys } from '../../../authors-note.js';
@@ -262,6 +263,7 @@ async function openActiveEntry(world, uid) {
         throw new WiNavigationError('nav.entryUnavailable');
     } catch (error) {
         if (!(error instanceof WiNavigationError)) {
+            typeof slothDebug !== "undefined" && slothDebug.record('lore.open.failed', null, 'warning');
             console.warn('[WorldInfo Info] Could not open lore entry', error);
         }
         toastr.warning(wiT(error instanceof WiNavigationError ? error.key : 'nav.unexpected'), slothToastTitle());
@@ -1100,6 +1102,7 @@ const init = ()=>{
             STWII.loreInsight?.open();
         });
         configPanel.append(insightButton);
+        typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(configPanel, slothDebug);
         document.body.append(configPanel);
         STWII.trigger = trigger; STWII.panel = panel; STWII.configPanel = configPanel;
     }
@@ -1918,6 +1921,7 @@ const init = ()=>{
                 .map(ev=>jevIds.has(String(ev.world)+':'+String(ev.uid))
                     ?{...ev,jevConfirmed:true,logic:'JEV',reason:'jev',primary:null,secondary:[],vectorConfirmed:false}:ev);
             const reportComplete=complete&&capture?.rows.length===candidates.length&&hasCompleteEvidence(capture,verifiedRows);
+            typeof slothDebug !== "undefined" && slothDebug.record(reportComplete ? 'injection.verified' : 'injection.incomplete', { candidates: candidates.length, injected: included.length, complete: reportComplete, truncated: capture?.truncated === true, promptLimited: capture?.promptLimited === true });
             const originalLoops=build?.loopEntryIds;
             const loopEntryIds=Array.isArray(originalLoops)&&originalLoops.every(Array.isArray)
                 ?originalLoops.map(group=>group.filter(id=>ids.has(id))):[];
@@ -1926,7 +1930,7 @@ const init = ()=>{
                 loopCounts:loopEntryIds.map(group=>group.length),loopEntryIds,incomplete:!reportComplete,
             };
             try{persistReport(chat_metadata,lastLiveReport,reportComplete);}
-            catch(error){console.warn('🦥 WorldInfo Info','[WorldInfo Info] Report storage failed; previous metadata retained',error);}
+            catch(error){typeof slothDebug !== "undefined" && slothDebug.error('report.storage.failed',error);console.warn('🦥 WorldInfo Info','[WorldInfo Info] Report storage failed; previous metadata retained',error);}
         }
         try{
             if(insightCapture)STWII.loreInsight?.finish(insightCapture,complete,main_api==='openai'
