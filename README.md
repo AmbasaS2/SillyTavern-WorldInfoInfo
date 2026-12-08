@@ -380,15 +380,7 @@ See [development and verification notes](docs/lore-insight-v1.md) for release hi
 
 <a id="-월드인포인포"></a>
 
-### Debug logs
-
-Click the **Debug logs** button at the bottom of the mini settings menu if something goes wrong.
-
-It opens in a separate SillyTavern popup without expanding the settings panel.
-
-Filter by level or refresh the list. Copy logs copies all records, even when a filter is active.
-
-Up to 200 records are kept in memory and cleared on page reload. Chat text, prompts and API keys are not logged.
+> If you encounter an error, please copy the debug log and send it to me.
 
 <a name="korean"></a>
 
@@ -671,14 +663,4 @@ This project retains the GNU Affero General Public License v3.0. See [LICENSE](.
 
 For release history, verified host-test scope, limitations and rollback points, see [Lore Insight development and verification notes](docs/lore-insight-v1.md).
 
-### 디버그 로그
-
-미니 설정 메뉴 맨 아래에 있는 **디버그 로그** 버튼을 눌러주세요.
-
-설정창 안에서 펼쳐지지 않고 실리태번의 별도 팝업으로 열립니다.
-
-일반, 경고, 오류 중 필요한 기록을 골라 보세요.<br />
-새로고침으로 최신 기록을 확인하고, 로그 복사로 전체 기록을 공유할 수 있습니다.
-
-최대 200건만 페이지 메모리에 남으며 새로고침하면 사라집니다.<br />
-대화 원문, 프롬프트, API 키는 기록하지 않습니다.
+> 오류가 생기면 디버그 로그를 복사해서 제보해 주세요.
