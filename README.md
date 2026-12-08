@@ -33,15 +33,14 @@ This fork uses the same internal identifier as the existing WorldInfo Info. Remo
 
 ## ⚡ Quick start
 
-Roleplay as usual and the book button will show the number of lore entries verified as inserted.<br />
-Open the book and tap the entry you're curious about. That's it!
+1. Roleplay as usual.
+2. Tap the book button to see the lore verified as inserted in the current reply.
+3. Tap an entry's title to read it. That's it!
 
-Want to know why an entry actually activated?<br />
-Right-click the book (long-press on mobile) and select **View Lore Insight**!
+**Wonder why saved lore didn't go in?**<br />
+Right-click the book (long-press on mobile) → **View Lore Insight**!
 
 ## 📖 How to use
-
-> These illustrations are based on the actual UI structure, not screenshots. Lorebooks and values are examples.
 
 ### ① Send a chat message and open the book
 
@@ -51,7 +50,7 @@ The number is the **count of verified inserted lore entries** for this normal RP
 
 Tap the book button to open the list of verified inserted lore.
 
-<img src="assets/readme/final/en/wii-ui-activated-lore-mobile-wide.svg" width="560" alt="Floating book and verified lore" />
+<img src="assets/readme/final/en/wii-ui-activated-lore-mobile-wide.svg" width="480" alt="Floating book and verified lore" />
 
 **Using Chat Top Bar?**<br />
 Enable **Show book button in Chat Top Bar** in the book settings.<br />
@@ -59,7 +58,7 @@ Click the book to open a drawer directly below the bar.<br />
 Lorebooks, chat messages and Author’s Note appear in separate cards without changing the injection order.<br />
 The completed token estimate appears at the top when token display is enabled.
 
-<img src="assets/readme/final/en/wii-docked-lore-mobile.svg" width="360" alt="Mobile example of the docked lore drawer" />
+<img src="assets/readme/final/en/wii-docked-lore-mobile.svg" width="480" alt="Mobile example of the docked lore drawer" />
 
 #### What you can see in the list
 
@@ -84,16 +83,16 @@ The completed token estimate appears at the top when token display is enabled.
 
 ### ② Tap the lore entry you're curious about
 
-By default, tapping an entry title opens a read-only reader over the chat.<br />
-You can see its title, the actual activation reason recorded this time, and its Markdown-rendered body (which means it looks nice).
+Tap a lore title to open a read-only reader over the chat.<br />
+Read the entry and see why it actually activated this time. Markdown makes it look nice!
 
-The reader shows the full currently stored lore entry.<br />
-Even if STLO's partial injection feature inserted only part of the body, the reader displays the full stored text.
+The reader shows the full currently stored text.<br />
+If Jev partial injection is enabled, check STLO Search results to see the excerpt actually used.
 
 Drag the reader's header to move it.<br />
 Desktop and mobile positions are remembered separately.
 
-<img src="assets/readme/final/en/wii-ui-lore-reader-mobile-wide.svg" width="560" alt="Lore reader" />
+<img src="assets/readme/final/en/wii-ui-lore-reader-mobile-wide.svg" width="480" alt="Lore reader" />
 
 #### 🌐 Already translated the lore with a supported extension?
 
@@ -151,7 +150,7 @@ Identical text in another position or transformed text can make exact identifica
 📱 On mobile, **long-press** it to open the settings menu.<br />
 Tap outside the menu to close it.
 
-<img src="assets/readme/final/en/wii-docked-settings-mobile.svg" width="360" alt="Compact book settings example with Chat Top Bar enabled" />
+<img src="assets/readme/final/en/wii-docked-settings-mobile.svg" width="480" alt="Compact book settings example with Chat Top Bar enabled" />
 
 - [ ] **Group by lorebook:**<br />Groups activated lore by lorebook.<br />Default: On
 - [ ] **Show in injection order:**<br />Sorts by injection position and order.<br />When off, sorts by title.<br />Default: On
@@ -176,7 +175,7 @@ Enter `/wi-position-reset` in the chat input to reset the book button's position
 > Message groups display a count such as **3 msgs**.<br />
 > Author's Note is labeled **Author's Note**.
 
-<img src="assets/readme/final/en/wii-ui-message-count-mobile-wide.svg" width="560" alt="Chat message positions" />
+<img src="assets/readme/final/en/wii-ui-message-count-mobile-wide.svg" width="480" alt="Chat message positions" />
 
 ---
 
@@ -188,7 +187,7 @@ Once the pre-send request check is complete, you can open it even while the repl
 Opening the window automatically estimates tokens.<br />
 No separate AI call is made. (It doesn't calculate tokens for a window you haven't opened!)
 
-<img src="assets/readme/final/en/wii-ui-lore-insight-mobile-wide.svg" width="560" alt="Lore Insight" />
+<img src="assets/readme/final/en/wii-ui-lore-insight-mobile-wide.svg" width="480" alt="Lore Insight" />
 
 #### What can I see?
 
@@ -202,13 +201,13 @@ The token count of the combined bodies can differ from the sum of individual est
 
 #### "Why didn't this lore get inserted?"
 
-<img src="assets/readme/final/en/wii-ui-lore-insight-details-mobile-wide.svg" width="560" alt="Insertion evidence and omission reasons" />
+<img src="assets/readme/final/en/wii-ui-lore-insight-details-mobile-wide.svg" width="480" alt="Insertion evidence and omission reasons" />
 
-> **Inserted lore**<br />Entries verified as inserted in the request immediately before sending.
+> **Inserted lore**<br />Lore verified as included in this reply's request.
 
 > **Activated but not inserted**<br />Entries that activated but were verified as omitted, for example because the preset insertion section was disabled or the entry was excluded during input assembly.
 
-> **Insertion unverified**<br />When the insertion route or evidence is insufficient, the count and a collapsed detail list are shown.<br />**Unverified does not mean not inserted!**
+> **Insertion unverified**<br />There isn't enough evidence to tell whether the lore went in. **That does not mean it was excluded!** Check the count and collapsed details.
 
 > **Lore that never activated**<br />This extension focuses on verifying insertion of activated entries.<br />Entries that never activated are not listed individually.
 
@@ -221,10 +220,11 @@ You can inspect the recorded evidence for confirmed insertions and omissions. Di
 When the relevant records are available, Jev entries can show the **candidate route, selection score, and budget acceptance**.<br />
 These are Jev's recorded selection results, not new explanations made up by AI.
 
-Individual measurements of identical text using the same tokenizer can be shared, and verified insertion evidence is passed to the STLO report.<br />
-The basic features still work when the extensions are used separately.
+The two extensions share verified insertion records and compatible token measurements.<br />
+Use STLO to check Jev decisions and budgets, and WorldInfo Info to check actual insertion and activation reasons. Both work independently.
 
-#### A little ketchup confession, insurance-policy edition
+<details>
+<summary>💡 A little ketchup confession, insurance-policy edition</summary>
 
 Token counts are estimates of the text confirmed in SillyTavern immediately before sending.<br />
 They are not the provider's actual billed token counts.<br />
@@ -235,7 +235,7 @@ Unmeasured does not mean zero.<br />
 Closing the window stops further counting.<br />
 Starting a new RP generation, switching chats, or changing the tokenizer prevents previous measurements from being mixed in...
 
-^^
+</details>
 
 ---
 
@@ -407,13 +407,14 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ## ⚡ 간단 사용 설명
 
-평소처럼 롤플을 하면 책 버튼에 주입이 확인된 로어 수가 표시됩니다.<br />책 버튼을 누른 뒤 궁금한 로어의 제목을 누르면 끝!
+1. 평소처럼 롤플하세요.
+2. 책 버튼을 누르면 이번 답변에 들어간 것으로 확인된 로어 목록이 열립니다.
+3. 궁금한 제목을 누르면 내용을 바로 읽을 수 있어요.
 
-실제 발동 조건이 궁금하다면?<br />책 버튼을 우클릭(모바일은 꾹 누르기)한 뒤 <b>로어 인사이트 보기</b>를 선택하세요!
+<b>저장한 로어가 왜 안 들어갔는지 궁금하다면?</b><br />
+책 버튼 우클릭(모바일은 길게 누르기) → <b>로어 인사이트 보기</b>!
 
 ## 📖 사용 설명서
-
-> 안내 이미지는 실제 UI 구조를 바탕으로 만든 예시 그림입니다. 로어북과 수치는 예시입니다.
 
 ### ① 채팅 보내고 책 버튼 누르기
 
@@ -421,7 +422,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 책 버튼을 누르면 주입이 확인된 로어의 목록이 열립니다.
 
-<img src="assets/readme/final/ko/ko-medium-four-ui-activated-lore-mobile-wide.svg" width="560" alt="플로팅 책 버튼과 주입 로어 목록" />
+<img src="assets/readme/final/ko/ko-medium-four-ui-activated-lore-mobile-wide.svg" width="480" alt="플로팅 책 버튼과 주입 로어 목록" />
 
 <b>챗탑바를 쓴다면?</b><br />
 책 버튼 설정에서 <b>책 버튼을 챗탑바에 표시</b>를 켜세요.<br />
@@ -429,7 +430,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 로어북과 대화 메시지, 작가 노트는 기존 주입 순서를 유지한 채 콜아웃으로 구분됩니다.<br />
 토큰 합계 표시를 켰다면 계측이 끝난 값이 목록 상단에 표시됩니다.
 
-<img src="assets/readme/final/ko/wii-docked-lore-mobile.svg" width="360" alt="챗탑바 로어 목록 모바일 예시" />
+<img src="assets/readme/final/ko/wii-docked-lore-mobile.svg" width="480" alt="챗탑바 로어 목록 모바일 화면" />
 
 #### 목록에서 확인할 수 있는 것
 
@@ -449,13 +450,15 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 ### ② 궁금한 로어 제목 누르기
 
-항목 제목을 누르면 기본적으로 채팅 위에 읽기 전용 열람창이 열립니다.<br />로어 제목, 이번에 기록된 실제 발동 이유, 마크다운으로 렌더링된 본문(예쁘다는 뜻)을 확인할 수 있습니다.
+로어 제목을 누르면 채팅 위에 읽기 전용 열람창이 열립니다.<br />
+로어의 본문과 이번에 왜 발동했는지를 읽을 수 있어요. 마크다운으로 예쁘게 표시합니다!
 
-열람창에서는 현재 저장된 로어의 전체 본문을 읽을 수 있습니다. STLO의 부분 주입 기능으로 본문 일부만 주입되었더라도 열람창에는 전체 본문이 표시됩니다.
+열람창은 현재 저장된 원문 전체를 보여 줍니다.<br />
+Jev의 부분 주입을 켰다면 실제로 발췌한 부분은 STLO 검색 결과에서 확인하세요.
 
 열람창 헤더를 드래그하면 위치를 옮길 수 있고, 모바일과 PC의 위치를 각각 기억합니다.
 
-<img src="assets/readme/final/ko/ko-medium-wii-reader-mobile-wide.svg" width="560" alt="로어 열람창" />
+<img src="assets/readme/final/ko/ko-medium-wii-reader-mobile-wide.svg" width="480" alt="로어 열람창" />
 
 #### 🌐 이미 특정 확장을 통해 번역한 로어라면?
 
@@ -469,7 +472,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 #### ‘이 로어의 발동 이유가 정확히 뭐지?’ (= 이 확장을 포크한 이유)
 
-목록의 아이콘은 로어에 저장된 발동 방식을 나타냅니다.<br />열람창의 발동 이유는 이번 생성에서 기록된 <b>실제 원인</b>입니다.
+목록의 아이콘은 설정한 발동 방식, 열람창의 발동 이유는 이번에 실제로 불러온 이유입니다.
 
 예를 들어 벡터화로 설정한 로어가 이번에는 키워드가 일치해서 발동할 수도 있습니다.<br />목록의 아이콘과 열람창의 발동 이유가 다른 것은 이 때문입니다.
 
@@ -500,7 +503,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 🖥️ PC에서는 책 버튼을 <b>우클릭</b>,<br />📱 모바일에서는 <b>길게 누르기</b> 하면 설정 메뉴가 열립니다.<br />
 메뉴 바깥을 누르면 닫힙니다.
 
-<img src="assets/readme/final/ko/wii-docked-settings-mobile.svg" width="360" alt="챗탑바를 켠 책 버튼 설정 예시" />
+<img src="assets/readme/final/ko/wii-docked-settings-mobile.svg" width="480" alt="챗탑바를 켠 책 버튼 설정 예시" />
 
 - [ ] <b>로어북별로 묶기 (Group by lorebook):</b><br />활성 로어를 로어북별로 묶습니다.<br />기본값: 켜짐
 - [ ] <b>주입 순서대로 표시 (Show in injection order):</b><br />주입 위치와 순서를 기준으로 정렬합니다.<br />끄면 제목순으로 표시합니다.<br />기본값: 켜짐
@@ -522,7 +525,7 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 >
 > 책 구분 없이 로어의 주입 위치와 대화 메시지 사이의 배치를 볼 수 있어요.<br />메시지 묶음은 <b>3개</b> 같은 숫자로 표시됩니다.<br />Author’s Note는 <b>작가 노트</b>로 표시해요.
 
-<img src="assets/readme/final/ko/ko-medium-wii-message-count-mobile-wide.svg" width="560" alt="메시지 위치 표시 예시" />
+<img src="assets/readme/final/ko/ko-medium-wii-message-count-mobile-wide.svg" width="480" alt="메시지 위치 표시 예시" />
 
 ---
 
@@ -530,14 +533,15 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 책 버튼을 우클릭(모바일은 꾹 누르기)한 뒤 <b>로어 인사이트 보기</b>를 선택하세요!
 
-실제 전송 직전 요청 확인이 끝나면 답변이 생성되는 중에도 열 수 있습니다.<br />창을 열면 토큰을 자동으로 추정해 줍니다.<br />별도 AI 호출은 없어요. (열지도 않은 창 때문에 매번 토큰을 계산하지 않습니다!)
+이번 롤플의 주입 확인이 끝났다면 답변 생성 중에도 열 수 있어요.<br />
+토큰은 창을 열 때 계산합니다. 별도 AI 요청은 없습니다!
 
-<img src="assets/readme/final/ko/ko-medium-four-ui-lore-insight-mobile-wide.svg" width="560" alt="로어 인사이트" />
+<img src="assets/readme/final/ko/ko-medium-four-ui-lore-insight-mobile-wide.svg" width="480" alt="로어 인사이트" />
 
 #### 뭘 확인할 수 있나요?
 
-- <b>확인된 주입 로어:</b> 실제 삽입 확인 항목 수
-- <b>확인된 로어 토큰 추정량:</b> 확인된 본문을 합쳐 계산한 토큰
+- <b>확인된 주입 로어:</b> 이번 답변에 실제로 들어간 것으로 확인된 항목 수
+- <b>확인된 로어 토큰 추정량:</b> 실제로 들어간 로어의 예상 분량
 - <b>전체 입력 대비 확인된 로어 비중:</b> 수집된 전체 입력 텍스트 중 확인된 로어의 대략적인 비중
 - <b>로어북별 / 발동 방식별:</b> 각 책과 기록된 발동 원인이 차지하는 항목 수와 토큰
 - <b>주입된 로어:</b> 펼치면 항목마다 발동 이유와 개별 토큰 추정량을 볼 수 있어요.
@@ -546,15 +550,15 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 #### ‘아니, 이 로어는 왜 안 들어갔지?’
 
-<img src="assets/readme/final/ko/ko-medium-wii-insight-details-mobile-wide.svg" width="560" alt="주입 근거와 제외 이유" />
+<img src="assets/readme/final/ko/ko-medium-wii-insight-details-mobile-wide.svg" width="480" alt="주입 근거와 제외 이유" />
 
-> **주입된 로어**<br />실제 전송 직전 요청에 삽입된 것이 확인된 항목.
+> **주입된 로어**<br />이번 답변에 들어간 것이 확인된 로어.
 
-> **발동했지만 주입되지 않은 로어**<br />발동은 했는데 프리셋의 삽입 구역이 꺼져 있거나 입력 구성 중 제외된 것이 확인된 항목.
+> **발동했지만 주입되지 않은 로어**<br />조건은 맞았지만 실제 요청에서 제외된 것이 확인된 로어. 예를 들어 해당 삽입 구역이 꺼진 경우.
 
-> **주입 여부 미확인**<br />삽입 경로나 근거가 부족한 경우 개수와 접힌 상세 목록을 표시합니다.<br /><b>미확인은 미주입이라는 뜻이 아니에요!</b>
+> **주입 여부 미확인**<br />들어갔는지 판단할 기록이 부족한 로어.<br /><b>빠졌다는 뜻이 아니에요!</b> 개수와 접힌 상세 목록을 확인하세요.
 
-> **발동하지 않은 로어**<br />이 확장은 발동한 항목의 실제 주입 확인에 집중합니다.<br />처음부터 발동하지 않은 항목은 개별 목록에 표시하지 않습니다.
+> **발동하지 않은 로어**<br />처음부터 발동하지 않은 항목은 이 목록에 나타나지 않습니다.
 
 밑줄이 있는 짧은 용어나 발동 아이콘을 눌러 보세요.<br />무슨 뜻인지 설명이 펼쳐집니다.<br />확인된 주입과 제외 항목의 기록된 근거를 확인할 수 있으며, 표시 한도와 기록 범위가 적용됩니다.
 
@@ -562,11 +566,15 @@ https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo
 
 게으름뱅이 로어북 예산관리기(STLO 포크)와 월드인포인포를 함께 사용하면 Jev 항목에서 해당 기록이 제공되는 경우 <b>후보 경로, 선택 점수, 예산 통과 여부</b>도 확인할 수 있어요.<br />Jev가 직접 반환한 선택 기록이며, AI가 이유를 새로 지어내는 기능은 아닙니다.
 
-동일한 문자열과 토크나이저의 개별 계측을 공유하고, 실제 요청에서 확인한 주입 근거를 게으름뱅이 로어북 예산관리기(STLO 포크)의 보고서로 전달합니다.<br />두 확장을 따로 써도 기본 기능은 그대로예요.
+두 확장이 같은 주입 확인 기록과 호환되는 토큰 계측 결과를 사용해요.<br />
+STLO에서는 Jev 판정과 예산을, 월드인포인포에서는 실제 주입과 발동 이유를 확인하면 됩니다. 둘 다 단독으로도 쓸 수 있어요.
 
-#### 보험 약관 같은 케챱 고백
+<details>
+<summary>💡 보험 약관 같은 케챱 고백</summary>
 
-토큰은 실리태번에서 전송 직전 확인한 본문의 추정치입니다.<br />공급자가 실제로 청구하는 토큰 수는 아닙니다.<br />이후 변형되는 요청이나 확인 근거가 없는 요청 경로까지 보장하지는 않습니다.<br />숨겨진 로어를 볼 권한이 없는 경우 전체 비중은 계산하지 않습니다.<br />한도에 도달한 계측은 미계측으로 남습니다.<br />미계측은 0이 아닙니다.<br />창을 닫으면 추가 계산을 멈춥니다.<br />새 롤플을 시작하거나 채팅을 전환하거나 토크나이저를 변경할 때는 지난 계측이 섞이지 않도록 처리합니다...<br /><br />\^\^
+토큰은 실리태번에서 전송 직전 확인한 본문의 추정치입니다.<br />공급자가 실제로 청구하는 토큰 수는 아닙니다.<br />이후 변형되는 요청이나 확인 근거가 없는 요청 경로까지 보장하지는 않습니다.<br />숨겨진 로어를 볼 권한이 없는 경우 전체 비중은 계산하지 않습니다.<br />한도에 도달한 계측은 미계측으로 남습니다.<br />미계측은 0이 아닙니다.<br />창을 닫으면 추가 계산을 멈춥니다.<br />새 롤플을 시작하거나 채팅을 전환하거나 토크나이저를 변경할 때는 지난 계측이 섞이지 않도록 처리합니다요.
+
+</details>
 
 ---
 
