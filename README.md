@@ -380,7 +380,7 @@ See [development and verification notes](docs/lore-insight-v1.md) for release hi
 
 <a id="-월드인포인포"></a>
 
-> If you encounter an error, please copy the debug log and send it to me.
+> 🐞 If you encounter an error, open **Debug logs** at the bottom of the book button's mini settings menu, copy the log and send it to me.
 
 <a name="korean"></a>
 
@@ -663,4 +663,4 @@ This project retains the GNU Affero General Public License v3.0. See [LICENSE](.
 
 For release history, verified host-test scope, limitations and rollback points, see [Lore Insight development and verification notes](docs/lore-insight-v1.md).
 
-> 오류가 생기면 디버그 로그를 복사해서 제보해 주세요.
+> 🐞 오류가 생기면 책 버튼의 미니 설정 메뉴 맨 아래의 **디버그 로그** 버튼에서 로그를 복사해 제보해 주세요.
