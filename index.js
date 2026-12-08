@@ -1102,7 +1102,7 @@ const init = ()=>{
             STWII.loreInsight?.open();
         });
         configPanel.append(insightButton);
-        typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(configPanel, slothDebug);
+        typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(configPanel, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),beforeOpen:()=>setConfigPanelOpen(false)});
         document.body.append(configPanel);
         STWII.trigger = trigger; STWII.panel = panel; STWII.configPanel = configPanel;
     }

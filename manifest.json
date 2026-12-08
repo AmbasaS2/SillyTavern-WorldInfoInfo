@@ -7,7 +7,7 @@
     "generate_interceptor": "stwii_beginWorldInfoCapture",
     "css": "style.css",
     "author": "aikohanasaki",
-    "version": "1.7.1-ambasa.36",
+    "version": "1.7.1-ambasa.37",
     "homePage": "https://github.com/AmbasaS2/SillyTavern-WorldInfoInfo",
     "description": "Display world information such as title, lorebook, and activation strategy in the chat interface.",
     "i18n": {
