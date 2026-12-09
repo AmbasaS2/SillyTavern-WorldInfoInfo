@@ -8,6 +8,17 @@ export function loreRoute(entry,outlet=entry.position===7){
     return 'position:'+entry.position;
 }
 
+// The host substitutes macros before WORLD_INFO_ACTIVATED. Its Regex engine
+// returns an empty string unchanged and its assembler skips empty output.
+// For a nonempty input, only a host-observed skip of the exact entry is proof.
+// Keep these rows in the capture for completeness, but not in native blocks.
+export function isNativeOmitted(row){
+    return row.native===true&&(row.text===''||row.entry.stwiiNativeOmitted===true);
+}
+export function nativeProofRows(capture){
+    return capture.rows.filter(row=>!isNativeOmitted(row));
+}
+
 export function completeLoreGroup(capture,rows,additionalRoutes=[]){
     if(!capture.incompleteRoutes)return !capture.truncated&&capture.observed===capture.rows.length;
     return additionalRoutes.every(route=>!capture.incompleteRoutes.has(route))&&
@@ -150,7 +161,7 @@ export function buildStructuredProof(capture,info){
         }
         for(const [position,identifier] of [[info.beforePosition,'worldInfoBefore'],[info.afterPosition,'worldInfoAfter']]){
             if(!Number.isInteger(position))continue;
-            const group=capture.rows.filter(row=>row.entry.position===position&&!row.outlet&&row.text.length>0);
+            const group=nativeProofRows(capture).filter(row=>row.entry.position===position&&!row.outlet&&row.text.length>0);
             if(!completeLoreGroup(capture,group))continue;
             const collections=root.filter(item=>item?.identifier===identifier);
             if(collections.length!==1)continue;
@@ -216,7 +227,7 @@ export function buildInjectionRecords(capture,isVisible,scanComplete){
         const text=capture.proven?.get(key);
         // Unknown is not exclusion. A missing substring is not proof of
         // non-injection after macros, regex, squashing, or backend transforms.
-        records.push(typeof text==='string'&&text.trim()?{key,status:'confirmed',text}:
+        records.push(isNativeOmitted(row)?{key,status:'excluded'}:typeof text==='string'&&text.trim()?{key,status:'confirmed',text}:
             capture.excluded?.has(key)?{key,status:'excluded'}:{key,status:'unknown'});
     }
     return {records,complete};

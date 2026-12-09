@@ -181,3 +181,49 @@ test('sparse native preset indices do not erase verified evidence for other prom
  assert.equal(trace.nodes.length,1);
  assert.deepEqual(buildTraceEvidence(capture,info,trace).blocks.flatMap(b=>b.entries.map(e=>e.key)),['["Book",1]']);
 });
+
+test('native empty macro and host-skipped Regex entries cannot hide actual lore in a shared slot or outlet',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const {buildStructuredProof,confirmStructuredProof,buildInjectionRecords}=await import('../stlo-metrics-link.mjs');
+ const {createInsightCapture,verifiedInsightRows,hasCompleteEvidence,inspectInsight}=await import('../lore-insight.mjs');
+ const r=(uid,position,text,extra={})=>({...row(uid,position,text,extra),native:true});
+ const rows=[
+  r(1,0,'',{world:'Global'}),
+  r(1,0,'Actual global lore',{world:'Personal extension'}),
+  r(2,0,'Erased by Regex',{world:'Global',stwiiNativeOmitted:true}),
+  r(3,7,'',{world:'Global',outletName:'memory'}),
+  r(4,7,'Actual outlet lore',{world:'Extension',outletName:'memory'}),
+ ];
+ const {info,trace}=fixture(rows,[node('worldInfoBefore','Actual global lore'),node('main','Actual outlet lore')],[req('Actual global lore'),req('Actual outlet lore')],{trace:{
+  extensions:new Map([['customWIOutlet_memory',{position:-1,value:'Actual outlet lore'}]]),
+  prompts:[{id:'main',role:'system',raw:'{{outlet::memory}}',content:'Actual outlet lore'}]
+ }});
+ const cap=createInsightCapture(1,'test',rows.length);
+ for(const rr of rows)cap.add(rr.entry,rr.text,rr.outlet,true);
+ cap.seal(rows.map(rr=>rr.entry));
+ const proof=buildTraceEvidence(cap,info,trace);
+ const expected=['["Personal extension",1]','["Extension",4]'];
+ assert.deepEqual(proof.blocks.flatMap(b=>b.entries.map(e=>e.key)),expected);
+ const structure={getCollection:()=>[{identifier:'worldInfoBefore',getCollection:()=>[{identifier:'worldInfoBefore',role:'system',content:'Actual global lore'}]}]};
+ assert.deepEqual(buildStructuredProof(cap,{...info,structure}).flatMap(b=>b.entries.map(e=>e.key)),expected.slice(0,1));
+ cap.setPrompt(info.messages.map(m=>m.content),null,'request');
+ cap.proven=confirmStructuredProof(proof.blocks,info.messages);
+ assert.deepEqual(verifiedInsightRows(cap).map(x=>JSON.stringify([x.entry.world,x.entry.uid])),expected);
+ assert.equal(hasCompleteEvidence(cap),true);
+ assert.deepEqual(buildInjectionRecords(cap,()=>true,true).records.map(x=>x.status),['excluded','confirmed','excluded','excluded','confirmed']);
+ assert.deepEqual(inspectInsight(cap).filter(x=>x.sourceVerified).map(x=>JSON.stringify([x.entry.world,x.entry.uid])),expected);
+ // The identical body in ordinary history is NOT a native insertion.
+ trace.nodes[0]=node('chatHistory-1','Actual global lore','chatHistory');
+ trace.prompts[0].raw='Actual outlet lore';
+ assert.equal(buildTraceEvidence(cap,info,trace).blocks.length,0);
+});
+test('empty macro in the same native depth slot does not suppress nonempty lore',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[{...row(1,4,'depth memory',{depth:1,role:0,world:'Global'}),native:true},
+  {...row(1,4,'',{depth:1,role:0,world:'Extension'}),native:true}];
+ const {capture,info,trace}=fixture(rows,[node('chatHistory-4','depth memory','chatHistory'),node('chatHistory-5','old chat','chatHistory','user')],[req('depth memory'),req('old chat','user')],{trace:{
+  extensions:new Map([['customDepthWI_1_0',{value:'depth memory',position:1,depth:1,role:0}]]),
+  history:new Map([['chatHistory-5',{raw:'old chat',content:'old chat',role:'user'}],['chatHistory-4',{raw:'depth memory',content:'depth memory',role:'system'}],['chatHistory-3',{raw:'other',content:'other',role:'assistant'}]])
+ }});
+ assert.deepEqual(buildTraceEvidence(capture,info,trace).blocks.flatMap(b=>b.entries.map(e=>e.key)),['["Global",1]']);
+});

@@ -86,3 +86,19 @@ test('static replay rejects mismatched closing tags and oversized repeated value
  t.values.description='a'.repeat(10000);
  assert.equal(buildTextProof(capture([row(1,0,'Real.')]),t,positions).proven.size,0);
 });
+
+test('empty macro and native-skipped entries do not erase verified Text Completion story or depth lore',async()=>{
+ const {buildTextProof}=await load();
+ const t=trace();t.messages.unshift({message:'Depth.\n',extra:'',injected:true});
+ t.ext.set('customDepthWI_2_0',{value:'Depth.',position:1,depth:2,role:0,dynamic:false});
+ t.combined=t.payload=t.values.storyString+'***\n'+t.messages.map(x=>x.message).join('');
+ const cap=capture([
+  {...row(1,0,'Real.',{world:'Global'}),native:true},
+  {...row(1,0,'',{world:'External'}),native:true},
+  {...row(2,4,'Depth.',{depth:2,role:0,world:'External'}),native:true},
+  {...row(3,4,'Regex removed',{depth:2,role:0,world:'Global',stwiiNativeOmitted:true}),native:true}
+ ]);
+ assert.deepEqual([...buildTextProof(cap,t,positions).proven.keys()],['["Global",1]','["External",2]']);
+ t.messages[0].injected=false;
+ assert.deepEqual([...buildTextProof(cap,t,positions).proven.keys()],['["Global",1]']);
+});

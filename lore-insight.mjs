@@ -1,4 +1,4 @@
-import { connectStloMetrics, metricsKey, loreRoute, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
+import { connectStloMetrics, metricsKey, loreRoute, isNativeOmitted, nativeProofRows, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
 import { buildTraceEvidence } from './prompt-inclusion.mjs';
 import { buildTextProof } from './text-prompt-inclusion.mjs';
 
@@ -120,7 +120,8 @@ export function inspectInsight(capture) {
         }
         return hits;
     }
-    for(const {entry,text,outlet=false,native=false} of capture.rows){
+    for(const rawRow of capture.rows){
+        const {entry,text,outlet=false,native=false}=rawRow;
         const id=JSON.stringify([entry.world,entry.uid]);
         if(ids.has(id)){
             const existing=ids.get(id);
@@ -129,7 +130,7 @@ export function inspectInsight(capture) {
         }
         const needle=normalize(text),row={entry,text,originalText:text,outlet,status:'unknown',tokens:null,...(native?{native:true}:{})};
         ids.set(id,row);rows.push(row);
-        if(!parts.length||!needle)continue;
+        if(isNativeOmitted(rawRow)||!parts.length||!needle)continue;
         let hits=locate(needle,row);
         if(!hits&&outlet&&typeof entry.content==='string'){
             const raw=entry.content.trim(),rawNeedle=normalize(raw);
@@ -151,10 +152,11 @@ export function inspectInsight(capture) {
     for(const row of rows){
         const id=metricsKey(row.entry),proven=capture.proven?.get(id);
         const original=normalize(row.native?proven:row.originalText);
-        row.sourceVerified=capture.source==='request'&&!!original&&
+        row.sourceVerified=!isNativeOmitted({...row,text:row.originalText})&&capture.source==='request'&&!!original&&
             typeof proven==='string'&&(row.native||proven===row.originalText+'\n')&&
             (capture.promptLimited?capture.requestProofChecked===true:parts.some(part=>part.includes(original)));
         if(row.sourceVerified){row.status='matched';row.text=row.native?proven.slice(0,-1):row.originalText;}
+        else if(isNativeOmitted({...row,text:row.originalText})){row.status='excluded';row.exclusion='context';}
         else if(capture.excluded?.has(id)){row.status='excluded';row.exclusion=capture.excluded.get(id);}
     }
     return rows;
@@ -171,7 +173,7 @@ export function verifiedInsightRows(capture){
     // Check only structurally proven rows, never run diagnostic searches here.
     // One normalization of the final request, bounded by the existing capture.
     const parts=(capture.parts??[]).map(normalize).filter(Boolean);
-    for(const row of capture.rows){
+    for(const row of nativeProofRows(capture)){
         const id=metricsKey(row.entry);
         if(seen.has(id))continue;
         seen.add(id);
@@ -190,7 +192,7 @@ export function hasCompleteEvidence(capture,verifiedRows){
     for(const row of capture.rows){
         const id=metricsKey(row.entry);
         if(ids.has(id))return false;ids.add(id);
-        if(!verified.has(id)&&!capture.excluded?.has(id))return false;
+        if(!verified.has(id)&&!isNativeOmitted(row)&&!capture.excluded?.has(id))return false;
     }
     return true;
 }

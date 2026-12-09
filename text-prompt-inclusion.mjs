@@ -1,4 +1,4 @@
-import { completeLoreGroup, resolveNativeLoreGroup, metricsKey } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup, metricsKey, nativeProofRows } from './stlo-metrics-link.mjs';
 
 // ST 1.19.1 text transports. Observe only the positive RP assembly and the
 // resulting host request, never re-run Handlebars, macros, filters or regex.
@@ -157,8 +157,8 @@ export function buildTextProof(capture,trace,positions){
     const result=empty();
     if(!trace||!capture)return result;
     const {values:v,messages,ext,config:c,combined,payload}=trace;
-    const rows=capture.rows,keys=new Set(rows.map(r=>metricsKey(r.entry)));
-    if(keys.size!==rows.length&&!capture.incompleteRoutes)return result;
+    const rows=nativeProofRows(capture),keys=new Set(capture.rows.map(r=>metricsKey(r.entry)));
+    if(keys.size!==capture.rows.length&&!capture.incompleteRoutes)return result;
     try{
         const normalize=s=>{let out=s.replace(/\r/g,'');if(c.collapse)out=out.replace(/\n+/g,'\n');return out;};
         const chatStart=c.chatStart??'',preamble=c.api==='novel'?v.naiPreamble:'';

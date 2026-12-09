@@ -1,4 +1,4 @@
-import { completeLoreGroup, resolveNativeLoreGroup } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup, nativeProofRows } from './stlo-metrics-link.mjs';
 
 // Read-only observation of the actual ST 1.19.1 prompt assembly.
 // Preserve native return values, errors and object contents. Never run a macro
@@ -227,7 +227,7 @@ function addRows(block,rows,sourceText){
 }
 function outletGroups(capture,trace){
     const groups=new Map();
-    for(const row of capture.rows)if(row.outlet&&isText(row.entry.outletName)&&row.entry.outletName){
+    for(const row of nativeProofRows(capture))if(row.outlet&&isText(row.entry.outletName)&&row.entry.outletName){
         if(!groups.has(row.entry.outletName))groups.set(row.entry.outletName,[]);
         groups.get(row.entry.outletName).push(row);
     }
@@ -300,7 +300,7 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                 for(const p of rolePrompts){
                     const position=p.id==='worldInfoBefore'?info.beforePosition:p.id==='worldInfoAfter'?info.afterPosition:null;
                     if(Number.isInteger(position)){
-                        const rows=capture.rows.filter(r=>!r.outlet&&r.entry.position===position&&r.text);
+                        const rows=nativeProofRows(capture).filter(r=>!r.outlet&&r.entry.position===position&&r.text);
                         if(completeLoreGroup(capture,rows))
                             sources.push(...resolveNativeLoreGroup(rows,p.content,info.formatWorldInfo));
                     }
@@ -329,7 +329,7 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                     for(const p of included){
                         if(p.id==='2_floating_prompt'&&noteRows.length&&!p.value.includes('{{'))rows.push(...noteRows);
                         if(p.id!==('customDepthWI_'+d+'_'+p.role))continue;
-                        const depthRows=capture.rows.filter(row=>!row.outlet&&row.entry.position===info.depthPosition&&
+                        const depthRows=nativeProofRows(capture).filter(row=>!row.outlet&&row.entry.position===info.depthPosition&&
                             (row.entry.depth??4)===d&&(row.entry.role??0)===p.role);
                         if(completeLoreGroup(capture,depthRows)&&!p.value.includes('{{'))
                             rows.push(...resolveNativeLoreGroup(depthRows,p.value));
@@ -464,7 +464,7 @@ export function buildTraceEvidence(capture,info,trace){
         for(const row of capture.rows){const id=key(row.entry);if(keys.has(id)&&!capture.incompleteRoutes)return {blocks,excluded};keys.add(id);}
         for(const [position,id,disabled] of [[info.beforePosition,'worldInfoBefore',trace.disabledBefore],[info.afterPosition,'worldInfoAfter',trace.disabledAfter]]){
             if(!Number.isInteger(position))continue;
-            const rows=capture.rows.filter(r=>!r.outlet&&r.entry.position===position&&r.text);
+            const rows=nativeProofRows(capture).filter(r=>!r.outlet&&r.entry.position===position&&r.text);
             if(!validGroup(rows)||!completeLoreGroup(capture,rows))continue;
             const candidates=trace.nodes.filter(n=>n.parent===id&&n.id===id);
             if(candidates.length===1)
@@ -484,7 +484,7 @@ export function buildTraceEvidence(capture,info,trace){
         }
         let noteRows=[];
         if(isText(trace.noteBase)&&Number.isInteger(info.anTopPosition)&&Number.isInteger(info.anBottomPosition)){
-            const top=capture.rows.filter(r=>r.entry.position===info.anTopPosition&&r.text),bottom=capture.rows.filter(r=>r.entry.position===info.anBottomPosition&&r.text);
+            const top=nativeProofRows(capture).filter(r=>r.entry.position===info.anTopPosition&&r.text),bottom=nativeProofRows(capture).filter(r=>r.entry.position===info.anBottomPosition&&r.text);
             if(top.length+bottom.length&&completeLoreGroup(capture,[...top,...bottom],['position:2','position:3'])&&
                 (!top.length||validGroup(top))&&(!bottom.length||validGroup(bottom))){
                 const expected=(orderRows(top).reverse().map(r=>r.text).join('\n')+'\n'+trace.noteBase+'\n'+orderRows(bottom).reverse().map(r=>r.text).join('\n')).replace(/(^\n)|(\n$)/g,'');

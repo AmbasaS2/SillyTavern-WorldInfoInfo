@@ -1846,6 +1846,8 @@ const init = ()=>{
                 const remaining = Number.isInteger(scanned) && scanned >= 0
                     && Number.isFinite(end) ? Math.max(0, Math.trunc(end - scanned)) : 0;
                 const snapshot = jevRecall.annotate(entry);
+                // A native empty-content skip is tied to this exact scan object, never a saved flag or UID alone.
+                snapshot.stwiiNativeOmitted = lastReportBuild?.nativeOmitted?.has(entry) === true;
                 snapshot.type = 'wi';
                 snapshot.sticky = remaining;
                 // A new, not-yet-finalized snapshot must not reuse old reasons.
@@ -2432,7 +2434,7 @@ function startBuildSession(startedFromScan = false) {
             stwiiCurrentLoopEventIds = [];
             stwiiActiveLoopIndex = -1;
         }
-        stwiiCurrentBuild = { runId: STWII.currentRunId, startedFromScan, finished: false, finalCount: null, added: [], logs: [] };
+        stwiiCurrentBuild = { runId: STWII.currentRunId, startedFromScan, finished: false, finalCount: null, added: [], logs: [], nativeOmitted: new WeakSet() };
     }
 function endBuildSession() {
         if (!stwiiCurrentBuild) return;
@@ -2488,6 +2490,13 @@ function endBuildSession() {
     function handleWiDebugArgs(args) {
         if (!args || args.length === 0) return;
         const a0 = args[0];
+
+        if (typeof a0 === 'string' && /^\[WI\] Entry \d+$/.test(a0) &&
+            args[1] === 'skipped adding to prompt due to empty content' &&
+            args[2] && typeof args[2] === 'object') {
+            stwiiCurrentBuild?.nativeOmitted?.add(args[2]);
+            return;
+        }
 
         const header=typeof args[1]==='string'&&args[1].includes(' processing')?args[2]:null;
         if(header&&typeof header.world==='string'&&header.uid!=null)lastWorldByUid.set(Number(header.uid),header.world);
