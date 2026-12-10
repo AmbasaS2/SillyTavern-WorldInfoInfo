@@ -142,11 +142,23 @@ export function inspectInsight(capture) {
         row.status=hits===0?'unmatched':hits===1?'matched':'ambiguous';
     }
     spans.sort((a,b)=>a.partIndex-b.partIndex||a.start-b.start||b.end-a.end);
-    for(let i=0;i<spans.length;i++)for(let j=i+1;j<spans.length&&spans[j].partIndex===spans[i].partIndex&&spans[j].start<spans[i].end;j++){
-        spans[i].row.status='ambiguous';spans[j].row.status='ambiguous';
+    // After sorting, only the furthest-reaching span is needed. Every
+    // earlier intersecting span has already been marked when that span
+    // arrived. Touching boundaries and different messages do not overlap.
+    let furthest=null;
+    for(const span of spans){
+        if(!furthest||furthest.partIndex!==span.partIndex){furthest=span;continue;}
+        if(span.start<furthest.end){
+            furthest.row.status='ambiguous';span.row.status='ambiguous';
+        }
+        if(span.end>furthest.end)furthest=span;
     }
     const repeated=rows.filter(r=>r.status==='ambiguous').map(r=>normalize(r.text));
-    for(const row of rows)if(row.status==='matched'&&repeated.some(s=>s.includes(normalize(row.text))))row.status='ambiguous';
+    if(repeated.length)for(const row of rows){
+        if(row.status!=='matched')continue;
+        const needle=normalize(row.text);
+        if(repeated.some(s=>s.includes(needle)))row.status='ambiguous';
+    }
     // Dedicated host blocks establish provenance even if identical text occurs
     // elsewhere. The evidence publisher never uses ordinary substring matches.
     for(const row of rows){
@@ -419,7 +431,8 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         const capture=latest,scope=readScope();
         const allRows=getInsightRows(capture),rows=allRows.filter(r=>isVisible(r.entry.world));
         const allVisible=rows.length===allRows.length,sameScope=scope!==null&&capture.scope===scope;
-        const matched=verifiedInsightRows(capture).filter(r=>isVisible(r.entry.world));
+        // The cached inspection already carries the exact source-proof result.
+        const matched=rows.filter(r=>r.sourceVerified===true);
         const matchedSet=new Set(matched),excluded=rows.filter(r=>r.status==='excluded'&&!matchedSet.has(r)),unresolved=rows.filter(r=>!matchedSet.has(r)&&r.status!=='excluded');
         const visibility=JSON.stringify(rows.map(r=>[r.entry.world,r.entry.uid]));
         const saved=sameScope&&capture.measurement?.scope===scope&&capture.measurement?.visibility===visibility?capture.measurement:null;
@@ -428,7 +441,9 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
             row.tokens=saved?.tokens.get(JSON.stringify([row.entry.world,row.entry.uid]))??null;
         }
         let measurement=saved?.result??null,busy=false;
-        const numberUpdates=[];
+        const tokenSum=list=>list.every(r=>validCount(r.tokens))?list.reduce((n,r)=>n+r.tokens,0):null;
+        let matchedTotal=tokenSum(matched);
+        const numberUpdates=[()=>{matchedTotal=tokenSum(matched);}];
         const report=element('div','stwii--insight-report');
         const status=element('div','stwii--insight-status');status.setAttribute('aria-live','polite');
         const hint=element('details','stwii--insight-help');
@@ -459,13 +474,12 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                 if(!groups.has(k))groups.set(k,[]);
                 groups.get(k).push(row);
             }
-            const sum=()=>matched.length&&matched.every(r=>validCount(r.tokens))?matched.reduce((n,r)=>n+r.tokens,0):0;
             for(const [k,group] of groups){
-                const total=()=>group.every(r=>validCount(r.tokens))?group.reduce((n,r)=>n+r.tokens,0):null;
-                const line=element('div','stwii--insight-line'),value=element('strong','',formatted(total()));
+                let total=tokenSum(group);
+                const line=element('div','stwii--insight-line'),value=element('strong','',formatted(total));
                 line.append(element('span','',display(k)),element('small','',t('insight.count',group.length)),value);
-                section.append(line);numberUpdates.push(()=>{value.textContent=formatted(total());});
-                section.append(bar(()=>{const all=sum();return all>0&&total()!==null?total()/all:null;}));
+                section.append(line);numberUpdates.push(()=>{total=tokenSum(group);value.textContent=formatted(total);});
+                section.append(bar(()=>matchedTotal>0&&total!==null?total/matchedTotal:null));
             }
             if(!groups.size)section.append(element('p','stwii--insight-note',t('insight.noMatches')));
             return section;
