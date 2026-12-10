@@ -354,3 +354,11 @@ test('correlated text request shares only structural evidence; unverified rows s
   await tick();assert.ok(calls.includes('Real.\n'));assert.ok(!calls.includes('Decoy.\n'));insight.clear();
  }finally{global.document=old;}
 });
+
+test('overlap sweep retains nested and chained ambiguities but not touching or separate messages',async()=>{
+ const {createInsightCapture,inspectInsight}=await mod();
+ const cap=createInsightCapture(1,'chat',7);
+ cap.setPrompt(['ABCDEFGHIJKLMN','XYZ'],null);
+ for(const [i,body] of ['ABCDEFG','BCD','FGHI','IJK','LM','N','XYZ'].entries())cap.add(entry(i),body);
+ assert.deepEqual(inspectInsight(cap).map(r=>r.status),['ambiguous','ambiguous','ambiguous','ambiguous','matched','matched','matched']);
+});
