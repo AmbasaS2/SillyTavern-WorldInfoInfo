@@ -1,5 +1,5 @@
 import { slothDebug, mountSlothDebugPanel, copySlothDebugText } from './slothDebug.mjs';
-import { chat, chat_metadata, event_types, eventSource, main_api, extension_prompts, saveSettingsDebounced, getCurrentChatId } from '../../../../script.js';
+import { chat, chat_metadata, event_types, eventSource, main_api, extension_prompts, saveSettingsDebounced, getCurrentChatId, name1, name2 } from '../../../../script.js';
 import { translate as stTranslate } from '../../../i18n.js';
 import { metadata_keys } from '../../../authors-note.js';
 import { extension_settings, getContext } from '../../../extensions.js';
@@ -20,6 +20,7 @@ import { canReplaceReport, persistReport } from './report-storage.js';
 import { createLoreInsight, createInsightTokenCache, insightReason, insightReasonCodes, canShowInsightWorld, requestTextParts, hasCompleteEvidence, verifiedInsightRows } from './lore-insight.mjs';
 import { identifyRequestHistory, observePromptAssembly } from './prompt-inclusion.mjs';
 import { observeTextPromptAssembly } from './text-prompt-inclusion.mjs';
+import { captureNativeOrder, readNativeOrder } from './stlo-metrics-link.mjs';
 import { power_user, persona_description_positions } from '../../../power-user.js';
 
 
@@ -1538,6 +1539,7 @@ const init = ()=>{
     let pendingCapture = null;
     let backgroundOverlap = false;
     let stopConsoleCapture = null;
+    let nativeOrderCaptureReady = null;
     const jevRecall = createJevRecallReceipts();
     const recordStloJevRecall = (lists, appliedKeys) => {
         if ((!pendingCapture && !realGenerationInProgress) || (realGenerationInProgress && stwiiDryRunActive)) return false;
@@ -1848,6 +1850,7 @@ const init = ()=>{
                 const snapshot = jevRecall.annotate(entry);
                 // A native empty-content skip is tied to this exact scan object, never a saved flag or UID alone.
                 snapshot.stwiiNativeOmitted = lastReportBuild?.nativeOmitted?.has(entry) === true;
+                snapshot.stwiiNativeOrder = readNativeOrder(lastReportBuild?.nativeOrder,entry);
                 snapshot.type = 'wi';
                 snapshot.sticky = remaining;
                 // A new, not-yet-finalized snapshot must not reuse old reasons.
@@ -1858,7 +1861,7 @@ const init = ()=>{
         // Native assembly starts after this event; no temporary hooks during
         // the scan or Jev requests, or when there are no candidates to verify.
         releasePromptTrace();
-        if(filtered.length&&main_api==='openai')promptTrace=observePromptAssembly(promptManager,()=>extension_prompts,generationType,noteBeforeScan,insightOpenAI.Message);
+        if(filtered.length&&main_api==='openai')promptTrace=observePromptAssembly(promptManager,()=>extension_prompts,generationType,noteBeforeScan,insightOpenAI.Message,()=>({char:name2,user:name1}));
         else if(filtered.length&&['textgenerationwebui','kobold','koboldhorde','novel'].includes(main_api)&&!textTraceBlocked){
             promptTrace=observeTextPromptAssembly(eventSource,event_types,()=>({
                 api:main_api,type:generationType,skipWIAN:textSkipWIAN,noteBase:noteBeforeScan,
@@ -2434,7 +2437,7 @@ function startBuildSession(startedFromScan = false) {
             stwiiCurrentLoopEventIds = [];
             stwiiActiveLoopIndex = -1;
         }
-        stwiiCurrentBuild = { runId: STWII.currentRunId, startedFromScan, finished: false, finalCount: null, added: [], logs: [], nativeOmitted: new WeakSet() };
+        stwiiCurrentBuild = { runId: STWII.currentRunId, startedFromScan, finished: false, finalCount: null, added: [], logs: [], nativeOmitted: new WeakSet(), nativeOrder: null };
     }
 function endBuildSession() {
         if (!stwiiCurrentBuild) return;
@@ -2490,6 +2493,11 @@ function endBuildSession() {
     function handleWiDebugArgs(args) {
         if (!args || args.length === 0) return;
         const a0 = args[0];
+
+        const finalScan=typeof a0==='string'&&/^\[WI\] Adding (\d+) entries to prompt$/.exec(a0);
+        if(finalScan&&stwiiCurrentBuild?.startedFromScan&&nativeOrderCaptureReady?.()){
+            stwiiCurrentBuild.nativeOrder=captureNativeOrder(args[1],Number(finalScan[1]));
+        }
 
         if (typeof a0 === 'string' && /^\[WI\] Entry \d+$/.test(a0) &&
             args[1] === 'skipped adding to prompt due to empty content' &&
@@ -2751,6 +2759,7 @@ function endBuildSession() {
     function releaseWorldInfoConsoleCapture() {
         stopConsoleCapture?.();
         stopConsoleCapture = null;
+        nativeOrderCaptureReady = null;
     }
 
     function captureDebug(original_debug, ...args) {
@@ -2905,7 +2914,7 @@ function endBuildSession() {
         releaseWorldInfoConsoleCapture();
         // Only likely World Info diagnostics need a source check. Ordinary
         // console calls are forwarded immediately without allocating Error.stack.
-        const restore = [];
+        const restore = [],owned=[];
         for (const [method, collect] of [['debug', captureDebug], ['log', captureLog]]) {
             const descriptor = Object.getOwnPropertyDescriptor(console, method);
             if (!descriptor?.configurable || !descriptor.writable || typeof descriptor.value !== 'function') continue;
@@ -2929,12 +2938,14 @@ function endBuildSession() {
                 return descriptor.value.apply(console, args);
             };
             Object.defineProperty(console, method, { ...descriptor, value: capture });
+            owned.push([method,capture]);
             restore.push(() => {
                 if (Object.getOwnPropertyDescriptor(console, method)?.value === capture) {
                     Object.defineProperty(console, method, descriptor);
                 }
             });
         }
+        nativeOrderCaptureReady=()=>owned.length===2&&owned.every(([method,fn])=>console[method]===fn);
         stopConsoleCapture = () => restore.forEach(release => release());
     }
 

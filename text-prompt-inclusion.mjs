@@ -1,4 +1,4 @@
-import { completeLoreGroup, resolveNativeLoreGroup, metricsKey, nativeProofRows } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup, metricsKey, nativeProofRows, expandKnownNames, renderOutletNames } from './stlo-metrics-link.mjs';
 
 // ST 1.19.1 text transports. Observe only the positive RP assembly and the
 // resulting host request, never re-run Handlebars, macros, filters or regex.
@@ -68,7 +68,7 @@ export function observeTextPromptAssembly(events,types,readConfig,readExtensions
 }
 
 function nativeRows(capture,rows,value){
-    return completeLoreGroup(capture,rows)&&literal(value)?resolveNativeLoreGroup(rows,value):[];
+    return completeLoreGroup(capture,rows)&&literal(value)?resolveNativeLoreGroup(rows,value,s=>s,{nativeSlot:true}):[];
 }
 function confirmRows(proven,rows,normalizedPayload){
     for(const row of rows){
@@ -129,28 +129,33 @@ function nativeOutlets(capture,rows,ext){
         const p=ext.get('customWIOutlet_'+name);
         if(!p||p.position!==-1||p.dynamic||!completeLoreGroup(capture,group)||
             !group.every(r=>r.text.trim()&&Number.isFinite(r.entry.order)))continue;
-        const value=group.slice().sort((a,b)=>b.entry.order-a.entry.order).map(r=>r.text).join('\n');
-        const resolved=p.value===value&&literal(value)?group:nativeRows(capture,group,p.value);
+        const resolved=resolveNativeLoreGroup(group,p.value,s=>s,{outlet:true,nativeSlot:true});
         if(resolved.length)outlets.set(name,{value:p.value,rows:resolved});
     }
     return outlets;
 }
-function expandOutlets(raw,outlets){
-    if(!text(raw)||raw.length>CHARS)return null;
+function expandOutlets(raw,outlets,names,keepLiteral=false){
+    raw=expandKnownNames(raw,names);
+    if(raw===null)return null;
     let size=0,last=0,parts=[],used=[];
     for(const m of raw.matchAll(/\{\{outlet::([^{}]+)\}\}/gi)){
         const outlet=outlets.get(m[1].trim());
         if(!outlet)return null;
-        const prefix=raw.slice(last,m.index);
-        if((size+=prefix.length+outlet.value.length)>CHARS)return null;
-        parts.push(prefix,outlet.value);used.push(...outlet.rows);
+        const prefix=raw.slice(last,m.index),value=renderOutletNames(outlet.value,names,keepLiteral);
+        if(!literal(prefix)||value===null||(size+=prefix.length+value.length)>CHARS)return null;
+        parts.push(prefix,value);
+        for(const row of outlet.rows){
+            const rendered=renderOutletNames(row.text,names,keepLiteral);
+            if(rendered===null||!rendered.trim())return null;
+            used.push({...row,text:rendered});
+        }
         last=m.index+m[0].length;
     }
     const tail=raw.slice(last);
-    if(size+tail.length>CHARS)return null;
+    if(!literal(tail)||size+tail.length>CHARS)return null;
     parts.push(tail);
     const output=parts.join('');
-    return literal(output)?{output,rows:[...new Set(used)]}:null;
+    return renderOutletNames(output,names,keepLiteral)!==null?{output,rows:[...new Map(used.map(r=>[metricsKey(r.entry),r])).values()]}:null;
 }
 
 export function buildTextProof(capture,trace,positions){
@@ -181,10 +186,13 @@ export function buildTextProof(capture,trace,positions){
             anchorBefore:v.beforeScenarioAnchor.trim(),anchorAfter:v.afterScenarioAnchor.trim(),
             wiBefore:v.worldInfoBefore,loreBefore:v.worldInfoBefore,wiAfter:v.worldInfoAfter,loreAfter:v.worldInfoAfter};
         const rendered=staticStory(c.template,vars);
-        const expanded=rendered&&expandOutlets(rendered.output,outlets);
-        const storyRows=[];
-        const storyValid=expanded&&(v.storyString===expanded.output||
+        const names={char:v.char,user:v.user};
+        const matchesStory=expanded=>expanded&&(v.storyString===expanded.output||
             v.storyString===expanded.output+'\n'&&expanded.output&&!expanded.output.endsWith('\n'));
+        let expanded=rendered&&expandOutlets(rendered.output,outlets,names);
+        if(rendered&&!matchesStory(expanded))expanded=expandOutlets(rendered.output,outlets,names,true);
+        const storyRows=[];
+        const storyValid=matchesStory(expanded);
         const storyUnused=[];
         if(storyValid){
             for(const [group,value,names] of [[before,v.worldInfoBefore,['wiBefore','loreBefore']],[after,v.worldInfoAfter,['wiAfter','loreAfter']]]){
@@ -229,7 +237,7 @@ export function buildTextProof(capture,trace,positions){
         }
         const candidates=[];
         for(const g of depthGroups.values()){
-            const expandedGroup=expandOutlets(g.parts.join('\n').trimStart(),outlets);
+            const expandedGroup=expandOutlets(g.parts.join('\n').trimStart(),outlets,names);
             if(!expandedGroup)continue;
             const name=g.role===1?v.user:g.role===2?v.char:'';
             candidates.push({...g,rows:[...g.rows,...expandedGroup.rows],formatted:(name?name+': ':'')+expandedGroup.output+'\n'});

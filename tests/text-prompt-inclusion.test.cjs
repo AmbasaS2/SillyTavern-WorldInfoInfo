@@ -102,3 +102,37 @@ test('empty macro and native-skipped entries do not erase verified Text Completi
  t.messages[0].injected=false;
  assert.deepEqual([...buildTextProof(cap,t,positions).proven.keys()],['["Global",1]']);
 });
+
+test('Text Completion native mixed books and literal name/outlet substitutions use actual correlated story',async()=>{
+ const {buildTextProof}=await load(),t=trace();
+ t.values.worldInfoBefore='Character.\nRendered global.';
+ t.values.description='{{char}} and {{user}}: {{outlet::memo}}';
+ t.values.storyString='Character.\nRendered global.\nBot and User: Outlet fact.\n';
+ t.ext.set('customWIOutlet_memo',{value:'Outlet fact.',position:-1,dynamic:false});
+ t.combined=t.payload=t.values.storyString+'***\n'+t.messages[0].message;
+ const cap=capture([
+  {...row(1,0,'Old global.',{world:'Global',stwiiNativeOrder:0}),native:true},
+  {...row(1,0,'Character.',{world:'Character',stwiiNativeOrder:1}),native:true},
+  {...row(2,7,'Outlet fact.',{world:'Global',outletName:'memo'}),outlet:true,native:true}
+ ]);
+ const proof=buildTextProof(cap,t,positions);
+ assert.deepEqual([...proof.proven.keys()],['["Character",1]','["Global",1]','["Global",2]']);
+ t.values.description='{{unknown}} and {{user}}: {{outlet::memo}}';
+ assert.equal(buildTextProof(cap,t,positions).proven.size,0);
+});
+
+test('Text Completion validates outlet body name macros against the actual story',async()=>{
+ const {buildTextProof}=await load(),t=trace();
+ const raw='{{char}} remembers {{user}}.';
+ t.values.description='{{outlet::memo}}';
+ t.ext.set('customWIOutlet_memo',{value:raw,position:-1,dynamic:false});
+ const cap=capture([row(1,0,'Real.'),{...row(2,7,raw,{outletName:'memo'}),outlet:true,native:true}]);
+ const verify=body=>{
+  t.values.storyString='Real.\n'+body+'\n';
+  t.combined=t.payload=t.values.storyString+'***\n'+t.messages[0].message;
+  return buildTextProof(cap,t,positions).proven.get('["Book",2]');
+ };
+ assert.equal(verify('Bot remembers User.'),'Bot remembers User.\n');
+ assert.equal(verify(raw),raw+'\n');
+ assert.equal(verify('Other remembers User.'),undefined);
+});

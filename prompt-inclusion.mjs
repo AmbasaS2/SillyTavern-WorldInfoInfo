@@ -1,4 +1,4 @@
-import { completeLoreGroup, resolveNativeLoreGroup, nativeProofRows } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup, nativeProofRows, expandKnownNames, renderOutletNames } from './stlo-metrics-link.mjs';
 
 // Read-only observation of the actual ST 1.19.1 prompt assembly.
 // Preserve native return values, errors and object contents. Never run a macro
@@ -50,7 +50,7 @@ function extensionSnapshot(value){
 
 // Capture the pre-squash message hierarchy (native PromptManager discards
 // identifiers during squashing), and the actual prepared in-chat prompts.
-export function observePromptAssembly(manager,readExtensions,type,noteBase=null,messageClass=null){
+export function observePromptAssembly(manager,readExtensions,type,noteBase=null,messageClass=null,readNames=null){
     if(!manager||!['getPromptCollection','preparePrompt','setChatCompletion'].every(k=>typeof manager[k]==='function'))return null;
     const restorers=[],native=typeof messageClass?.fromPromptAsync==='function';
     const recentRequests=[];
@@ -94,7 +94,7 @@ export function observePromptAssembly(manager,readExtensions,type,noteBase=null,
         wrap('getPromptCollection',(args,result)=>{
             if(!result)return;
             if(!native){if(args[0]!==type)return;collections=[];legacyHistory.clear();}
-            collections.push({type:args[0],collection:result,extensions:extensionSnapshot(readExtensions()),
+            collections.push({type:args[0],collection:result,extensions:extensionSnapshot(readExtensions()),names:readNames?.()??null,
                 disabledBefore:manager.isPromptDisabledForActiveCharacter?.('worldInfoBefore')===true,
                 disabledAfter:manager.isPromptDisabledForActiveCharacter?.('worldInfoAfter')===true});
             if(collections.length>6)collections.shift();
@@ -102,11 +102,11 @@ export function observePromptAssembly(manager,readExtensions,type,noteBase=null,
         wrap('preparePrompt',([raw],result)=>{
             if(!result||!isText(raw?.content)||!isText(result.content))return;
             const id=result.identifier;
-            if(!historyIndex(id)&&!/\{\{\s*outlet::/i.test(raw.content))return;
+            if(!historyIndex(id)&&id!=='worldInfoBefore'&&id!=='worldInfoAfter'&&!/\{\{\s*outlet::/i.test(raw.content))return;
             const size=raw.content.length+(raw.content===result.content?0:result.content.length);
             if(records>=2*LIMIT||chars+size>TRACE_CHARS)return;
             records++;chars+=size;
-            const record={raw:raw.content,content:result.content,role:result.role,id};
+            const record={raw:raw.content,content:result.content,role:result.role,id,names:readNames?.()??null};
             prepared.set(result,record);
             if(!native&&historyIndex(id)){
                 const previous=legacyHistory.get(id);
@@ -128,7 +128,7 @@ export function observePromptAssembly(manager,readExtensions,type,noteBase=null,
                     if(p.content!=null&&!isText(p.content)||(size+=(p.content?.length??0))>CHARS||prompts.length>=LIMIT){collectionKnown=false;break;}
                     prompts.push({id:p.identifier,role:p.role,content:p.content??'',depth:p.injection_depth,
                         position:p.injection_position,order:p.injection_order??100,relativePosition:p.position,
-                        extension:p.extension===true,raw:prepared.get(p)?.raw});
+                        extension:p.extension===true,raw:prepared.get(p)?.raw,names:prepared.get(p)?.names});
                 }
             }
             const history=new Map();let historyKnown=true;
@@ -146,7 +146,7 @@ export function observePromptAssembly(manager,readExtensions,type,noteBase=null,
             }
             if(!historyKnown)history.clear();
             const snapshot={structure,nodes:nodes.map(({receipt,...node})=>node),extensions:collectionKnown?chosen.extensions:new Map(),
-                prompts:collectionKnown?prompts:[],history,noteBase,collectionKnown,
+                prompts:collectionKnown?prompts:[],history,noteBase,collectionKnown,names:chosen?.names??null,
                 disabledBefore:collectionKnown&&chosen.disabledBefore,disabledAfter:collectionKnown&&chosen.disabledAfter,
                 squashed:manager.serviceSettings?.squash_system_messages===true,
                 continuePrefill:manager.serviceSettings?.continue_prefill===true,type};
@@ -234,30 +234,54 @@ function outletGroups(capture,trace){
     for(const [name,rows] of groups){
         if(!completeLoreGroup(capture,rows)){groups.delete(name);continue;}
         const p=trace.extensions.get('customWIOutlet_'+name);
-        const expected=validGroup(rows)?orderRows(rows).map(r=>r.text).join('\n'):null;
-        const resolved=p?.position===-1?(p.value===expected?rows:resolveNativeLoreGroup(rows,p.value)):[];
+        const resolved=p?.position===-1&&!p.dynamic?resolveNativeLoreGroup(rows,p.value,s=>s,{outlet:true,nativeSlot:true}):[];
         if(resolved.length)groups.set(name,resolved);else groups.delete(name);
     }
     return groups;
 }
-// Evaluate only a literal, already-observed outlet substitution. Other macros
-// may have side effects: never call the host macro engine a second time.
-function expandLiteralOutlets(text,trace,outlets){
-    const used=[];let unsafe=false;
-    const expanded=text.replace(/\{\{outlet::(.+?)\}\}/gi,(_,name)=>{
+// Verify exact deterministic name/outlet substitutions against the actual
+// prepared output. Unknown macros remain unknown; never run the host again.
+function expandLiteralOutlets(text,trace,outlets,names=trace.names,keepLiteral=false){
+    const named=expandKnownNames(text,names);
+    if(named===null)return null;
+    const used=[];let unsafe=false,size=named.length;
+    const expanded=named.replace(/\{\{outlet::([^{}]+)\}\}/gi,(match,name)=>{
         const outlet=name.trim(),p=trace.extensions.get('customWIOutlet_'+outlet);
-        const value=p?.value??'';
-        if(value.includes('{{'))unsafe=true;
-        if(outlets.has(outlet))used.push(...outlets.get(outlet));
+        const value=renderOutletNames(p?.value??'',names,keepLiteral);
+        if(p?.dynamic||value===null||(size+=value.length-match.length)>CHARS){unsafe=true;return '';}
+        if(outlets.has(outlet))for(const row of outlets.get(outlet)){
+            const rendered=renderOutletNames(row.text,names,keepLiteral);
+            if(rendered===null||!rendered.trim()){unsafe=true;return '';}
+            used.push({...row,text:rendered});
+        }
         return value;
     });
-    if(unsafe||expanded.includes('{{'))return null;
+    // Any unresolved macros in the surrounding preset are unsupported. Only
+    // literal name placeholders originating inside an outlet may remain.
+    const outside=named.replace(/\{\{outlet::[^{}]+\}\}/gi,'');
+    if(unsafe||outside.includes('{{')||outside.includes('}}')||renderOutletNames(expanded,names,keepLiteral)===null)return null;
     return {text:expanded,rows:used};
 }
 function preparedOutlets(prompt,trace,outlets){
     if(!isText(prompt.raw))return [];
-    const expanded=expandLiteralOutlets(prompt.raw,trace,outlets);
-    return expanded&&expanded.text===prompt.content?expanded.rows:[];
+    const names=prompt.names??trace.names;
+    const expanded=expandLiteralOutlets(prompt.raw,trace,outlets,names);
+    if(expanded?.text===prompt.content)return expanded.rows;
+    const literal=expandLiteralOutlets(prompt.raw,trace,outlets,names,true);
+    return literal?.text===prompt.content?literal.rows:[];
+}
+// Raw dedicated slots are recorded before the host prepares their macros.
+// Reconstruct only a complete, correlated native slot and exact known names.
+function preparedLore(rows,content,format,prompt,trace){
+    const exact=resolveNativeLoreGroup(rows,content,format);
+    if(exact.length||!prompt||prompt.content!==content||!isText(prompt.raw))return exact;
+    const rawRows=resolveNativeLoreGroup(rows,prompt.raw,format,{nativeSlot:true});
+    if(!rawRows.length)return [];
+    if(prompt.raw===content)return rawRows;
+    const names=prompt.names??trace.names,expanded=expandKnownNames(prompt.raw,names);
+    if(expanded!==content||expanded.includes('{{')||expanded.includes('}}'))return [];
+    const rendered=rawRows.map(row=>({...row,text:expandKnownNames(row.text,names)}));
+    return rendered.every(row=>isText(row.text)&&row.text.trim())?rendered:[];
 }
 // Reproduce the host's absolute-main handling using the already prepared
 // prompt collection. Never re-evaluate a filter or a macro.
@@ -302,7 +326,7 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                     if(Number.isInteger(position)){
                         const rows=nativeProofRows(capture).filter(r=>!r.outlet&&r.entry.position===position&&r.text);
                         if(completeLoreGroup(capture,rows))
-                            sources.push(...resolveNativeLoreGroup(rows,p.content,info.formatWorldInfo));
+                            sources.push(...preparedLore(rows,p.content,info.formatWorldInfo,p,trace));
                     }
                     if(p.id==='authorsNote'&&noteRows.length&&p.content===trace.extensions.get('2_floating_prompt')?.value)sources.push(...noteRows);
                 }
@@ -332,7 +356,7 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                         const depthRows=nativeProofRows(capture).filter(row=>!row.outlet&&row.entry.position===info.depthPosition&&
                             (row.entry.depth??4)===d&&(row.entry.role??0)===p.role);
                         if(completeLoreGroup(capture,depthRows)&&!p.value.includes('{{'))
-                            rows.push(...resolveNativeLoreGroup(depthRows,p.value));
+                            rows.push(...resolveNativeLoreGroup(depthRows,p.value,s=>s,{nativeSlot:true}));
                     }
                     const content=[roleText,expanded.text].filter(Boolean).map(s=>s.trim()).join('\n');
                     const note=included.some(p=>p.id==='2_floating_prompt')||rolePrompts.some(p=>p.id==='authorsNote');
@@ -467,9 +491,10 @@ export function buildTraceEvidence(capture,info,trace){
             const rows=nativeProofRows(capture).filter(r=>!r.outlet&&r.entry.position===position&&r.text);
             if(!validGroup(rows)||!completeLoreGroup(capture,rows))continue;
             const candidates=trace.nodes.filter(n=>n.parent===id&&n.id===id);
-            if(candidates.length===1)
-                addRows(aligned.byNode.get(candidates[0]),resolveNativeLoreGroup(rows,candidates[0].content,info.formatWorldInfo),candidates[0].content);
-            else if(!candidates.length&&disabled&&!trace.prompts.some(p=>p.id===id&&p.position===1))
+            if(candidates.length===1){
+                const node=candidates[0],prompts=trace.prompts.filter(p=>p.id===id&&p.content===node.content&&p.role===node.role);
+                addRows(aligned.byNode.get(node),preparedLore(rows,node.content,info.formatWorldInfo,prompts.length===1?prompts[0]:null,trace),node.content);
+            }else if(!candidates.length&&disabled&&!trace.prompts.some(p=>p.id===id&&p.position===1))
                 for(const row of rows)excluded.set(key(row.entry),'preset');
         }
         const outlets=outletGroups(capture,trace);

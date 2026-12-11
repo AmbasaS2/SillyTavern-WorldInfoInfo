@@ -86,3 +86,34 @@ test('later same-object wrapper retains a complete native block; duplicates, emb
  first.content='prefix\n'+original.replace('first','changed')+'\nsuffix';assert.equal(confirmStructuredProof(blocks,[first,second]).size,0);
  first.content=original;first.role='user';assert.equal(confirmStructuredProof(blocks,[first,second]).size,0);
 });
+
+test('native order receipts are transient, identity-bound, and invalidated by an entry edit',async()=>{
+ const {captureNativeOrder,readNativeOrder}=await mod();
+ const a={...entry(1,0,100),world:'Global',content:'one'},b={...entry(1,0,100),world:'Character',content:'two'};
+ const receipts=captureNativeOrder([a,b],2);
+ assert.equal(readNativeOrder(receipts,a),0);assert.equal(readNativeOrder(receipts,b),1);
+ assert.equal(readNativeOrder(receipts,{...a}),undefined);
+ b.content='edited';assert.equal(readNativeOrder(receipts,b),undefined);
+ assert.equal(captureNativeOrder([a,a],2),null);
+ assert.equal(captureNativeOrder([a,b],3),null);
+});
+test('changed native single-line group uses captured source order and rejects missing or ambiguous boundaries',async()=>{
+ const {resolveNativeLoreGroup}=await mod();
+ const a={entry:{...entry(1,0,100),world:'Global',stwiiNativeOrder:0},text:'old global',native:true};
+ const b={entry:{...entry(1,0,100),world:'Character',stwiiNativeOrder:1},text:'character line',native:true};
+ const format=s=>'<wi>'+s+'</wi>',body=format('character line\nnew global');
+ const resolve=(rows,text,options={nativeSlot:true})=>resolveNativeLoreGroup(rows,text,format,options);
+ assert.deepEqual(resolve([b,a],body).map(r=>[r.entry.world,r.text]),[['Character','character line'],['Global','new global']]);
+ assert.equal(resolve([a,b],body,{}).length,0);
+ assert.equal(resolve([a,b],format('character line\nnew global\nextra')).length,0);
+ assert.equal(resolve([a,b],format('other\nchanged')).length,0);
+ assert.equal(resolve([a,{...b,entry:{...b.entry,stwiiNativeOrder:0}}],body).length,0);
+ assert.equal(resolve([a,{...b,native:false}],body).length,0);
+ assert.deepEqual(resolve([b,a],format('new global\ncharacter line'),{outlet:true,nativeSlot:true}).map(r=>r.text),['new global','character line']);
+});
+test('outlet sorting uses native forward priority, including tied order changes',async()=>{
+ const {resolveNativeLoreGroup}=await mod();
+ const rows=[{entry:entry(1,7,100),text:'first'},{entry:entry(2,7,100),text:'second'},{entry:entry(3,7,10),text:'last'}];
+ assert.equal(resolveNativeLoreGroup(rows,'second\nfirst\nlast',s=>s,{outlet:true}).length,3);
+ assert.equal(resolveNativeLoreGroup(rows,'last\nfirst\nsecond',s=>s,{outlet:true}).length,0);
+});
