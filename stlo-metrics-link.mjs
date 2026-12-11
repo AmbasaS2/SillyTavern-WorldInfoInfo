@@ -235,32 +235,74 @@ export function buildStructuredProof(capture,info){
     return result;
 }
 
-// A later extension may wrap an already proven native message in extra text.
-// Only the same request message object, unchanged role/name and a unique,
-// intact full block at line boundaries qualify. A body-only hit never does.
-function retainsNativeBlock(message,block){
-    if(typeof message?.content!=='string'||typeof block.text!=='string'||!block.text.trim()||
-        message.role!==block.role||(message.name||'')!==block.name)return false;
-    const at=message.content.indexOf(block.text);
-    if(at<0||message.content.indexOf(block.text,at+1)>=0)return false;
-    const end=at+block.text.length;
-    return (at===0||message.content[at-1]==='\n'||block.text.startsWith('\n'))&&
-        (end===message.content.length||message.content[end]==='\n'||block.text.endsWith('\n'));
+// Retain proof only from the native, correlated message, not arbitrary
+// body matches in chat history. Normalize line endings / outer whitespace,
+// never interior content. An intact full block may survive a unique copy.
+const PROOF_CHARS=524288;
+const exactLines=s=>typeof s==='string'&&s.length<=PROOF_CHARS?s.replace(/\r\n/g,'\n').trim():null;
+function uniqueLineBlock(text,block){
+    if(!text||!block)return -1;
+    const at=text.indexOf(block);
+    if(at<0||text.indexOf(block,at+1)>=0)return -1;
+    const end=at+block.length;
+    return (at===0||text[at-1]==='\n')&&(end===text.length||text[end]==='\n')?at:-1;
 }
-export function confirmStructuredProof(blocks,messages,correlatedOriginals=null){
+function sameRoute(message,block){
+    return message?.role===block.role&&(message.name||'')===block.name;
+}
+function retainsNativeBlock(message,block){
+    if(!sameRoute(message,block))return false;
+    return uniqueLineBlock(exactLines(message.content),exactLines(block.text))>=0;
+}
+// A merged native message may have an unrelated sibling edited by a later
+// handler. For already proven outlet entries only, require the whole body
+// at unique line boundaries in both versions of the SAME native object and
+// at least one intact adjacent nonempty source line. A bare text hit,
+// repeated body, clone with partial content, or role/name change stays unknown.
+function retainsNativeOutletSpan(message,block,entry){
+    if(entry.outlet!==true||!sameRoute(message,block))return false;
+    const before=exactLines(block.text),after=exactLines(message.content),body=exactLines(entry.text);
+    const at=uniqueLineBlock(before,body);
+    if(at<0||uniqueLineBlock(after,body)<0)return false;
+    const end=at+body.length;
+    // Find the nearest complete nonempty neighboring line (up to 2 KiB
+    // around the boundary). Preserve all intervening whitespace exactly.
+    const left=before.slice(Math.max(0,at-2048),at).match(/(?:^|\n)([^\n]*\S[^\n]*\n[ \t\n]*)$/);
+    const right=before.slice(end,end+2048).match(/^([ \t]*\n(?:[ \t]*\n)*[^\n]*\S[^\n]*)(?=\n|$)/);
+    const witnesses=[];
+    if(left&&left[1].trim()&&left[1].trim()!==body)witnesses.push(left[1]+body);
+    if(right&&right[1].trim()&&right[1].trim()!==body)witnesses.push(body+right[1]);
+    return witnesses.some(w=>uniqueLineBlock(before,w)>=0&&uniqueLineBlock(after,w)>=0);
+}
+export function confirmStructuredProof(blocks,messages,correlatedOriginals=null,diagnostics=null){
     const proven=new Map();
     if(!Array.isArray(messages)||messages.length>4096)return proven;
+    let spanProofCount=0,copyProofCount=0,changedNativeCount=0,missingNativeCount=0,changedRouteCount=0,spanAttempts=0;
     for(const block of blocks){
-        const exact=m=>m?.content===block.text&&m.role===block.role&&(m.name||'')===block.name;
+        const exact=m=>m?.content===block.text&&sameRoute(m,block);
         const identical=messages.filter(m=>m===block.message);
         let m=identical.length===1&&(exact(block.message)||retainsNativeBlock(block.message,block))?block.message:null;
-        // A native block may survive as a unique exact copy in the same
-        // request, even when another handler copies every message object.
+        // A unique intact full block can survive immutable wrapping/copying
+        // after the real request has already been correlated by identity.
+        // Both the original source and final retained block must be unique.
         if(!m&&identical.length===0&&correlatedOriginals?.filter(exact).length===1){
-            const copies=messages.filter(exact);
-            if(copies.length===1)m=copies[0];
+            const copies=messages.filter(candidate=>exact(candidate)||retainsNativeBlock(candidate,block));
+            if(copies.length===1){m=copies[0];copyProofCount++;}
         }
-        if(!m)continue;
+        if(!m){
+            if(identical.length!==1){missingNativeCount++;continue;}
+            const native=identical[0];
+            if(!sameRoute(native,block)){changedRouteCount++;continue;}
+            changedNativeCount++;
+            for(const entry of block.entries){
+                if(entry.outlet!==true||spanAttempts>=128)continue;
+                spanAttempts++;
+                if(retainsNativeOutletSpan(native,block,entry)){
+                    proven.set(entry.key,entry.text);spanProofCount++;
+                }
+            }
+            continue;
+        }
         if(typeof m.content!=='string')continue;
         const normalized=m.content.replace(/\s+/g,' ').trim();
         for(const entry of block.entries){
@@ -268,6 +310,7 @@ export function confirmStructuredProof(blocks,messages,correlatedOriginals=null)
             if(text&&normalized.includes(text))proven.set(entry.key,entry.text);
         }
     }
+    if(diagnostics)Object.assign(diagnostics,{spanProofCount,copyProofCount,changedNativeCount,missingNativeCount,changedRouteCount});
     return proven;
 }
 
