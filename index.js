@@ -1929,6 +1929,10 @@ const init = ()=>{
                 .map(ev=>jevIds.has(String(ev.world)+':'+String(ev.uid))
                     ?{...ev,jevConfirmed:true,logic:'JEV',reason:'jev',primary:null,secondary:[],vectorConfirmed:false}:ev);
             const reportComplete=complete&&capture?.rows.length===candidates.length&&hasCompleteEvidence(capture,verifiedRows);
+            // Only unresolved outlet runs need this bounded, content-free
+            // summary in the existing local debug panel.
+            if(capture?.diagnostics&&capture.rows.some(r=>r.outlet&&!capture.proven?.has(JSON.stringify([r.entry.world,r.entry.uid]))&&!capture.controls?.has(JSON.stringify([r.entry.world,r.entry.uid]))))
+                slothDebug.record('outlet.evidence.incomplete',{...capture.diagnostics,isExperimental:power_user.experimental_macro_engine===true});
             typeof slothDebug !== "undefined" && slothDebug.record(reportComplete ? 'injection.verified' : 'injection.incomplete', { candidates: candidates.length, injected: included.length, complete: reportComplete, truncated: capture?.truncated === true, promptLimited: capture?.promptLimited === true });
             const originalLoops=build?.loopEntryIds;
             const loopEntryIds=Array.isArray(originalLoops)&&originalLoops.every(Array.isArray)

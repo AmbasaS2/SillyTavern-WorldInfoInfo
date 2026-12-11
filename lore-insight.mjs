@@ -357,6 +357,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
             const native=requestInfo.trace;
             const proofInfo=native?.messages?{...requestInfo,messages:native.messages}:requestInfo;
             const traced=buildTraceEvidence(capture,proofInfo,native);
+            capture.diagnostics=traced.diagnostics;
             // The native trace and dedicated collections are independent evidence.
             // A partial trace must not suppress exact dedicated-block proof.
             const structural=[...traced.blocks,...buildStructuredProof(capture,proofInfo)];
@@ -381,7 +382,9 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                             const unchanged=assembled&&data.messages.length===assembled.length&&assembled.every((item,i)=>
                                 data.messages[i]?.content===item.content&&data.messages[i].role===item.role&&(data.messages[i].name||'')===item.name);
                             capture.excluded=unchanged?traced.excluded:new Map();
-                            capture.controls=unchanged?(traced.controls??new Set()):new Set();
+                            // A correlated request does not undo a completed variable write.
+                            capture.controls=traced.controls??new Set();
+                            if(capture.diagnostics)Object.assign(capture.diagnostics,{isRequestUnchanged:!!unchanged,finalProofCount:capture.proven.size,finalVariableCount:capture.controls.size});
                             capture.location=unchanged?traced.location:null;
                         }
                     }catch{}
