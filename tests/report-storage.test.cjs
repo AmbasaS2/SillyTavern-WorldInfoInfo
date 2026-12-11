@@ -128,6 +128,7 @@ function between(start, end) {
 async function harness() {
     const { canReplaceReport, persistReport } = await api();
     const {createInsightCapture,verifiedInsightRows,hasCompleteEvidence,requestTextParts}=await import('../lore-insight.mjs');
+    const {captureNativeOrder,readNativeOrder}=await import('../stlo-metrics-link.mjs');
     const metadata = legacyMetadata();
     let pending=null, proofPasses=0;
     const ctx = vm.createContext({
@@ -140,6 +141,8 @@ async function harness() {
         generationSerial: 1, finalizedTokenGeneration: -1, displayedActivationEvents: new WeakMap(),
         world_info_position: { outlet: 7 },main_api:'test',promptTrace:null,observedLoreLists:null,noteBeforeScan:null,
         releasePromptTrace(){},hasCompleteEvidence,verifiedInsightRows,
+        captureNativeOrder,readNativeOrder,nativeOrderCaptureReady:()=>true,
+        name1:'User',name2:'Bot',
         captureWiCandidates(list,data,cap){cap.setPrompt(['test'],null);for(const e of list)cap.add(e,e.content);},
         confirmedRenderedEntries:new WeakMap(),confirmedOutletEntries:new WeakSet(),
         renderedWiContent: e => e.content, jevRecall: { annotate: e => ({ ...e }), reset() {} },
