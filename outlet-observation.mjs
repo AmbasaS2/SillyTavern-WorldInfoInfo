@@ -20,6 +20,7 @@ export function observeOutletEvaluation(macros){
     if(!engine||!walker)return null;
     let active=true,frame=null,level=0,size=0,overflow=false;
     const records=[],restorers=[];
+    const counts={macroRootCount:0,macroWalkCount:0,macroPreprocessedCount:0,macroDirectCount:0,macroControlCount:0,macroChangedOutputCount:0};
     function release(){
         active=false;frame=null;records.length=0;
         for(const restore of restorers.reverse())try{restore();}catch{}
@@ -28,10 +29,11 @@ export function observeOutletEvaluation(macros){
     try{
         restorers.push(install(walker,'evaluateDocument',original=>function(options,...rest){
             const current=frame;
-            if(!active||!current||current.walked||options?.text!==current.raw||
+            if(!active||!current||current.walked||typeof options?.text!=='string'||options.text.length>CHARS||
                 options.contextOffset!==0||typeof options.resolveMacro!=='function')
                 return original.call(this,options,...rest);
-            current.walked=true;
+            current.walked=true;counts.macroWalkCount++;
+            if(options.text!==current.raw)counts.macroPreprocessedCount++;
             const nodes=options.cst?.children?.macro;
             if(!Array.isArray(nodes)||nodes.length>4096)return original.call(this,options,...rest);
             const top=new Set(nodes),resolve=options.resolveMacro;
@@ -64,16 +66,19 @@ export function observeOutletEvaluation(macros){
             const previous=frame;
             const root=active&&!overflow&&level===0&&hasOutlet(raw)&&raw.length<=CHARS&&(options?.contextOffset??0)===0
                 ?{raw,calls:[],controls:[],chars:0,walked:false,invalid:false}:null;
+            if(root)counts.macroRootCount++;
             frame=root;level++;
             let output;
             try{output=original.call(this,raw,env,options,...rest);}
             finally{level--;frame=previous;}
             try{
-                if(root&&!root.invalid&&typeof output==='string'&&typeof root.walkerOutput==='string'&&
-                    corePost(root.walkerOutput)===output){
-                    // Unknown postprocessors, transformed outlet interiors
-                    // and discarded branches cannot produce direct receipts.
-                    const direct=root.calls.filter(r=>r.direct&&corePost(r.value)===r.value&&output.includes(r.value.trim()));
+                if(root&&!root.invalid&&typeof output==='string'&&typeof root.walkerOutput==='string'){
+                    const exact=corePost(root.walkerOutput)===output;
+                    if(!exact)counts.macroChangedOutputCount++;
+                    // Only intact output proves direct insertion. A completed
+                    // setvar is a real side effect, not a text-insertion claim.
+                    const direct=exact?root.calls.filter(r=>r.direct&&corePost(r.value)===r.value&&output.includes(r.value.trim())):[];
+                    counts.macroDirectCount+=direct.length;counts.macroControlCount+=root.controls.length;
                     if(direct.length||root.controls.length){
                         if(records.length>=LIMIT||(size+=raw.length+output.length+root.chars)>TOTAL){overflow=true;records.length=0;}
                         else records.push({raw,output,direct,controls:root.controls});
@@ -82,7 +87,8 @@ export function observeOutletEvaluation(macros){
             }catch{}
             return output;
         }));
-        return {mark:()=>records.length,since:mark=>active&&!overflow?records.slice(mark):[],release};
+        return {mark:()=>records.length,since:mark=>active&&!overflow?records.slice(mark):[],
+            stats:()=>({...counts,hasMacroObserver:true,macroReceiptCount:records.length,isMacroOverflow:overflow}),release};
     }catch{release();return null;}
 }
 export function uniqueEvaluation(records,raw,output){

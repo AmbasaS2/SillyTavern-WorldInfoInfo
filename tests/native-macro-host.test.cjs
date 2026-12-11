@@ -44,6 +44,20 @@ test('native ST 1.19.1 conditional preset and nested setvar outlet receipts', {s
    const receipts=o.since(0);
    assert.deepEqual(uniqueEvaluation(receipts,rawFlag,flag)?.controls,[{name:'flag',value:'1'}]);
    assert.deepEqual(uniqueEvaluation(receipts,rawPer,per)?.direct,[{name:'per',value:'Profile body.',direct:true}]);
+   const preprocessed='Profile of <USER>:\n{{outlet::per}}';
+   const pre=engine.evaluate(preprocessed,{...env,content:preprocessed});
+   assert.equal(pre,'Profile of User:\nProfile body.');
+   assert.deepEqual(uniqueEvaluation(o.since(0),preprocessed,pre)?.direct,[{name:'per',value:'Profile body.',direct:true}]);
+   const post=s=>s+'!';
+   engine.addPostProcessor(post,{priority:100,source:'test:unrelated'});
+   try{
+    const changed=engine.evaluate(rawFlag,{...env,content:rawFlag});
+    const receipt=uniqueEvaluation(o.since(0),rawFlag,changed);
+    assert.deepEqual(receipt?.controls,[{name:'flag',value:'1'}]);
+    assert.deepEqual(receipt?.direct,[]);
+   }finally{engine.removePostProcessor(post);}
+   assert.equal(o.stats().macroPreprocessedCount,1);
+   assert.equal(o.stats().macroChangedOutputCount,1);
   }finally{o.release();}
  }finally{hooks.deregister();delete globalThis.SillyTavern;delete globalThis.__testNativeOutlets;}
 });

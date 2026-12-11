@@ -335,3 +335,18 @@ test('legacy inline comment and trim with an exact outlet output, but not unknow
  p.raw='{{unknown}}{{trim}}\n{{outlet::memo}}';
  assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
 });
+
+test('opaque extension group retains exact prepared-role prefix proof, not history-only hits',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[row(1,7,'Profile body.',{outletName:'per'})];
+ const raw='Profile:\n{{outlet::per}}',prepared='Profile:\nProfile body.',group=prepared+'\nexternal result';
+ const nodes=[node('chatHistory-1','chat','chatHistory','user'),node('chatHistory-2',group,'chatHistory','user')];
+ const {capture,info,trace}=fixture(rows,nodes,nodes.map(n=>req(n.content,n.role)),{trace:{
+  extensions:new Map([['customWIOutlet_per',{position:-1,value:rows[0].text}],['other',{position:1,depth:0,role:1,value:'{{unknown}}'}]]),
+  prompts:[{id:'absolute',role:'user',position:1,depth:0,order:100,raw,content:prepared}],
+  history:new Map(nodes.map(n=>[n.id,{raw:n.content,content:n.content,role:n.role}]))
+ }});
+ assert.deepEqual(buildTraceEvidence(capture,info,trace).blocks.flatMap(b=>b.entries.map(e=>e.key)),['["Book",1]']);
+ trace.history.get('chatHistory-2').raw='unrelated\n'+prepared;
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+});

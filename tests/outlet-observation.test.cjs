@@ -40,10 +40,13 @@ test('captures real direct outlet and variable consumption, preserves output and
 });
 test('modified postprocessor and dynamic outlet overrides cannot create receipts',async()=>{
  const {observeOutletEvaluation}=await mod();
- for(const h of [host({post:s=>s+' changed'}),host({override:true})]){
+ const changed=host({post:s=>s+' changed'}),overridden=host({override:true});
+ for(const [h,expected] of [[changed,[{name:'flag',value:'1'}]],[overridden,[]]]){
   const o=observeOutletEvaluation(h.macros);
   h.macros.engine.evaluate(h.raw,{});
-  assert.deepEqual(o.since(0),[]);
+  const receipts=o.since(0);
+  assert.deepEqual(receipts.flatMap(r=>r.direct),[]);
+  assert.deepEqual(receipts.flatMap(r=>r.controls),expected);
   o.release();
  }
 });

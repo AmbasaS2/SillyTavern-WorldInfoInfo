@@ -153,6 +153,7 @@ export function observePromptAssembly(manager,readExtensions,type,noteBase=null,
             const snapshot={structure,nodes:nodes.map(({receipt,...node})=>node),extensions:collectionKnown?chosen.extensions:new Map(),
                 prompts:collectionKnown?prompts:[],history,noteBase,collectionKnown,names:chosen?.names??null,
                  macroEvaluations:collectionKnown&&chosen===collections.at(-1)?macroObserver?.since(chosen.macroMark):[],
+                 macroStats:macroObserver?.stats()??{hasMacroObserver:false},
                 disabledBefore:collectionKnown&&chosen.disabledBefore,disabledAfter:collectionKnown&&chosen.disabledAfter,
                 squashed:manager.serviceSettings?.squash_system_messages===true,
                 continuePrefill:manager.serviceSettings?.continue_prefill===true,type};
@@ -363,8 +364,12 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                     if(!expanded){
                         // This group's macro output is opaque. It may shift
                         // other slots, but must not erase their exact proof.
-                        options.push({depth:d,role,content:null,rows:[]});
-                        if(!roleText.trim())options.push(null);
+                        const prefix=roleText.trim();
+                        // Native host writes the prepared role group before
+                        // separately evaluated extension text. Require the
+                        // actual history raw group to retain that exact prefix.
+                        options.push({depth:d,role,content:null,prefix,rows:prefix?sources:[]});
+                        if(!prefix)options.push(null);
                         continue;
                     }
                     const rows=[...sources,...expanded.rows];
@@ -382,7 +387,7 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                 }
                 const distinct=new Map();
                 for(const option of options){
-                    const signature=option?JSON.stringify([option.content,option.rows.map(r=>key(r.entry)),option.note]):'absent';
+                    const signature=option?JSON.stringify([option.content,option.prefix,option.rows.map(r=>key(r.entry)),option.note]):'absent';
                     if(!distinct.has(signature))distinct.set(signature,option);
                 }
                 choices.push([...distinct.values()]);
@@ -392,8 +397,10 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
     }
     return choices;
 }
-function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
+function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded,diagnostics={}){
     const choices=nativeDepthChoices(capture,trace,info,outlets,noteRows);
+    diagnostics.depthChoiceCount=choices?.length??0;
+    diagnostics.historyReceiptCount=trace.history.size;
     if(trace.collectionKnown===false||!choices||!trace.history.size)return;
     const indices=[...trace.history.keys()].map(id=>Number(historyIndex(id)));
     const total=Math.max(...indices),lowest=Math.min(...indices);
@@ -402,13 +409,14 @@ function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
     for(const node of trace.nodes){if(node.parent!=='chatHistory')continue;const list=historyNodes.get(node.id)??[];list.push(node);historyNodes.set(node.id,list);}
     let layouts=[[]];
     for(const options of choices){
-        if(layouts.length*options.length>MAX_LAYOUTS)return;
+        if(layouts.length*options.length>MAX_LAYOUTS){diagnostics.isDepthLayoutLimited=true;return;}
         if(options.length===1){if(options[0])for(const layout of layouts)layout.push(options[0]);continue;}
         layouts=layouts.flatMap(layout=>options.map(option=>option?[...layout,option]:layout));
     }
     // An entry is confirmed only when *every* possible layout consistent
     // with the actual history proves that same native slot. Opaque groups
     // cannot themselves supply proof, nor turn a text-only hit into proof.
+    diagnostics.depthLayoutCount=layouts.length;diagnostics.depthMatchedLayoutCount=0;
     let common=null,injected=null,noteNode=null,locationUncertain=false;
     for(const groups of layouts){
         if(total<groups.length)continue;
@@ -423,7 +431,8 @@ function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
             const group=slots[i];if(!group)continue;
             const id='chatHistory-'+(total-i),record=trace.history.get(id);
             if(!record){if(total-i>=lowest){valid=false;break;}verified.push({group,node:null});continue;}
-            if(record.role!==group.role||group.content!==null&&(record.raw!==group.content||record.content!==group.content)){valid=false;break;}
+            if(record.role!==group.role||group.content!==null&&(record.raw!==group.content||record.content!==group.content)||
+                group.prefix&&!(record.raw===group.prefix||record.raw.startsWith(group.prefix+'\n'))){valid=false;break;}
             observed++;
             const candidates=historyNodes.get(id)??[];
             if(candidates.length>1){valid=false;break;}
@@ -432,6 +441,7 @@ function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
             verified.push({group,node});
         }
         if(!valid)continue;
+        diagnostics.depthMatchedLayoutCount++;
         const injectedNodes=new Set(verified.map(item=>item.node).filter(Boolean));
         const notes=verified.filter(item=>item.group.note&&item.node).map(item=>item.node);
         if(injected===null){injected=injectedNodes;noteNode=notes.length===1?notes[0]:null;}
@@ -451,6 +461,7 @@ function traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded){
         if(common===null)common=evidence;
         else for(const [id,proof] of common)if(!evidence.has(id)||evidence.get(id).node!==proof.node)common.delete(id);
     }
+    diagnostics.depthProofCount=common?.size??0;
     for(const [id,{row,node}] of common??[]){
         if(node)addRows(aligned.byNode.get(node),[row],node.content);
         else excluded.set(id,'context');
@@ -497,11 +508,12 @@ export function identifyRequestHistory(records,chat,type) {
 // Proof is attached to exact assembled message objects. The existing correlated
 // pre-send request hook must still verify their unchanged role/name/content.
 export function buildTraceEvidence(capture,info,trace){
-    const excluded=new Map(),blocks=[],controls=new Set();
-    if(!trace)return {blocks,excluded};
+    const excluded=new Map(),blocks=[],controls=new Set(),diagnostics={hasTrace:!!trace,...trace?.macroStats};
+    if(!trace)return {blocks,excluded,diagnostics};
     try{
         const aligned=align(trace,info.messages,info.squashed===true);
-        if(!aligned)return {blocks,excluded};
+        diagnostics.hasAligned=!!aligned;diagnostics.hasCollection=trace.collectionKnown!==false;
+        if(!aligned)return {blocks,excluded,diagnostics};
         const keys=new Set();
         for(const row of capture.rows){const id=key(row.entry);if(keys.has(id)&&!capture.incompleteRoutes)return {blocks,excluded};keys.add(id);}
         for(const [position,id,disabled] of [[info.beforePosition,'worldInfoBefore',trace.disabledBefore],[info.afterPosition,'worldInfoAfter',trace.disabledAfter]]){
@@ -516,6 +528,9 @@ export function buildTraceEvidence(capture,info,trace){
                 for(const row of rows)excluded.set(key(row.entry),'preset');
         }
         const outlets=outletGroups(capture,trace);
+        diagnostics.nativeOutletCount=[...outlets.values()].reduce((n,rows)=>n+rows.length,0);
+        diagnostics.preparedOutletCount=trace.prompts.filter(p=>isText(p.raw)&&/\{\{\s*outlet::/i.test(p.raw)).length;
+        diagnostics.preparedMacroReceiptCount=trace.prompts.filter(p=>p.evaluation).length;
         for(const p of trace.prompts){
             const observed=p.evaluation;
             if(!observed||observed.raw!==p.raw||observed.output!==p.content)continue;
@@ -546,12 +561,14 @@ export function buildTraceEvidence(capture,info,trace){
         }
         // A depth-route failure must not discard independently proven native blocks.
         let location;
-        try{location=traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded);}catch{}
+        try{location=traceDepth(capture,trace,info,aligned,outlets,noteRows,excluded,diagnostics);}catch{diagnostics.isDepthProofFailed=true;}
         for(const block of aligned.blocks){
             if(!block.entries.length)continue;
             const entries=[...new Map(block.entries.map(e=>[e.key,e])).values()];
             blocks.push({message:block.message,text:block.text,role:block.role,name:block.name,entries});
         }
-        return location?{blocks,excluded,controls,location}:{blocks,excluded,controls};
-    }catch{return {blocks:[],excluded:new Map()};}
+        diagnostics.variableProofCount=controls.size;
+        diagnostics.assembledProofCount=blocks.reduce((n,b)=>n+b.entries.length,0);
+        return location?{blocks,excluded,controls,location,diagnostics}:{blocks,excluded,controls,diagnostics};
+    }catch{return {blocks:[],excluded:new Map(),diagnostics:{...diagnostics,isTraceProofFailed:true}};}
 }
