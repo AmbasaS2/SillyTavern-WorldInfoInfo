@@ -362,3 +362,23 @@ test('overlap sweep retains nested and chained ambiguities but not touching or s
  for(const [i,body] of ['ABCDEFG','BCD','FGHI','IJK','LM','N','XYZ'].entries())cap.add(entry(i),body);
  assert.deepEqual(inspectInsight(cap).map(r=>r.status),['ambiguous','ambiguous','ambiguous','ambiguous','matched','matched','matched']);
 });
+
+test('confirmed variable references have a separate lazy section and no injection token count',async()=>{
+ const {createLoreInsight}=await mod(),old=global.document;global.document=fakeDocument();
+ try{
+  const calls=[],insight=createLoreInsight({t:k=>k,countText:async s=>{calls.push(s);return s.length},getScope:()=> 'same',getChatId:()=> 'chat',getReason:()=> 'constant',titleFor:e=>e.comment,isVisible:()=>true,reasonLabel:r=>r});
+  const cap=insight.beginCapture(1,'chat',3);
+  cap.add({...entry(1),comment:'Variable flag',position:7,outletName:'flag'},'1',true,true);
+  cap.add({...entry(2),comment:'Unknown profile',position:7,outletName:'per'},'Profile body.',true,true);
+  cap.add({...entry(3),comment:'Injected lore'},'Visible body.');
+  cap.setPrompt(['Profile body. Visible body. 1 1'],null,'request');
+  cap.controls.add('["Book",1]');cap.proven.set('["Book",3]','Visible body.\n');
+  insight.finish(cap,true,null);insight.open();
+  const sections=document.body.walk().filter(x=>['matched','excluded','variables','unresolved'].includes(x.dataset.insightSection));
+  assert.deepEqual(sections.map(x=>x.dataset.insightSection),['matched','excluded','variables','unresolved']);
+  assert.ok(sections.every(s=>s.childElementCount===1));sections.forEach(expand);
+  assert.match(sections[2].textContent,/Variable flag/);assert.doesNotMatch(sections[3].textContent,/Variable flag/);
+  assert.match(sections[3].textContent,/Unknown profile/);await tick();
+  assert.ok(!calls.includes('1\n'));insight.clear();
+ }finally{global.document=old;}
+});

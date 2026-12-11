@@ -377,7 +377,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                         capture.setPrompt(requestTextParts(data.messages),null,'request');
                         capture.scope=readScope();
                         {
-                            capture.proven=confirmStructuredProof(structural,data.messages,correlated.has(data)?assembled:null);
+                            capture.proven=confirmStructuredProof(structural,data.messages,correlated.has(data)?assembled:null,capture.diagnostics);
                             capture.requestProofChecked=true;
                             const unchanged=assembled&&data.messages.length===assembled.length&&assembled.every((item,i)=>
                                 data.messages[i]?.content===item.content&&data.messages[i].role===item.role&&(data.messages[i].name||'')===item.name);
@@ -438,7 +438,9 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         const allVisible=rows.length===allRows.length,sameScope=scope!==null&&capture.scope===scope;
         // The cached inspection already carries the exact source-proof result.
         const matched=rows.filter(r=>r.sourceVerified===true);
-        const matchedSet=new Set(matched),excluded=rows.filter(r=>r.status==='excluded'&&!matchedSet.has(r)),unresolved=rows.filter(r=>!matchedSet.has(r)&&r.status!=='excluded');
+        const matchedSet=new Set(matched),excluded=rows.filter(r=>r.status==='excluded'&&!matchedSet.has(r));
+        const variables=rows.filter(r=>!matchedSet.has(r)&&r.status!=='excluded'&&r.controlReferenced);
+        const unresolved=rows.filter(r=>!matchedSet.has(r)&&r.status!=='excluded'&&!r.controlReferenced);
         const visibility=JSON.stringify(rows.map(r=>[r.entry.world,r.entry.uid]));
         const saved=sameScope&&capture.measurement?.scope===scope&&capture.measurement?.visibility===visibility?capture.measurement:null;
         for(const row of rows){
@@ -565,6 +567,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         report.append(groupSection(t('insight.books'),r=>String(r.entry.world??''),s=>s),groupSection(t('insight.reasons'),r=>r.reason,reasonLabel));
         report.append(entrySection('insight.entries','matched',matched,true,expanded));
         report.append(entrySection('insight.excluded','excluded',excluded,false,expanded));
+        if(variables.length)report.append(entrySection('insight.evidence.variable','variables',variables,false,expanded));
         if(unresolved.length)report.append(entrySection('insight.unresolved','unresolved',unresolved,false,expanded));
         const sameView=()=>current===view&&view.revision===revision&&latest===capture&&getChatId()===capture.chatId;
         const stillCurrent=()=>sameView()&&readScope()===scope;

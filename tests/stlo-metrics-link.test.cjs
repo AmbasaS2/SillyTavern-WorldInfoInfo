@@ -117,3 +117,29 @@ test('outlet sorting uses native forward priority, including tied order changes'
  assert.equal(resolveNativeLoreGroup(rows,'second\nfirst\nlast',s=>s,{outlet:true}).length,3);
  assert.equal(resolveNativeLoreGroup(rows,'last\nfirst\nsecond',s=>s,{outlet:true}).length,0);
 });
+
+test('a proven outlet survives an unrelated edit to the same native message only with an intact unique line witness',async()=>{
+ const {confirmStructuredProof}=await mod();
+ const original='Unrelated instructions\n\nProfile Settings\nFull profile body.\nSecond line.\n\nOther suffix';
+ const message={role:'user',content:original};
+ const entry={key:'["Book",1]',text:'Full profile body.\nSecond line.\n',outlet:true};
+ const block={message,text:original,role:'user',name:'',entries:[entry,{key:'["Book",2]',text:'Other suffix\n'}]};
+ const confirm=()=>confirmStructuredProof([block],[message]);
+ message.content=original.replace('Unrelated instructions','Changed unrelated instructions').replace('Other suffix','Changed suffix');
+ assert.deepEqual([...confirm().keys()],[entry.key]);
+ message.content='Unrelated\nFull profile body.\nSecond line.\nUnrelated';assert.equal(confirm().size,0);
+ message.content='Profile Settings\nFull profile body.\nSecond line.\nFull profile body.\nSecond line.';assert.equal(confirm().size,0);
+ message.content='Profile Settings\nFull profile body.\nChanged line.';assert.equal(confirm().size,0);
+ message.content='Profile Settings\nFull profile body.\nSecond line.';assert.equal(confirmStructuredProof([block],[{...message}],[{role:'user',content:original}]).size,0);
+ message.role='assistant';assert.equal(confirm().size,0);
+});
+test('correlated immutable wrapper retains a unique full original block, never a repeated or unrelated copy',async()=>{
+ const {confirmStructuredProof}=await mod();
+ const original={role:'user',content:'Profile\nFull body.'};
+ const block={message:original,text:original.content,role:'user',name:'',entries:[{key:'["Book",1]',text:'Full body.\n',outlet:true}]};
+ const copy={role:'user',content:'Header\nProfile\nFull body.\nFooter'};
+ assert.equal(confirmStructuredProof([block],[copy],[{...original}]).size,1);
+ assert.equal(confirmStructuredProof([block],[copy]).size,0);
+ assert.equal(confirmStructuredProof([block],[copy,{...copy}],[{...original}]).size,0);
+ assert.equal(confirmStructuredProof([block],[copy],[{...original},{...original}]).size,0);
+});

@@ -295,8 +295,8 @@ test('WEAVE-style outlet body with a name macro is verified only against the act
   prompt.content=body;trace.nodes[0].content=body;info.messages[0].content=body;
   return buildTraceEvidence(capture,info,trace).blocks.flatMap(b=>b.entries);
  };
- assert.deepEqual(verify('Bot:\nBot remembers User.'),[{key:'["Global",1]',text:'Bot remembers User.\n'}]);
- assert.deepEqual(verify('Bot:\n{{char}} remembers {{user}}.'),[{key:'["Global",1]',text:'{{char}} remembers {{user}}.\n'}]);
+ assert.deepEqual(verify('Bot:\nBot remembers User.'),[{key:'["Global",1]',text:'Bot remembers User.\n',outlet:true}]);
+ assert.deepEqual(verify('Bot:\n{{char}} remembers {{user}}.'),[{key:'["Global",1]',text:'{{char}} remembers {{user}}.\n',outlet:true}]);
  assert.deepEqual(verify('Bot:\nOther remembers User.'),[]);
  prompt.raw='{{char}}:\n{{unknown::memo}}';
  assert.deepEqual(verify('Bot:\nBot remembers User.'),[]);

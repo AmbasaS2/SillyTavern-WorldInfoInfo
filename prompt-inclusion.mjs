@@ -223,7 +223,7 @@ const orderRows=rows=>rows.slice().sort((a,b)=>b.entry.order-a.entry.order);
 function validGroup(rows){
     return rows.length>0&&rows.every(row=>isText(row.text)&&row.text.trim()&&Number.isFinite(row.entry.order));
 }
-const refs=rows=>rows.map(row=>({key:key(row.entry),text:row.text+'\n'}));
+const refs=rows=>rows.map(row=>({key:key(row.entry),text:row.text+'\n',...(row.outlet?{outlet:true}:{})}));
 function addRows(block,rows,sourceText){
     if(!block||!isText(sourceText))return;
     const normalized=sourceText.replace(/\s+/g,' ').trim();
