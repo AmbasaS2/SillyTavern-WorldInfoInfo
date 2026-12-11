@@ -282,3 +282,22 @@ test('host observer retains raw native before/after slots and observed name cont
  const trace=observer.take();
  assert.equal(trace.prompts[0].raw,'{{char}}: A');assert.deepEqual(trace.prompts[0].names,{char:'Bot',user:'User'});
 });
+
+test('WEAVE-style outlet body with a name macro is verified only against the actual prompt',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[row(1,7,'{{char}} remembers {{user}}.',{world:'Global',outletName:'memo'})];
+ const names={char:'Bot',user:'User'};
+ const prompt={id:'main',role:'system',raw:'{{char}}:\n{{outlet::memo}}',content:'Bot:\nBot remembers User.',names};
+ const {capture,info,trace}=fixture(rows,[node('main',prompt.content)],[req(prompt.content)],{trace:{
+  extensions:new Map([['customWIOutlet_memo',{value:rows[0].text,position:-1}]]),prompts:[prompt]
+ }});
+ const verify=body=>{
+  prompt.content=body;trace.nodes[0].content=body;info.messages[0].content=body;
+  return buildTraceEvidence(capture,info,trace).blocks.flatMap(b=>b.entries);
+ };
+ assert.deepEqual(verify('Bot:\nBot remembers User.'),[{key:'["Global",1]',text:'Bot remembers User.\n'}]);
+ assert.deepEqual(verify('Bot:\n{{char}} remembers {{user}}.'),[{key:'["Global",1]',text:'{{char}} remembers {{user}}.\n'}]);
+ assert.deepEqual(verify('Bot:\nOther remembers User.'),[]);
+ prompt.raw='{{char}}:\n{{unknown::memo}}';
+ assert.deepEqual(verify('Bot:\nBot remembers User.'),[]);
+});

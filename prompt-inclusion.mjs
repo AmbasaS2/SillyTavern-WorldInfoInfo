@@ -1,4 +1,4 @@
-import { completeLoreGroup, resolveNativeLoreGroup, nativeProofRows, expandKnownNames } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup, nativeProofRows, expandKnownNames, renderOutletNames } from './stlo-metrics-link.mjs';
 
 // Read-only observation of the actual ST 1.19.1 prompt assembly.
 // Preserve native return values, errors and object contents. Never run a macro
@@ -241,24 +241,34 @@ function outletGroups(capture,trace){
 }
 // Verify exact deterministic name/outlet substitutions against the actual
 // prepared output. Unknown macros remain unknown; never run the host again.
-function expandLiteralOutlets(text,trace,outlets,names=trace.names){
+function expandLiteralOutlets(text,trace,outlets,names=trace.names,keepLiteral=false){
     const named=expandKnownNames(text,names);
     if(named===null)return null;
     const used=[];let unsafe=false,size=named.length;
     const expanded=named.replace(/\{\{outlet::([^{}]+)\}\}/gi,(match,name)=>{
         const outlet=name.trim(),p=trace.extensions.get('customWIOutlet_'+outlet);
-        const value=p?.value??'';
-        if(p?.dynamic||value.includes('{{')||value.includes('}}')||(size+=value.length-match.length)>CHARS){unsafe=true;return '';}
-        if(outlets.has(outlet))used.push(...outlets.get(outlet));
+        const value=renderOutletNames(p?.value??'',names,keepLiteral);
+        if(p?.dynamic||value===null||(size+=value.length-match.length)>CHARS){unsafe=true;return '';}
+        if(outlets.has(outlet))for(const row of outlets.get(outlet)){
+            const rendered=renderOutletNames(row.text,names,keepLiteral);
+            if(rendered===null||!rendered.trim()){unsafe=true;return '';}
+            used.push({...row,text:rendered});
+        }
         return value;
     });
-    if(unsafe||expanded.includes('{{')||expanded.includes('}}'))return null;
+    // Any unresolved macros in the surrounding preset are unsupported. Only
+    // literal name placeholders originating inside an outlet may remain.
+    const outside=named.replace(/\{\{outlet::[^{}]+\}\}/gi,'');
+    if(unsafe||outside.includes('{{')||outside.includes('}}')||renderOutletNames(expanded,names,keepLiteral)===null)return null;
     return {text:expanded,rows:used};
 }
 function preparedOutlets(prompt,trace,outlets){
     if(!isText(prompt.raw))return [];
-    const expanded=expandLiteralOutlets(prompt.raw,trace,outlets,prompt.names??trace.names);
-    return expanded&&expanded.text===prompt.content?expanded.rows:[];
+    const names=prompt.names??trace.names;
+    const expanded=expandLiteralOutlets(prompt.raw,trace,outlets,names);
+    if(expanded?.text===prompt.content)return expanded.rows;
+    const literal=expandLiteralOutlets(prompt.raw,trace,outlets,names,true);
+    return literal?.text===prompt.content?literal.rows:[];
 }
 // Raw dedicated slots are recorded before the host prepares their macros.
 // Reconstruct only a complete, correlated native slot and exact known names.

@@ -112,6 +112,16 @@ export function expandKnownNames(value,names){
     return invalid?null:result;
 }
 
+// A native outlet's body may still contain a name placeholder after Regex
+// inserted it. Depending on macro engine/order, it can be expanded or sent
+// literally. Both are admissible only against the observed entire prompt.
+export function renderOutletNames(value,names,keepLiteral=false){
+    const rendered=keepLiteral?value:expandKnownNames(value,names);
+    if(typeof rendered!=='string'||rendered.length>524288)return null;
+    const remainder=keepLiteral?rendered.replace(/\{\{\s*(?:char|user)\s*\}\}/gi,''):rendered;
+    return remainder.includes('{{')||remainder.includes('}}')?null:rendered;
+}
+
 // Match the complete formatted native block. ST reverses equal-priority
 // entries when inserting them. An activation listener can reorder those
 // entries after ST has already produced the block, so verify exact boundaries
