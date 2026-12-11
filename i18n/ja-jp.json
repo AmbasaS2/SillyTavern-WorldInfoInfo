@@ -113,6 +113,8 @@
   "worldInfoInfo.insight.jev.accepted": "予算内",
   "worldInfoInfo.insight.evidence.summary": "未挿入 {0}件・未確認 {1}件",
   "worldInfoInfo.insight.evidence.verified": "挿入確認済み",
+  "worldInfoInfo.insight.evidence.variable": "変数参照を確認",
+  "worldInfoInfo.insight.explain.evidence.variable": "アウトレットの値が変数設定に使用されました。本文がリクエストへ直接挿入されたかどうかは未確認です。",
   "worldInfoInfo.insight.evidence.textOnly": "本文一致のみ",
   "worldInfoInfo.panel.noneVerified": "確認済みの挿入ロアはありません。",
   "worldInfoInfo.insight.excluded": "発動したが未挿入のロア",

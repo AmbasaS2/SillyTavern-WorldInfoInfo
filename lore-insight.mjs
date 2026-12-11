@@ -24,13 +24,13 @@ export function createInsightCapture(serial,chatId,observed,scope=null) {
     let chars=0;
     const capture={
         serial,chatId,observed,scope,rows:[],parts:null,source:'assembled',promptLimited:false,truncated:false,measurement:null,
-        proven:new Map(),excluded:new Map(),inspection:null,requestProofChecked:false,
+        proven:new Map(),excluded:new Map(),controls:new Set(),inspection:null,requestProofChecked:false,
         get full(){return capture.rows.length>=MAX_ROWS;},
         setPrompt(parts,_normalized,source='assembled') {
             capture.source=source;
             capture.parts=boundedParts(parts);
             capture.promptLimited=capture.parts===null;
-            capture.measurement=null;capture.inspection=null;capture.proven=new Map();capture.excluded=new Map();capture.requestProofChecked=false;
+            capture.measurement=null;capture.inspection=null;capture.proven=new Map();capture.excluded=new Map();capture.controls=new Set();capture.requestProofChecked=false;
         },
         add(entry,rendered,outlet=false,native=false) {
             if(typeof rendered!=='string')rendered='';
@@ -170,6 +170,7 @@ export function inspectInsight(capture) {
         if(row.sourceVerified){row.status='matched';row.text=row.native?proven.slice(0,-1):row.originalText;}
         else if(isNativeOmitted({...row,text:row.originalText})){row.status='excluded';row.exclusion='context';}
         else if(capture.excluded?.has(id)){row.status='excluded';row.exclusion=capture.excluded.get(id);}
+        row.controlReferenced=capture.source==='request'&&capture.controls?.has(id)===true;
     }
     return rows;
 }
@@ -380,6 +381,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                             const unchanged=assembled&&data.messages.length===assembled.length&&assembled.every((item,i)=>
                                 data.messages[i]?.content===item.content&&data.messages[i].role===item.role&&(data.messages[i].name||'')===item.name);
                             capture.excluded=unchanged?traced.excluded:new Map();
+                            capture.controls=unchanged?(traced.controls??new Set()):new Set();
                             capture.location=unchanged?traced.location:null;
                         }
                     }catch{}
@@ -529,7 +531,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                 for(const item of selectionLabels(row.entry))terms.append(term.button(item.key.slice('insight.'.length),item.label));
                 if(row.outlet)terms.append(term.button('outlet',t('reader.route.outlet')+(row.entry.outletName?' · '+String(row.entry.outletName):'')));
                 const evidence=verified?'evidence.verified':row.status==='excluded'?'excluded.'+row.exclusion:
-                    capture.source!=='request'?'unknown':row.status==='matched'?'evidence.textOnly':row.status;
+                    capture.source!=='request'?'unknown':row.controlReferenced?'evidence.variable':row.status==='matched'?'evidence.textOnly':row.status;
                 terms.append(term.button(evidence,t('insight.'+evidence)));
                 copy.append(terms);term.finish();line.append(copy);
                 if(verified){

@@ -113,6 +113,8 @@
   "worldInfoInfo.insight.jev.accepted": "Budget respecté",
   "worldInfoInfo.insight.evidence.summary": "Omises : {0} · Non vérifiées : {1}",
   "worldInfoInfo.insight.evidence.verified": "Insertion confirmée",
+  "worldInfoInfo.insight.evidence.variable": "Référence de variable confirmée",
+  "worldInfoInfo.insight.explain.evidence.variable": "La valeur de l’outlet a servi à définir une variable. L’insertion directe de son contenu dans la requête reste non vérifiée.",
   "worldInfoInfo.insight.evidence.textOnly": "Texte correspondant seul",
   "worldInfoInfo.panel.noneVerified": "Aucun lore inséré confirmé.",
   "worldInfoInfo.insight.excluded": "Activé mais non inséré",
