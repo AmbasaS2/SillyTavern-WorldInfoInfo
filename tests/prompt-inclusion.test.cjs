@@ -311,7 +311,7 @@ test('actual runtime receipts prove distinct outlets in a conditional-rich absol
  const direct=(raw,output,name,value)=>({raw,output,direct:[{name,value,direct:true}],controls:[]});
  const controlRaw='{{setvar::link::{{outlet::flag}}}}';
  const control={raw:controlRaw,output:'',direct:[],controls:[{name:'flag',value:'1'}]};
- const nodes=[node('chatHistory-1',prepared,'chatHistory','user'),node('chatHistory-2',external,'chatHistory','system'),node('chatHistory-3','chat 1','chatHistory','user')];
+ const nodes=[node('chatHistory-1','chat 1','chatHistory','user'),node('chatHistory-2',prepared,'chatHistory','user'),node('chatHistory-3',external,'chatHistory','system')];
  const {capture,info,trace}=fixture(rows,nodes,nodes.map(n=>req(n.content,n.role)),{trace:{
   extensions:new Map([['customWIOutlet_per',{position:-1,value:rows[0].text}],['customWIOutlet_extra',{position:-1,value:rows[1].text}],['customWIOutlet_flag',{position:-1,value:'1'}],['other',{position:1,depth:0,role:0,value:extRaw}]]),
   prompts:[{id:'absolute',role:'user',position:1,depth:0,order:7,raw,content:prepared,evaluation:direct(raw,prepared,'per',rows[0].text)},{id:'flag',role:'system',raw:controlRaw,content:'',evaluation:control}],
