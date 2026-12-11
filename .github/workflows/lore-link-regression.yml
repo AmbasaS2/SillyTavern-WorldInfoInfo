@@ -13,3 +13,14 @@ jobs:
           node-version: '22'
       - run: node --test tests/*.test.cjs comment-suffix-performance.test.mjs
       - run: node --check index.js
+      - uses: actions/checkout@v4
+        with:
+          repository: SillyTavern/SillyTavern
+          ref: 82b64a45c34facbc98ff4b9f33c067d3ccab6a17
+          path: _native_st_host
+          persist-credentials: false
+      - run: npm install --prefix "$RUNNER_TEMP/stwii-native" --ignore-scripts --no-save chevrotain@11.2.0
+      - run: node --test tests/native-macro-host.test.cjs
+        env:
+          STWII_NATIVE_HOST: ${{ github.workspace }}/_native_st_host
+          STWII_NATIVE_DEPS: ${{ runner.temp }}/stwii-native
