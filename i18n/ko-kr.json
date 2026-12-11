@@ -115,6 +115,8 @@
   "worldInfoInfo.insight.jev.accepted": "예산 통과",
   "worldInfoInfo.insight.evidence.summary": "미주입 {0}개 · 주입 미확인 {1}개",
   "worldInfoInfo.insight.evidence.verified": "주입 확인",
+  "worldInfoInfo.insight.evidence.variable": "변수 참조 확인",
+  "worldInfoInfo.insight.explain.evidence.variable": "아웃렛 값이 변수 설정에 사용된 것을 확인했습니다. 본문의 직접 주입 여부는 별도로 확인해야 합니다.",
   "worldInfoInfo.insight.evidence.textOnly": "본문 일치",
   "worldInfoInfo.panel.noneVerified": "확인된 주입 로어가 없습니다.",
   "worldInfoInfo.insight.excluded": "발동했지만 주입되지 않은 로어",

@@ -113,6 +113,8 @@
   "worldInfoInfo.insight.jev.accepted": "預算通過",
   "worldInfoInfo.insight.evidence.summary": "未注入 {0}項 · 未確認 {1}項",
   "worldInfoInfo.insight.evidence.verified": "注入已確認",
+  "worldInfoInfo.insight.evidence.variable": "已確認變數參照",
+  "worldInfoInfo.insight.explain.evidence.variable": "出口值已用於設定變數。本文是否直接注入請求仍未確認。",
   "worldInfoInfo.insight.evidence.textOnly": "僅正文符合",
   "worldInfoInfo.panel.noneVerified": "沒有已確認注入的設定。",
   "worldInfoInfo.insight.excluded": "已觸發但未注入的設定",

@@ -160,6 +160,8 @@ const WI_UI_EN = {
     "insight.evidence.summary": "Omitted: {0} · Unverified: {1}",
     "insight.evidence.verified": "Insertion confirmed",
     "insight.evidence.textOnly": "Matching text only",
+    "insight.evidence.variable": "Variable reference confirmed",
+    "insight.explain.evidence.variable": "The outlet value was used to set a variable. Direct insertion of its body into the request remains unverified.",
     "panel.noneVerified": "No verified injected lore",
     "insight.excluded": "Activated but not inserted",
     "insight.excluded.preset": "Disabled preset section",
@@ -1861,7 +1863,8 @@ const init = ()=>{
         // Native assembly starts after this event; no temporary hooks during
         // the scan or Jev requests, or when there are no candidates to verify.
         releasePromptTrace();
-        if(filtered.length&&main_api==='openai')promptTrace=observePromptAssembly(promptManager,()=>extension_prompts,generationType,noteBeforeScan,insightOpenAI.Message,()=>({char:name2,user:name1}));
+        if(filtered.length&&main_api==='openai')promptTrace=observePromptAssembly(promptManager,()=>extension_prompts,generationType,noteBeforeScan,insightOpenAI.Message,()=>({char:name2,user:name1}),
+            power_user.experimental_macro_engine&&filtered.some(e=>e.position===world_info_position.outlet)?getContext()?.macros:null);
         else if(filtered.length&&['textgenerationwebui','kobold','koboldhorde','novel'].includes(main_api)&&!textTraceBlocked){
             promptTrace=observeTextPromptAssembly(eventSource,event_types,()=>({
                 api:main_api,type:generationType,skipWIAN:textSkipWIAN,noteBase:noteBeforeScan,

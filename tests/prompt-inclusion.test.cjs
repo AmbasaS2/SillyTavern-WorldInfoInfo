@@ -301,3 +301,37 @@ test('WEAVE-style outlet body with a name macro is verified only against the act
  prompt.raw='{{char}}:\n{{unknown::memo}}';
  assert.deepEqual(verify('Bot:\nBot remembers User.'),[]);
 });
+
+test('actual runtime receipts prove distinct outlets in a conditional-rich absolute prompt and a matching extension group',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[row(1,7,'Persona details.',{outletName:'per'}),row(2,7,'Extra details.',{outletName:'extra'}),row(3,7,'1',{outletName:'flag'})];
+ const raw='{{// comment}}{{trim}}\n{{if {{.scene == on}}}} {{external}} {{/if}}\nProfile:\n{{outlet::per}}';
+ const extRaw='{{external}}: {{outlet::extra}}{{trim}}';
+ const prepared='Profile:\nPersona details.',external='Other: Extra details.';
+ const direct=(raw,output,name,value)=>({raw,output,direct:[{name,value,direct:true}],controls:[]});
+ const controlRaw='{{setvar::link::{{outlet::flag}}}}';
+ const control={raw:controlRaw,output:'',direct:[],controls:[{name:'flag',value:'1'}]};
+ const nodes=[node('chatHistory-1','chat 1','chatHistory','user'),node('chatHistory-2',prepared,'chatHistory','user'),node('chatHistory-3',external,'chatHistory','system')];
+ const {capture,info,trace}=fixture(rows,nodes,nodes.map(n=>req(n.content,n.role)),{trace:{
+  extensions:new Map([['customWIOutlet_per',{position:-1,value:rows[0].text}],['customWIOutlet_extra',{position:-1,value:rows[1].text}],['customWIOutlet_flag',{position:-1,value:'1'}],['other',{position:1,depth:0,role:0,value:extRaw}]]),
+  prompts:[{id:'absolute',role:'user',position:1,depth:0,order:7,raw,content:prepared,evaluation:direct(raw,prepared,'per',rows[0].text)},{id:'flag',role:'system',raw:controlRaw,content:'',evaluation:control}],
+  macroEvaluations:[direct(extRaw,external,'extra',rows[1].text)],
+  history:new Map(nodes.map(n=>[n.id,{raw:n.content,content:n.content,role:n.role}]))
+ }});
+ const keys=result=>result.blocks.flatMap(b=>b.entries.map(e=>e.key));
+ assert.deepEqual(keys(buildTraceEvidence(capture,info,trace)).sort(),['["Book",1]','["Book",2]']);
+ assert.deepEqual([...buildTraceEvidence(capture,info,trace).controls],['["Book",3]']);
+ // No receipt means no proof for a complex macro, even if text matches.
+ delete trace.prompts[0].evaluation;assert.deepEqual(keys(buildTraceEvidence(capture,info,trace)),['["Book",2]']);
+ // Runtime ambiguity in the same group cannot be resolved by a text hit.
+ trace.macroEvaluations.push(direct(extRaw,'A different output','extra',rows[1].text));
+ assert.deepEqual(keys(buildTraceEvidence(capture,info,trace)),[]);
+});
+test('legacy inline comment and trim with an exact outlet output, but not unknown macros',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[row(1,7,'Body',{outletName:'memo'})],p={id:'main',role:'system',raw:'{{// comment}}{{trim}}\n{{outlet::memo}}{{trim}}',content:'Body'};
+ const {capture,info,trace}=fixture(rows,[node('main','Body')],[req('Body')],{trace:{prompts:[p],extensions:new Map([['customWIOutlet_memo',{position:-1,value:'Body'}]])}});
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,1);
+ p.raw='{{unknown}}{{trim}}\n{{outlet::memo}}';
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+});
