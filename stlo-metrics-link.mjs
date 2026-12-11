@@ -79,14 +79,48 @@ export function connectStloMetrics(getBridge=()=>globalThis.STLOMemoryMetrics){
     return {live,selection,count,publish};
 }
 
+// A receipt comes from the host's final real scan log, before activation
+// listeners can reorder or edit entries. Keep only transient object identity
+// and the fields used by the native assembler; never trust a saved flag.
+const nativeReceiptFields=['world','uid','position','order','depth','role','outletName','content','disable'];
+export function captureNativeOrder(entries,count){
+    if(!Array.isArray(entries)||entries.length!==count||count>256)return null;
+    const receipts=new WeakMap();
+    for(let i=0;i<entries.length;i++){
+        const entry=entries[i];
+        if(!entry||typeof entry!=='object'||receipts.has(entry))return null;
+        receipts.set(entry,{index:i,fields:nativeReceiptFields.map(field=>entry[field])});
+    }
+    return receipts;
+}
+export function readNativeOrder(receipts,entry){
+    const receipt=receipts?.get(entry);
+    return receipt&&nativeReceiptFields.every((field,i)=>entry[field]===receipt.fields[i])?receipt.index:undefined;
+}
+
+// Only deterministic name substitutions are reconstructed from the observed
+// generation context. No host macro evaluation, filters or Regex replay.
+export function expandKnownNames(value,names){
+    if(typeof value!=='string'||value.length>524288)return null;
+    let size=value.length,invalid=false;
+    const result=value.replace(/\{\{\s*(char|user)\s*\}\}/gi,(match,key)=>{
+        const name=names?.[key.toLowerCase()];
+        if(typeof name!=='string'||name.includes('{{')||name.includes('}}'))return match;
+        if((size+=name.length-match.length)>524288){invalid=true;return '';}
+        return name;
+    });
+    return invalid?null:result;
+}
+
 // Match the complete formatted native block. ST reverses equal-priority
 // entries when inserting them. An activation listener can reorder those
 // entries after ST has already produced the block, so verify exact boundaries
 // and multiplicity rather than relying on the event's tie order.
-export function matchesNativeLoreGroup(rows,content,format){
+export function matchesNativeLoreGroup(rows,content,format,{outlet=false}={}){
     if(typeof content!=='string'||!rows.length||
         rows.some(row=>!row.text.trim()||!Number.isFinite(row.entry.order)))return false;
-    const ordered=rows.slice().sort((a,b)=>b.entry.order-a.entry.order).reverse();
+    const ordered=rows.slice().sort((a,b)=>b.entry.order-a.entry.order);
+    if(!outlet)ordered.reverse();
     const joined=ordered.map(row=>row.text).join('\n');
     if(content===format(joined)&&content.includes(joined))return true;
 
@@ -125,12 +159,15 @@ export function matchesNativeLoreGroup(rows,content,format){
 }
 
 // A dedicated native slot containing one eligible entry establishes its
-// rendered body. A joined slot has no per-entry markers, so multiple
-// entries need a complete exact match.
-export function resolveNativeLoreGroup(rows,content,format=s=>s){
-    if(typeof content!=='string'||content.length>524288||!content.trim())return [];
-    if(matchesNativeLoreGroup(rows,content,format))return rows;
-    if(rows.length!==1||!rows[0].native||!rows[0].text.trim())return [];
+// rendered body. Multiple changed entries can be mapped only in an observed
+// pre-macro native slot with complete source-order receipts and exactly one
+// nonempty physical line per emitted entry. Multiline ambiguity stays unknown.
+export function resolveNativeLoreGroup(rows,content,format=s=>s,{outlet=false,nativeSlot=false}={}){
+    if(typeof content!=='string'||content.length>524288||!content.trim()||!rows.length)return [];
+    if(matchesNativeLoreGroup(rows,content,format,{outlet}))return rows;
+    if(rows.some(row=>!row.native||!row.text.trim()))return [];
+    if(rows.length!==1&&(!nativeSlot||rows.some(row=>!Number.isSafeInteger(row.entry.stwiiNativeOrder)||row.entry.stwiiNativeOrder<0||
+        !Number.isFinite(row.entry.order))))return [];
     const marker='\u0000stwii-native-slot\u0000';
     const wrapped=format(marker);
     if(typeof wrapped!=='string')return [];
@@ -139,7 +176,16 @@ export function resolveNativeLoreGroup(rows,content,format=s=>s){
     const prefix=wrapped.slice(0,at),suffix=wrapped.slice(at+marker.length);
     if(!content.startsWith(prefix)||!content.endsWith(suffix)||content.length<=prefix.length+suffix.length)return [];
     const body=content.slice(prefix.length,content.length-suffix.length);
-    return body.trim()&&format(body)===content?[{...rows[0],text:body}]:[];
+    if(!body.trim()||format(body)!==content)return [];
+    if(rows.length===1)return [{...rows[0],text:body}];
+    const indices=new Set(rows.map(row=>row.entry.stwiiNativeOrder));
+    if(indices.size!==rows.length)return [];
+    const ordered=rows.slice().sort((a,b)=>b.entry.order-a.entry.order||a.entry.stwiiNativeOrder-b.entry.stwiiNativeOrder);
+    if(!outlet)ordered.reverse();
+    const lines=body.split('\n');
+    if(lines.length!==ordered.length||lines.some(line=>!line.trim())||
+        !ordered.some((row,i)=>row.text===lines[i]))return [];
+    return ordered.map((row,i)=>({...row,text:lines[i]}));
 }
 
 // The dedicated PromptManager collection establishes source. Bind its

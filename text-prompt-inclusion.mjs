@@ -1,4 +1,4 @@
-import { completeLoreGroup, resolveNativeLoreGroup, metricsKey, nativeProofRows } from './stlo-metrics-link.mjs';
+import { completeLoreGroup, resolveNativeLoreGroup, metricsKey, nativeProofRows, expandKnownNames } from './stlo-metrics-link.mjs';
 
 // ST 1.19.1 text transports. Observe only the positive RP assembly and the
 // resulting host request, never re-run Handlebars, macros, filters or regex.
@@ -68,7 +68,7 @@ export function observeTextPromptAssembly(events,types,readConfig,readExtensions
 }
 
 function nativeRows(capture,rows,value){
-    return completeLoreGroup(capture,rows)&&literal(value)?resolveNativeLoreGroup(rows,value):[];
+    return completeLoreGroup(capture,rows)&&literal(value)?resolveNativeLoreGroup(rows,value,s=>s,{nativeSlot:true}):[];
 }
 function confirmRows(proven,rows,normalizedPayload){
     for(const row of rows){
@@ -129,14 +129,14 @@ function nativeOutlets(capture,rows,ext){
         const p=ext.get('customWIOutlet_'+name);
         if(!p||p.position!==-1||p.dynamic||!completeLoreGroup(capture,group)||
             !group.every(r=>r.text.trim()&&Number.isFinite(r.entry.order)))continue;
-        const value=group.slice().sort((a,b)=>b.entry.order-a.entry.order).map(r=>r.text).join('\n');
-        const resolved=p.value===value&&literal(value)?group:nativeRows(capture,group,p.value);
+        const resolved=literal(p.value)?resolveNativeLoreGroup(group,p.value,s=>s,{outlet:true,nativeSlot:true}):[];
         if(resolved.length)outlets.set(name,{value:p.value,rows:resolved});
     }
     return outlets;
 }
-function expandOutlets(raw,outlets){
-    if(!text(raw)||raw.length>CHARS)return null;
+function expandOutlets(raw,outlets,names){
+    raw=expandKnownNames(raw,names);
+    if(raw===null)return null;
     let size=0,last=0,parts=[],used=[];
     for(const m of raw.matchAll(/\{\{outlet::([^{}]+)\}\}/gi)){
         const outlet=outlets.get(m[1].trim());
@@ -181,7 +181,8 @@ export function buildTextProof(capture,trace,positions){
             anchorBefore:v.beforeScenarioAnchor.trim(),anchorAfter:v.afterScenarioAnchor.trim(),
             wiBefore:v.worldInfoBefore,loreBefore:v.worldInfoBefore,wiAfter:v.worldInfoAfter,loreAfter:v.worldInfoAfter};
         const rendered=staticStory(c.template,vars);
-        const expanded=rendered&&expandOutlets(rendered.output,outlets);
+        const names={char:v.char,user:v.user};
+        const expanded=rendered&&expandOutlets(rendered.output,outlets,names);
         const storyRows=[];
         const storyValid=expanded&&(v.storyString===expanded.output||
             v.storyString===expanded.output+'\n'&&expanded.output&&!expanded.output.endsWith('\n'));
@@ -229,7 +230,7 @@ export function buildTextProof(capture,trace,positions){
         }
         const candidates=[];
         for(const g of depthGroups.values()){
-            const expandedGroup=expandOutlets(g.parts.join('\n').trimStart(),outlets);
+            const expandedGroup=expandOutlets(g.parts.join('\n').trimStart(),outlets,names);
             if(!expandedGroup)continue;
             const name=g.role===1?v.user:g.role===2?v.char:'';
             candidates.push({...g,rows:[...g.rows,...expandedGroup.rows],formatted:(name?name+': ':'')+expandedGroup.output+'\n'});

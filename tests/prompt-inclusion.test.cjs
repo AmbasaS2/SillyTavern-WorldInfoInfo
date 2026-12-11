@@ -227,3 +227,58 @@ test('empty macro in the same native depth slot does not suppress nonempty lore'
  }});
  assert.deepEqual(buildTraceEvidence(capture,info,trace).blocks.flatMap(b=>b.entries.map(e=>e.key)),['["Global",1]']);
 });
+
+test('mixed literal name macros and outlet require exact native prepared output, not a matching chat phrase',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[row(1,7,'Outlet text',{outletName:'memo'})],names={char:'Bot',user:'User'};
+ const prompt={id:'main',role:'system',raw:'{{char}} and {{user}}\n{{outlet::memo}}',content:'Bot and User\nOutlet text',names};
+ const {capture,info,trace}=fixture(rows,[node('main',prompt.content)],[req(prompt.content)],{trace:{
+  extensions:new Map([['customWIOutlet_memo',{value:'Outlet text',position:-1}]]),prompts:[prompt]
+ }});
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks[0].entries[0].key,'["Book",1]');
+ prompt.raw='{{other}} and {{user}}\n{{outlet::memo}}';
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+ prompt.raw='{{char}} and {{user}}\nOutlet text';
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+ prompt.raw='{{char}} and {{user}}\n{{outlet::memo}}';prompt.names={char:'Wrong',user:'User'};
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+});
+test('global and character entries with the same UID survive one native Regex change, even after listener reordering',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[
+  {...row(1,0,'global raw',{world:'Global',stwiiNativeOrder:0}),native:true},
+  {...row(1,0,'character text',{world:'Character',stwiiNativeOrder:1}),native:true}
+ ];
+ const body='character text\nglobal rendered';
+ const prompt={id:'worldInfoBefore',role:'system',raw:body,content:body};
+ const {capture,info,trace}=fixture(rows.slice().reverse(),[node('worldInfoBefore',body)],[req(body)],{trace:{prompts:[prompt]}});
+ const result=buildTraceEvidence(capture,info,trace);
+ assert.deepEqual(result.blocks[0].entries.map(e=>[e.key,e.text]),[['["Character",1]','character text\n'],['["Global",1]','global rendered\n']]);
+ delete prompt.raw;
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+ prompt.raw=body;trace.nodes[0].parent='chatHistory';
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+});
+test('native before/after with a name macro in its format is proven from exact raw preparation',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const rows=[{...row(1,0,'first',{world:'Global'}),native:true},{...row(2,0,'second'),native:true}];
+ const raw='{{char}}: second\nfirst',body='Bot: second\nfirst';
+ const prompt={id:'worldInfoBefore',role:'system',raw,content:body,names:{char:'Bot',user:'User'}};
+ const {capture,info,trace}=fixture(rows,[node('worldInfoBefore',body)],[req(body)],{info:{formatWorldInfo:s=>'{{char}}: '+s},trace:{prompts:[prompt]}});
+ assert.equal(buildTraceEvidence(capture,info,trace).blocks[0].entries.length,2);
+ prompt.names.char='Other';assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
+});
+test('host observer retains raw native before/after slots and observed name context',async()=>{
+ const {observePromptAssembly}=await mod();
+ const manager={
+  getPromptCollection(){return {collection:[this.preparePrompt({identifier:'worldInfoBefore',role:'system',content:'{{char}}: A'})]};},
+  preparePrompt(p){return {...p,content:p.content.replace('{{char}}','Bot')};},
+  setChatCompletion(c){this.messages=c.getMessages();}
+ };
+ const observer=observePromptAssembly(manager,()=>({}),'normal',null,null,()=>({char:'Bot',user:'User'}));
+ const prompts=manager.getPromptCollection('normal');
+ const root={getCollection:()=>[{identifier:'worldInfoBefore',getCollection:()=>[prompts.collection[0]]}]};
+ manager.setChatCompletion({getMessages:()=>root});
+ const trace=observer.take();
+ assert.equal(trace.prompts[0].raw,'{{char}}: A');assert.deepEqual(trace.prompts[0].names,{char:'Bot',user:'User'});
+});
