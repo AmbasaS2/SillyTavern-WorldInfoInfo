@@ -339,12 +339,24 @@
 }
 
 /* Popups use one fixed visual-viewport positioning path (no CSS anchor). */
-/* WI Report popup content (declared styles, no inline) */
+/* Shared chat-relative bounds; updated only while one of our modals is open. */
+.stwii--reader-overlay, .popup.stwii-report-popup {
+  --stwii-inset-left: max(var(--stwii-popup-left, 12px), env(safe-area-inset-left, 0px));
+  --stwii-inset-right: max(var(--stwii-popup-right, 12px), env(safe-area-inset-right, 0px));
+  --stwii-inset-top: max(var(--stwii-popup-top, 12px), env(safe-area-inset-top, 0px));
+  --stwii-inset-bottom: max(var(--stwii-popup-bottom, 12px), env(safe-area-inset-bottom, 0px));
+}
+/* Keep the native report popup and its controls. */
 .popup.stwii-report-popup {
   box-sizing: border-box;
-  width: min(680px, calc(100dvw - 24px)) !important;
-  max-width: min(680px, calc(100dvw - 24px)) !important;
-  max-height: calc(100dvh - 24px);
+  position: fixed;
+  inset: var(--stwii-inset-top) var(--stwii-inset-right) var(--stwii-inset-bottom) var(--stwii-inset-left);
+  margin: auto;
+  width: min(560px, max(1px, calc(100% - var(--stwii-inset-left) - var(--stwii-inset-right)))) !important;
+  max-width: min(560px, max(1px, calc(100% - var(--stwii-inset-left) - var(--stwii-inset-right)))) !important;
+  min-width: 0;
+  height: fit-content;
+  max-height: min(86dvh, max(1px, calc(100% - var(--stwii-inset-top) - var(--stwii-inset-bottom))));
   min-height: 0;
 }
 .popup.stwii-report-popup .popup-body,
@@ -435,8 +447,8 @@
   margin: 0; border: 0; color: inherit;
   align-items: center; justify-content: center;
   box-sizing: border-box;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: var(--stwii-inset-top) var(--stwii-inset-right) var(--stwii-inset-bottom) var(--stwii-inset-left);
+  overflow: hidden;
   background: rgba(0,0,0,.52);
 }
 .stwii--reader-overlay[open] { display: flex; }
@@ -446,8 +458,8 @@
   font-family: var(--mainFontFamily, inherit);
   font-size: var(--mainFontSize, inherit);
   display: flex; flex-direction: column; gap: 12px;
-  box-sizing: border-box; width: min(660px, 100%); max-height: min(82dvh, 900px);
-  min-width: 0; padding: 16px;
+  box-sizing: border-box; width: min(560px, 100%); max-height: min(86dvh, 100%, 900px);
+  min-width: 0; min-height: 0; margin: 0; padding: 16px; overflow: hidden;
   border: 1px solid var(--SmartThemeBorderColor, currentColor);
   border-color: color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 38%, transparent);
   border-radius: 12px;
@@ -457,9 +469,8 @@
 }
 .stwii--reader-header {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
-  flex: 0 0 auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  flex: 0 0 auto;
 }
-.stwii--reader-dialog.stwii--reader-dragging .stwii--reader-header { cursor: grabbing; }
 .stwii--reader-activation {
   flex: 0 0 auto;
   min-width: 0;
@@ -472,13 +483,15 @@
 .stwii--reader-activation:empty { display: none; }
 .stwii--reader-title { font: inherit; min-width: 0; overflow-wrap: anywhere; }
 .stwii--reader-close {
-  flex: 0 0 32px; height: 32px; font-size: 24px; line-height: 1;
+  flex: 0 0 32px; width: 32px; min-width: 32px; max-width: 32px;
+  height: 32px; margin: 0; padding: 0; display: inline-grid; place-items: center;
+  font-size: 24px; line-height: 1;
   cursor: pointer; border: 1px solid var(--SmartThemeBorderColor, currentColor);
   border-radius: 8px; background: var(--SmartThemeBlurTintColor, transparent); color: inherit;
 }
 .stwii--reader-body {
   box-sizing: border-box; display: block; width: 100%; min-height: 0;
-  flex: 1 1 auto; height: min(56dvh, 550px); max-height: 100%; margin: 0; padding: 12px;
+  flex: 0 1 auto; height: auto; max-height: min(62dvh, 550px); margin: 0; padding: 12px;
   white-space: normal; overflow-wrap: anywhere; overflow-y: auto;
   cursor: default; caret-color: transparent;
   border: 1px solid var(--SmartThemeBorderColor, currentColor);
@@ -517,8 +530,7 @@
 .stwii--reader-body :is(img,video,table) { max-width: 100%; }
 .stwii--reader-body a { overflow-wrap: anywhere; }
 @media (max-width:600px) {
-  .stwii--reader-dialog { padding: 12px; max-height: 86dvh; }
-  .stwii--reader-body { min-height: 0; height: 62dvh; }
+  .stwii--reader-dialog { padding: 12px; }
 }
 
 /* Separate Lore Insight dialog; scoped to its own UI. */
@@ -532,7 +544,7 @@
 .stwii--insight-button:focus-visible,.stwii--insight-measure:focus-visible {
   outline:2px solid var(--SmartThemeEmColor,currentColor);outline-offset:2px;
 }
-.stwii--insight-dialog {width:min(640px,100%);max-height:min(86dvh,900px);gap:9px;}
+.stwii--insight-dialog {gap:9px;}
 .stwii--insight-header {align-items:center;cursor:default;touch-action:auto;}
 .stwii--insight-title {margin:0;font-size:1.08em;font-weight:600;}
 .stwii--insight-body {min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:10px;line-height:1.45;}
@@ -566,7 +578,7 @@
 .stwii--insight-term-help {margin:3px 0 0;padding:6px 8px;border-left:2px solid var(--SmartThemeEmColor,currentColor);font-size:.8em;line-height:1.45;overflow-wrap:anywhere;}
 .stwii--insight-term-help[hidden] {display:none;}
 .stwii--insight-measure {min-height:36px;width:100%;box-sizing:border-box;flex-shrink:0;}
-@media(max-width:600px){.stwii--insight-dialog{padding:12px;max-height:86dvh}.stwii--insight-line{gap:5px}}
+@media(max-width:600px){.stwii--insight-line{gap:5px}}
 
 /* Request evidence and collapsible entry details, scoped to Lore Insight. */
 .stwii--insight-source{align-self:flex-start;padding:4px 8px;border:1px solid var(--SmartThemeBorderColor,currentColor);border-radius:6px;font-size:.83em;font-weight:600;}

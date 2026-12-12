@@ -1,4 +1,5 @@
 import { slothDebug, mountSlothDebugPanel, copySlothDebugText } from './slothDebug.mjs';
+import { mountChatPopupLayout } from './popup-layout.mjs';
 import { chat, chat_metadata, event_types, eventSource, main_api, extension_prompts, saveSettingsDebounced, getCurrentChatId, name1, name2 } from '../../../../script.js';
 import { translate as stTranslate } from '../../../i18n.js';
 import { metadata_keys } from '../../../authors-note.js';
@@ -595,11 +596,7 @@ function closeLoreViewer() {
     if (!viewer) return;
     currentLoreViewer=null;
     document.removeEventListener('keydown',viewer.onKeydown);
-    window.removeEventListener('resize',viewer.reposition);
-    window.removeEventListener('orientationchange',viewer.reposition);
-    window.visualViewport?.removeEventListener?.('resize',viewer.reposition);
-    window.visualViewport?.removeEventListener?.('scroll',viewer.reposition);
-    if (viewer.repositionFrame !== null) cancelAnimationFrame(viewer.repositionFrame);
+    viewer.releaseLayout?.();
     viewer.overlay.close();
     viewer.overlay.remove();
     viewer.previousFocus?.focus?.();
@@ -642,97 +639,9 @@ async function showLoreViewer(entry) {
     overlay.append(dialog);
     const previousFocus=document.activeElement;
 
-    // Keep the body's theme scope (fonts, noShadows, etc.). The native modal
-    // top layer keeps fixed positioning independent of transformed ancestors.
-    const settingsKey = window.innerWidth <= 600 ? 'readerPosMobile' : 'readerPosDesktop';
-    const stored = extension_settings.worldInfoInfo?.[settingsKey];
-    const offset = {
-        x: Number.isFinite(stored?.x) ? stored.x : 0,
-        y: Number.isFinite(stored?.y) ? stored.y : 0,
-    };
-    const viewer = {
-        overlay, previousFocus, onKeydown: null, reposition: null,
-        repositionFrame: null,
-    };
-    function getViewerBounds() {
-        const vv = window.visualViewport;
-        const left = Number(vv?.offsetLeft) || 0;
-        const top = Number(vv?.offsetTop) || 0;
-        const width = Math.max(1, Number(vv?.width) || window.innerWidth || 1);
-        const height = Math.max(1, Number(vv?.height) || window.innerHeight || 1);
-        return { left, top, right: left + width, bottom: top + height, width, height };
-    }
-    function placeViewer() {
-        if (currentLoreViewer !== viewer) return;
-        const b = getViewerBounds();
-        const margin = 12;
-        dialog.style.maxWidth = Math.max(1, b.width - 2 * margin) + 'px';
-        dialog.style.maxHeight = Math.max(1, Math.min(b.height - 2 * margin, 900)) + 'px';
-        // Keep the reader in the same visual viewport coordinate system as
-        // the chat, without compositing its text through a 3D transform.
-        // This also preserves the previous saved center-relative offsets.
-        dialog.style.position = 'fixed';
-        const r = dialog.getBoundingClientRect();
-        const centerX = b.left + (b.width - r.width) / 2;
-        const centerY = b.top + (b.height - r.height) / 2;
-        const minX = b.left + margin;
-        const minY = b.top + margin;
-        const maxX = Math.max(minX, b.right - margin - r.width);
-        const maxY = Math.max(minY, b.bottom - margin - r.height);
-        const x = Math.round(Math.max(minX, Math.min(maxX, centerX + offset.x)));
-        const y = Math.round(Math.max(minY, Math.min(maxY, centerY + offset.y)));
-        // Update offsets after clamping so future pointer movement is stable.
-        offset.x = x - centerX;
-        offset.y = y - centerY;
-        dialog.style.left = x + 'px';
-        dialog.style.top = y + 'px';
-        dialog.style.right = 'auto';
-        dialog.style.bottom = 'auto';
-    }
-    function schedulePlaceViewer() {
-        if (viewer.repositionFrame !== null) return;
-        viewer.repositionFrame = requestAnimationFrame(() => {
-            viewer.repositionFrame = null;
-            placeViewer();
-        });
-    }
-    viewer.reposition = schedulePlaceViewer;
-
-    // Only the modal header can drag it. No global observer or per-frame polling.
-    let pointer = null;
-    header.addEventListener('pointerdown', e => {
-        if (e.button !== 0 || e.target.closest('button')) return;
-        e.preventDefault();
-        pointer = { id: e.pointerId, x: e.clientX, y: e.clientY,
-            startX: offset.x, startY: offset.y, moved: false };
-        try { header.setPointerCapture(e.pointerId); } catch {}
-        dialog.classList.add('stwii--reader-dragging');
-    });
-    header.addEventListener('pointermove', e => {
-        if (!pointer || pointer.id !== e.pointerId) return;
-        const dx = e.clientX - pointer.x;
-        const dy = e.clientY - pointer.y;
-        if (Math.abs(dx) + Math.abs(dy) >= 3) pointer.moved = true;
-        offset.x = pointer.startX + dx;
-        offset.y = pointer.startY + dy;
-        placeViewer();
-    });
-    function finishViewerDrag(e, save) {
-        if (!pointer || pointer.id !== e.pointerId) return;
-        const didMove = pointer.moved;
-        pointer = null;
-        dialog.classList.remove('stwii--reader-dragging');
-        try { header.releasePointerCapture(e.pointerId); } catch {}
-        if (save && didMove) {
-            if (!extension_settings.worldInfoInfo) extension_settings.worldInfoInfo = {};
-            extension_settings.worldInfoInfo[settingsKey] = {
-                x: Math.round(offset.x), y: Math.round(offset.y),
-            };
-            saveSettingsDebounced();
-        }
-    }
-    header.addEventListener('pointerup', e => finishViewerDrag(e, true));
-    header.addEventListener('pointercancel', e => finishViewerDrag(e, false));
+    // Native modal top layer, with the same chat-relative layout as Insight.
+    // Ignore legacy saved reader coordinates; every new reader is centered.
+    const viewer = { overlay, previousFocus, onKeydown: null, releaseLayout: null };
 
     const onKeydown=(event)=>{
         if (event.key==='Escape') {event.preventDefault();closeLoreViewer();}
@@ -746,14 +655,10 @@ async function showLoreViewer(entry) {
     overlay.addEventListener('click',event=>{if(event.target===overlay)closeLoreViewer();});
     overlay.addEventListener('cancel',event=>{event.preventDefault();closeLoreViewer();});
     document.body.append(overlay);
+    viewer.releaseLayout = mountChatPopupLayout(overlay);
     overlay.showModal();
     matchLoreReaderChatTypography(dialog, body);
     document.addEventListener('keydown',onKeydown);
-    window.addEventListener('resize',schedulePlaceViewer,{ passive: true });
-    window.addEventListener('orientationchange',schedulePlaceViewer,{ passive: true });
-    window.visualViewport?.addEventListener?.('resize',schedulePlaceViewer,{ passive: true });
-    window.visualViewport?.addEventListener?.('scroll',schedulePlaceViewer,{ passive: true });
-    placeViewer();
     close.focus();
     try {
         // One on-demand, read-only request for this book's current translation
@@ -773,7 +678,6 @@ async function showLoreViewer(entry) {
         const full=current ? {...current,world:entry.world,uid:entry.uid} : entry;
         const label=displayWiTitle(full, translationFile);
         if (title.textContent !== label) title.textContent=label;
-        schedulePlaceViewer();
         const source=String(full?.content ?? '');
         const managerText=displayWiBody(full, translationFile);
         renderLorePreview(body,managerText);
@@ -789,7 +693,6 @@ async function showLoreViewer(entry) {
         const label=displayWiTitle(entry);
         if (title.textContent !== label) title.textContent=label;
         renderLorePreview(body,String(entry?.content ?? ''));
-        schedulePlaceViewer();
     }
 }
 
@@ -3537,7 +3440,12 @@ window.STWII.destroy = function() {
                 animation: 'fast',
             });
             popup.dlg.classList.add('stwii-report-popup');
-            await popup.show();
+            const releaseLayout = mountChatPopupLayout(popup.dlg);
+            try {
+                await popup.show();
+            } finally {
+                releaseLayout();
+            }
             return wiT('command.report.done');
         },
     }));

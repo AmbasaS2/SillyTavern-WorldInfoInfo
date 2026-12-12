@@ -1,6 +1,7 @@
 import { connectStloMetrics, metricsKey, loreRoute, isNativeOmitted, nativeProofRows, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
 import { buildTraceEvidence } from './prompt-inclusion.mjs';
 import { buildTextProof } from './text-prompt-inclusion.mjs';
+import { mountChatPopupLayout } from './popup-layout.mjs';
 
 // Lore Insight: bounded, session-only capture from existing visible RP hooks.
 // No AI request, polling, storage, or lorebook reload.
@@ -319,7 +320,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
     }
     function close(){
         const old=current;if(!old)return;
-        current=null;invalidate(old);old.overlay.close();old.overlay.remove();
+        current=null;invalidate(old);old.releaseLayout?.();old.overlay.close();old.overlay.remove();
         if(old.previousFocus?.isConnected)old.previousFocus.focus?.();
     }
     function refresh(){
@@ -425,11 +426,11 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         header.append(title,x);
         const body=element('div','stwii--insight-body');
         dialog.append(header,body);overlay.append(dialog);
-        current={overlay,previousFocus,body,revision:0,timer:null,openTerms:new Map()};
+        current={overlay,previousFocus,body,revision:0,timer:null,openTerms:new Map(),releaseLayout:null};
         x.addEventListener('click',close);
         overlay.addEventListener('cancel',e=>{e.preventDefault();close();});
         overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
-        document.body.append(overlay);overlay.showModal();x.focus();
+        document.body.append(overlay);current.releaseLayout=mountChatPopupLayout(overlay);overlay.showModal();x.focus();
         render(current);
     }
     function render(view){
