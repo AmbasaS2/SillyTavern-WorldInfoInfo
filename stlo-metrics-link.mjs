@@ -252,8 +252,8 @@ function sameRoute(message,block){
 }
 // A backend may wrap a message in text/image parts. Never concatenate
 // disjoint parts or inspect binary/image payloads.
-function proofTextParts(message){
-    const content=message?.proofContent??message?.content;
+function proofTextParts(message,snapshot=false){
+    const content=(snapshot?message?.proofContent:undefined)??message?.content;
     if(typeof content==='string')return [content];
     if(!Array.isArray(content)||content.length>4096)return null;
     const parts=[];let chars=0;
@@ -267,11 +267,11 @@ function proofTextParts(message){
 // Only the slow fallback for a previously proven outlet builds this
 // request-local index. Bound both the inspected bytes and repeated searches.
 const OUTLET_SCAN_CHARS=4*1024*1024,OUTLET_SEARCH_CHARS=32*1024*1024;
-function sourceCatalog(messages){
+function sourceCatalog(messages,snapshot=false){
     if(!Array.isArray(messages)||messages.length>4096)return null;
     const parts=[];let chars=0;
     for(let index=0;index<messages.length;index++){
-        const message=messages[index],texts=proofTextParts(message);
+        const message=messages[index],texts=proofTextParts(message,snapshot);
         if(texts===null){
             if(message?.content!=null&&message.content!=='')return null;
             continue;
@@ -340,7 +340,7 @@ export function confirmStructuredProof(blocks,messages,correlatedOriginals=null,
         if(!source||!body||source===body||uniqueLineBlock(source,body)<0||
             uniqueLineBlock(originalLines,source)<0||uniqueLineBlock(originalLines,body)<0)return false;
         sourceAttemptCount++;
-        beforeCatalog??=sourceCatalog(correlatedOriginals)??false;
+        beforeCatalog??=sourceCatalog(correlatedOriginals,true)??false;
         afterCatalog??=sourceCatalog(messages)??false;
         if(!beforeCatalog||!afterCatalog){searchBudget.limited=true;return false;}
         originalIdentities??=new Set(correlatedOriginals.map(item=>item?.origin).filter(Boolean));
