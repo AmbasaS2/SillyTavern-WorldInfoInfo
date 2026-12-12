@@ -92,7 +92,7 @@ test('cold list displays known titles immediately; warm refresh and unchanged re
         [lib.managerTranslationBookPath('B'),file('B',[[c,'다른 책']])]]);
     const h=await harness({legacy,fetchBook:url=>files.get(url)});
     h.set([a,b,c,known]);assert.equal(h.calls.length,0);h.open();h.refresh();
-    assert.equal(h.renders(),1);assert.equal(h.panel.style.visibility,'');assert.deepEqual(h.writes,['…','…','…','이미 로드됨']);
+    assert.equal(h.renders(),1);assert.equal(h.panel.style.visibility,'');assert.deepEqual(h.writes,['First','Second','First','이미 로드됨']);
     await tick();
     assert.equal(h.calls.length,2);assert.equal(h.renders(),1);
     assert.deepEqual(h.labels(),['첫째','둘째','다른 책','이미 로드됨']);
@@ -112,17 +112,17 @@ test('one stalled book cannot hide ready rows, block another book or trigger a r
         ?new Promise((_,reject)=>{rejectSlow=reject;}):file('Fast',[[fast,'바로 표시']])});
     h.set([slow,fast]);h.open();
     const originalRows=h.rows();
-    assert.deepEqual(h.labels(),['…','…']);
+    assert.deepEqual(h.labels(),['Original','Quick']);
     assert.equal(originalRows[0].title,'[Slow] Original');
     await tick();
-    assert.deepEqual(h.labels(),['…','바로 표시']);
+    assert.deepEqual(h.labels(),['Original','바로 표시']);
     assert.equal(h.panel.style.visibility,'');
     h.refresh();await tick();assert.equal(h.calls.length,2);
     rejectSlow(new Error('offline'));await tick();
     assert.deepEqual(h.labels(),['Original','바로 표시']);
     assert.equal(h.renders(),1);
     h.rows().forEach((row,i)=>assert.equal(row,originalRows[i]));
-    assert.deepEqual(h.writes,['…','…','바로 표시','Original']);
+    assert.deepEqual(h.writes,['Original','Quick','바로 표시']);
 });
 test('a second chat with identical book and UID never reuses the first title',async()=>{
     const a=entry('A',1,'Same');let next;
@@ -130,7 +130,7 @@ test('a second chat with identical book and UID never reuses the first title',as
     h.set([a]);h.open();await tick();assert.deepEqual(h.labels(),['첫 채팅']);
     h.clear();
     let done;next=new Promise(resolve=>{done=resolve;});
-    h.set([{...a}]);await tick();assert.deepEqual(h.labels(),['…']);
+    h.set([{...a}]);await tick();assert.deepEqual(h.labels(),['Same']);
     done(file('A',[[a,'다음 채팅']]));await tick();assert.deepEqual(h.labels(),['다음 채팅']);
 });
 test('original mode, missing manager, empty or closed list do no translation reads',async()=>{
@@ -143,12 +143,13 @@ test('original mode, missing manager, empty or closed list do no translation rea
     const h=await harness();h.set([a]);h.refresh();await tick();
     assert.equal(h.calls.length,0);assert.equal(h.renders(),0);
 });
-test('stale source, missing file and mismatched language fall back only after the read; reopen revalidates',async()=>{
+test('stale source, missing file and mismatched language keep the visible original; reopen revalidates',async()=>{
     const a=entry('A',1,'Current'), b=entry('A',2,'Other');
     let snapshot=file('A',[[{...a,comment:'Old'},'오래된 제목'],[b,'다른 제목']]);
     snapshot.pairs['A\u241f2'].translationLanguage='Japanese';
     const h=await harness({fetchBook:()=>snapshot});h.set([a,b]);h.open();
-    assert.deepEqual(h.writes,['…','…']);await tick();assert.deepEqual(h.labels(),['Current','Other']);
+    assert.deepEqual(h.writes,['Current','Other']);await tick();assert.deepEqual(h.labels(),['Current','Other']);
+    assert.deepEqual(h.writes,['Current','Other']);
     h.close();snapshot=file('A',[[a,'최신 제목'],[b,'정상 제목']]);h.open();
     assert.equal(h.panel.style.visibility,'');await tick();
     assert.deepEqual(h.labels(),['최신 제목','정상 제목']);assert.equal(h.renders(),1);
@@ -163,11 +164,11 @@ test('close and chat replacement abort outstanding reads and reject late replies
     assert.equal(h.calls[0].options.signal.aborted,true);
     h.set([b]);await tick();pending.get(lib.managerTranslationBookPath('A'))(file('A',[[a,'이전 채팅']]));
     pending.get(lib.managerTranslationBookPath('B'))(file('B',[[b,'현재 채팅']]));await tick();
-    assert.deepEqual(h.writes,['…','…','현재 채팅']);assert.equal(h.renders(),2);
+    assert.deepEqual(h.writes,['First','Second','현재 채팅']);assert.equal(h.renders(),2);
     h.close();assert.equal(h.calls[1].options.signal.aborted,true);
     const next=await harness({fetchBook:()=>new Promise(resolve=>pending.set('closed',resolve))});
     next.set([a]);next.open();await tick();next.close();pending.get('closed')(file('A',[[a,'닫힌 목록']]));await tick();
-    assert.equal(next.renders(),1);assert.deepEqual(next.writes,['…']);assert.equal(next.panel.style.visibility,'');
+    assert.equal(next.renders(),1);assert.deepEqual(next.writes,['First']);assert.equal(next.panel.style.visibility,'');
 });
 test('visible list replacement reuses its pending book read and only renders the latest rows',async()=>{
     const a=entry('A',1,'First'), b=entry('A',2,'Second');let resolve;
@@ -183,7 +184,7 @@ test('alphabetical mode sorts final translated titles by moving existing rows; h
     for(const group of [true,false]){
         const h=await harness({order:false,group,admin:false,fetchBook:()=>file('A',[[a,'Z'],[b,'A']])});
         h.set([a,b,hidden]);h.open();const first=h.rows()[0];await tick();
-        assert.deepEqual(h.labels(),['A','Z','panel.hidden']);assert.equal(h.rows()[1],first);assert.deepEqual(h.writes,['…','…','panel.hidden','Z','A']);
+        assert.deepEqual(h.labels(),['A','Z','panel.hidden']);assert.equal(h.rows()[1],first);assert.deepEqual(h.writes,['Alpha','Beta','panel.hidden','Z','A']);
         assert.equal(h.calls.length,1);assert.equal(h.renders(),1);
     }
 });
@@ -198,7 +199,7 @@ test('switching to original mode aborts pending translation reads and rejects la
     const a=entry('A',1,'First');let resolve;
     const h=await harness({fetchBook:()=>new Promise(r=>resolve=r)});
     h.set([a]);h.open();await tick();h.settings.worldInfoInfo.showOriginalLore=true;h.set([a]);
-    assert.equal(h.calls[0].options.signal.aborted,true);assert.deepEqual(h.writes,['…','First']);
+    assert.equal(h.calls[0].options.signal.aborted,true);assert.deepEqual(h.writes,['First','First']);
     resolve(file('A',[[a,'번역']]));await tick();assert.equal(h.renders(),2);
     assert.deepEqual(h.labels(),['First']);assert.equal(h.panel.style.visibility,'');
 });

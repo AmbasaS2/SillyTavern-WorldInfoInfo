@@ -1994,7 +1994,7 @@ const init = ()=>{
                 const label = snapshot === undefined ? titles.get(entry) :
                     managerTranslatedTitle(entry, null, extension_settings['simple-lorebook']) ||
                     displayWiTitle(entry, snapshot);
-                if (label === null || (!row.pending && label === row.label)) continue;
+                if (label === null || label === row.label) continue;
                 row.title.replaceChildren();
                 setRowTitle(row, label);
                 if (row.group) groups.add(row.group);
@@ -2365,9 +2365,8 @@ const init = ()=>{
 
     function setRowTitle(row, label) {
         const {entry, node, title} = row;
-        row.pending = label === null;
         row.label = label ?? displayWiTitle(entry);
-        renderListTitle(title, label ?? '…');
+        renderListTitle(title, row.label);
         node.title = '[' + entry.world + '] ' + row.label;
         if (entry.stwiiJevRecall === true) node.title += '\n' + wiT('reader.reason.jev');
     }
