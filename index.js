@@ -785,12 +785,11 @@ const init = ()=>{
             const opened = panel.classList.toggle('stwii--isActive');
             if (opened) setConfigPanelOpen(false);
             // The latest scan is already captured; build the detail DOM only
-            // when it is opened, after any needed saved titles are available.
+            // when it is opened. Title reads never gate positioning.
             if (!opened) releaseListTitleSession();
             else if (!panelNeedsRender) refreshListTitles();
             if (opened && panelNeedsRender) updatePanel(currentEntryList);
-            // A pending title read positions the final list itself.
-            if (!opened || panel.style?.visibility !== 'hidden') requestAnimationFrame(ensurePanelsVisible);
+            requestAnimationFrame(ensurePanelsVisible);
             if (opened) scheduleTokenSummary();
         });
         trigger.addEventListener('contextmenu', (evt)=>{
@@ -1151,7 +1150,7 @@ const init = ()=>{
 
     function ensurePanelsVisible() {
         keepTriggerVisible();
-        if (panel.classList.contains('stwii--isActive') && panel.style.visibility !== 'hidden') placePanelNearTrigger(panel);
+        if (panel.classList.contains('stwii--isActive')) placePanelNearTrigger(panel);
         if (configPanel.classList.contains('stwii--isActive')) placePanelNearTrigger(configPanel);
     }
     STWII.repairPositions = ensurePanelsVisible;
@@ -1442,7 +1441,7 @@ const init = ()=>{
     let currentChatNote = '';
     let currentChatNoteDepth;
     let panelNeedsRender = false;
-    let listRenderedTitleSignature = '';
+    let listTitleView = null;
     let listTitleSession = null;
     let listTitleRequest = null;
     let pendingEntries = [];
@@ -1939,21 +1938,18 @@ const init = ()=>{
         listTitleRequest = null;
         listTitleSession?.close();
         listTitleSession = null;
-        if (panel.style.visibility === 'hidden') panel.style.visibility = '';
     }
 
     function clearListTitles() {
         releaseListTitleSession();
-        listRenderedTitleSignature = '';
+        listTitleView = null;
     }
 
-    // Resolve titles before creating/sorting any list rows. A cold read can
-    // defer the first paint, but must never flash original or stale titles.
+    // Paint the scan immediately. Only unresolved titles wait for their own book.
     function refreshListTitles(entryList = currentEntryList) {
         if (!panel.classList.contains('stwii--isActive') || !entryList.length) return;
         const legacy = extension_settings['simple-lorebook'];
-        const originalOnly = showOriginalLore();
-        const hasManager = !originalOnly && Boolean(legacy || window.__slbLoreManagerActive);
+        const hasManager = !showOriginalLore() && Boolean(legacy || window.__slbLoreManagerActive);
         if (!hasManager) releaseListTitleSession();
         const request = {};
         listTitleRequest = request;
@@ -1965,53 +1961,76 @@ const init = ()=>{
             if (entry.type !== 'wi' || !canShowInsightWorld(entry.world, admin, handle)) continue;
             const translated = hasManager ? managerTranslatedTitle(entry, null, legacy) : '';
             if (hasManager && !translated && entry.world && String(entry.comment ?? '').trim()) {
+                const snapshot = listTitleSession?.peek(entry.world);
                 if (!missing.has(entry.world)) missing.set(entry.world, []);
-                missing.get(entry.world).push(entry);
+                if (snapshot === undefined) missing.get(entry.world).push(entry);
+                titles.set(entry, snapshot === undefined ? null : displayWiTitle(entry, snapshot));
             } else {
                 titles.set(entry, translated || displayWiTitle(entry));
             }
         }
-        const session = hasManager ? (listTitleSession ??= createManagerListTitleSession((book, signal) =>
-            readManagerTranslationBook(book, (url, options) => fetch(url, { ...options, signal }),
-                getContext?.()?.getRequestHeaders?.()))) : null;
-        session?.retain(missing.keys());
-        const finish = () => {
-            if (listTitleRequest !== request || !panel.classList.contains('stwii--isActive')) return;
-            listTitleRequest = null;
-            // Compare stable identity and label, not transient scan object references.
-            const signature = JSON.stringify(entryList.filter(entry => titles.has(entry))
-                .map(entry => [entry.world, entry.uid, titles.get(entry)]));
-            const changed = signature !== listRenderedTitleSignature;
-            const wasHidden = panel.style.visibility === 'hidden';
-            const wasStatusOnly = !panel.firstElementChild;
-            if (panelNeedsRender || changed) {
-                renderPanelContents(entryList, titles);
-                listRenderedTitleSignature = signature;
-                panelNeedsRender = false;
-            }
-            if (wasHidden || (wasStatusOnly && panel.firstElementChild)) {
-                placePanelNearTrigger(panel);
-                panel.style.visibility = '';
-            }
-        };
-        const reads = [];
-        for (const [book, entries] of missing) {
-            const apply = snapshot => {
-                for (const entry of entries) {
-                    // Prefer a valid translation that arrived in memory during the read.
-                    titles.set(entry, managerTranslatedTitle(entry, null, extension_settings['simple-lorebook']) ||
-                        displayWiTitle(entry, snapshot));
-                }
-            };
-            const snapshot = session.peek(book);
-            if (snapshot !== undefined) apply(snapshot);
-            else reads.push(session.read(book).then(apply));
+        listTitleSession?.retain(missing.keys());
+        // Match retained rows by scan order and source, even when the host
+        // replaced entry objects. A chat change discards the entire view.
+        const items = [...titles.keys()];
+        const rebuild = panelNeedsRender || listTitleView?.length !== items.length ||
+            items.some((entry,i) => {
+                const old = listTitleView[i].entry;
+                return old.world !== entry.world || old.uid !== entry.uid || old.comment !== entry.comment;
+            });
+        let rows;
+        if (rebuild) {
+            rows = renderPanelContents(entryList, titles);
+            listTitleView = items.map(entry => rows.get(entry));
+            panelNeedsRender = false;
+        } else {
+            rows = new Map(items.map((entry,i) => [entry, listTitleView[i]]));
         }
-        if (!reads.length) { finish(); return; }
-        // Retain the existing DOM for an unchanged reopen, but do not show it
-        // (or measure it for positioning) until the current titles are known.
-        if (panel.style.visibility !== 'hidden') panel.style.visibility = 'hidden';
-        void Promise.all(reads).then(finish);
+        const apply = (entries, snapshot) => {
+            const groups = new Set();
+            let changed = false;
+            for (const entry of entries) {
+                const row = rows.get(entry);
+                const label = snapshot === undefined ? titles.get(entry) :
+                    managerTranslatedTitle(entry, null, extension_settings['simple-lorebook']) ||
+                    displayWiTitle(entry, snapshot);
+                if (label === null || (!row.pending && label === row.label)) continue;
+                row.title.replaceChildren();
+                setRowTitle(row, label);
+                if (row.group) groups.add(row.group);
+                changed = true;
+            }
+            for (const group of groups) sortTitleRows(group);
+            return changed;
+        };
+        if (!rebuild) apply(items);
+        for (const [book, entries] of missing) {
+            if (!entries.length) continue;
+            listTitleSession ??= createManagerListTitleSession((name, signal) => {
+                // A stalled optional file must not leave even its own titles pending forever.
+                const readSignal = AbortSignal.any && AbortSignal.timeout
+                    ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : signal;
+                return readManagerTranslationBook(name, (url, options) => fetch(url, { ...options, signal: readSignal }),
+                    getContext?.()?.getRequestHeaders?.());
+            });
+            void listTitleSession.read(book).then(snapshot => {
+                if (listTitleRequest !== request || !panel.classList.contains('stwii--isActive')) return;
+                if (apply(entries, snapshot) && panel.id !== 'top_chat_stwii_lore') schedulePositionRepair();
+            });
+        }
+    }
+
+    // Alphabetical mode has contiguous lore rows. Keep the original scan
+    // order for ties and move existing nodes without rebuilding the callout.
+    function sortTitleRows(group) {
+        const sorted = group.slice().sort((a,b) =>
+            a.label.toLowerCase().localeCompare(b.label.toLowerCase()) || a.rank - b.rank);
+        let cursor = group[0].node;
+        for (const {node} of sorted) {
+            if (node === cursor) cursor = cursor.nextSibling;
+            else cursor.parentElement.insertBefore(node, cursor);
+        }
+        for (let i = 0; i < sorted.length; i++) group[i] = sorted[i];
     }
 
     function updatePanel(entryList) {
@@ -2021,6 +2040,7 @@ const init = ()=>{
     }
 
     const renderPanelContents = (entryList, titles)=>{
+        const rows = new Map();
         const isGrouped = extension_settings.worldInfoInfo?.group ?? true;
         const isOrdered = extension_settings.worldInfoInfo?.order ?? true;
         const isMes = extension_settings.worldInfoInfo?.mes ?? true;
@@ -2060,6 +2080,8 @@ const init = ()=>{
         for (const [world, entries] of Object.entries(grouped)) {
             // Group adjacent lore rows without moving message/note positions.
             let loreRun=null;
+            const group = isOrdered ? null : [];
+            const ranks = isOrdered ? null : new Map(entries.map((entry,i) => [entry,i]));
             const appendLoreRow=(node,counted=true)=>{
                 if(!docked){panel.append(node);return;}
                 if(!loreRun){
@@ -2268,10 +2290,10 @@ const init = ()=>{
                         const title = document.createElement('div'); {
                             title.classList.add('stwii--title');
                             if (entry.type == 'wi') {
-                                const label = titleFor(entry);
-                                renderListTitle(title, label);
-                                e.title = '[' + entry.world + '] ' + label;
-                                if (entry.stwiiJevRecall === true) e.title += '\n' + wiT('reader.reason.jev');
+                                const row = {entry, node:e, title, group, rank:ranks?.get(entry)};
+                                rows.set(entry, row);
+                                group?.push(row);
+                                setRowTitle(row, titles.has(entry) ? titles.get(entry) : titleFor(entry));
                             } else if (entry.type == 'mes') {
                                 const first = document.createElement('div'); {
                                     first.classList.add('stwii--first');
@@ -2338,7 +2360,17 @@ const init = ()=>{
             }
         }
         syncTokenFooter();
+        return rows;
     };
+
+    function setRowTitle(row, label) {
+        const {entry, node, title} = row;
+        row.pending = label === null;
+        row.label = label ?? displayWiTitle(entry);
+        renderListTitle(title, label ?? '…');
+        node.title = '[' + entry.world + '] ' + row.label;
+        if (entry.stwiiJevRecall === true) node.title += '\n' + wiT('reader.reason.jev');
+    }
 
     // Raw console lines are transient; only a compact keyword report is saved.
     let stwiiCurrentBuild = null;
