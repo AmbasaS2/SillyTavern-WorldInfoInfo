@@ -282,17 +282,22 @@ function sourceCatalog(messages,snapshot=false){
             if(lines)parts.push({message,index,lines});
         }
     }
-    return {parts,chars};
+    return {parts,chars,searches:new Map()};
 }
 function findUniqueSource(catalog,needle,budget){
-    if(!catalog||!needle||budget.left<catalog.chars){if(catalog&&needle)budget.limited=true;return null;}
+    if(!catalog||!needle)return null;
+    // The catalog is immutable during this synchronous proof. Reuse both
+    // unique hits and proven misses, never a search skipped by the budget.
+    if(catalog.searches.has(needle))return catalog.searches.get(needle);
+    if(budget.left<catalog.chars){budget.limited=true;return null;}
     budget.left-=catalog.chars;
     let hit=null;
     for(const part of catalog.parts){
         if(!part.lines.includes(needle))continue;
-        if(hit||uniqueLineBlock(part.lines,needle)<0)return null;
+        if(hit||uniqueLineBlock(part.lines,needle)<0){hit=null;break;}
         hit=part;
     }
+    catalog.searches.set(needle,hit);
     return hit;
 }
 // A final copy can also be tied to the exact original slot by retained

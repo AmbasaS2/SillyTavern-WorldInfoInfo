@@ -168,3 +168,24 @@ test('actual outlet source fallback accepts only the same native object, unique 
  const decoy={role:'user',content:body},duplicateOriginal=[...original,{...decoy,origin:decoy}];
  assert.equal(confirmStructuredProof([block],[left,native,right,decoy],duplicateOriginal).size,0);
 });
+
+test('shared prepared outlet source consumes the scan budget once per request catalog without weakening proof',async()=>{
+ const {confirmStructuredProof}=await mod();
+ const bodies=Array.from({length:20},(_,i)=>'Unique outlet body '+String(i).padStart(2,'0')+'.');
+ const source='Shared prepared source\n'+bodies.join('\n');
+ const native={role:'user',content:source+'\nOriginal sibling'};
+ const entries=bodies.map((body,i)=>({key:'book:'+i,text:body+'\n',outlet:true}));
+ const block={message:native,text:native.content,role:'user',name:'',entries,
+  outletSources:new Map(entries.map(e=>[e.key,source]))};
+ const padding=Array.from({length:5},(_,i)=>({role:'assistant',content:'padding '+i+' '+('x'.repeat(400000))}));
+ const before=[...padding,native],snapshot=before.map(message=>({...message,origin:message}));
+ const copy={role:'user',content:source+'\nNew sibling'};
+ const diagnostics={};
+ assert.deepEqual([...confirmStructuredProof([block],[...padding,copy],snapshot,diagnostics).keys()],entries.map(e=>e.key));
+ assert.equal(diagnostics.sourceCopyProofCount,entries.length);
+ assert.equal(diagnostics.isOutletSearchLimited,false);
+ // A fresh confirmation must not reuse a hit from a different request.
+ const duplicate={role:'user',content:source+'\nDuplicate'};
+ assert.equal(confirmStructuredProof([block],[...padding,copy,duplicate],snapshot).size,0);
+ assert.equal(confirmStructuredProof([block],[...padding,{...copy,name:'different'}],snapshot).size,0);
+});
