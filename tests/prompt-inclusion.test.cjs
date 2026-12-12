@@ -350,3 +350,30 @@ test('opaque extension group retains exact prepared-role prefix proof, not histo
  trace.history.get('chatHistory-2').raw='unrelated\n'+prepared;
  assert.equal(buildTraceEvidence(capture,info,trace).blocks.length,0);
 });
+
+test('prepared outlet source is retained separately from an opaque in-chat group for final request proof',async()=>{
+ const {buildTraceEvidence}=await mod();
+ const {confirmStructuredProof}=await import('../stlo-metrics-link.mjs');
+ const rows=[row(1,7,'Full personality body.\nSecond line.',{outletName:'per'})];
+ const raw='{{// setup}}{{trim}}\n{{if {{.scene == on}} }}{{external}}{{/if}}\nAdditional {{char}} Personality Settings\n{{outlet::per}}';
+ const prepared='Additional Bot Personality Settings\nFull personality body.\nSecond line.';
+ const group=prepared+'\nSibling external output';
+ const nodes=[node('chatHistory-1','chat','chatHistory','user'),node('chatHistory-2',group,'chatHistory','user')];
+ const {capture,info,trace}=fixture(rows,nodes,nodes.map(n=>req(n.content,n.role)),{trace:{
+  extensions:new Map([['customWIOutlet_per',{position:-1,value:rows[0].text}],['other',{position:1,depth:0,role:1,value:'{{unknown}}'}]]),
+  prompts:[{id:'absolute',role:'user',position:1,depth:0,order:100,raw,content:prepared,evaluation:{raw,output:prepared,direct:[{name:'per',value:rows[0].text,direct:true}],controls:[]}}],
+  history:new Map(nodes.map(n=>[n.id,{raw:n.content,content:n.content,role:n.role}]))
+ }});
+ const {blocks}=buildTraceEvidence(capture,info,trace);
+ assert.equal(blocks.length,1);assert.equal(blocks[0].outletSources.get('["Book",1]'),prepared);
+ const original=info.messages.map(message=>({...message,origin:message}));
+ const copy={...info.messages[1],content:prepared+'\nChanged sibling'};
+ const diagnostics={};
+ assert.equal(confirmStructuredProof(blocks,[info.messages[0],copy],original,diagnostics).size,1);
+ assert.equal(diagnostics.sourceCopyProofCount,1);
+ assert.equal(confirmStructuredProof(blocks.map(({outletSources,...b})=>b),[info.messages[0],copy],original).size,0);
+ assert.equal(confirmStructuredProof(blocks,[info.messages[0],copy]).size,0);
+ assert.equal(confirmStructuredProof(blocks,[info.messages[0],{...copy},copy],original).size,0);
+ assert.equal(confirmStructuredProof(blocks,[info.messages[0],{...copy,role:'assistant'}],original).size,0);
+ assert.equal(confirmStructuredProof(blocks,[info.messages[0],{...copy,content:copy.content.replace('Second line.','Changed line.')}],original).size,0);
+});

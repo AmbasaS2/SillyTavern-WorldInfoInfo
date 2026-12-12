@@ -382,3 +382,37 @@ test('confirmed variable references have a separate lazy section and no injectio
   assert.ok(!calls.includes('1\n'));insight.clear();
  }finally{global.document=old;}
 });
+
+test('WEAVE-shaped outlet survives correlated copied and edited groups, variable flag stays separate',async()=>{
+ const {createLoreInsight,verifiedInsightRows,inspectInsight}=await mod();
+ let observe,finalize,result;
+ const insight=createLoreInsight({getScope:()=> 'scope',getChatId:()=> 'chat',isVisible:()=>true,
+  watchRequest:(after,before)=>{finalize=after;observe=before;return()=>{};}});
+ const per='Personality detail.\nSecond detail.';
+ const source='Additional Bot Personality Settings\n\n'+per;
+ const raw='{{// personality}}{{trim}}\n{{if {{.weave_sr == on}} }}{{scene-reader-character}}{{/if}}\nAdditional {{char}} Personality Settings\n{{outlet::per}}';
+ const controlRaw='{{setvar::weave_ooc_linked::{{outlet::weave_ooc_link}}}}{{trim}}';
+ const before={role:'user',content:'Previous chat.'},lore={role:'system',content:source+'\nSibling prompt'},after={role:'assistant',content:'Current chat.'};
+ const messages=[before,lore,after],snapshots=messages.map(m=>({...m}));
+ const node=(id,content,role)=>({id,parent:id,content,role,name:'',tools:false});
+ const trace={nodes:[node('chat',before.content,before.role),node('personality',source,'system'),node('sibling','Sibling prompt','system'),node('last',after.content,after.role)],
+  messages:snapshots,originals:messages,extensions:new Map([['customWIOutlet_per',{position:-1,value:per}],['customWIOutlet_weave_ooc_link',{position:-1,value:'1'}]]),
+  prompts:[{id:'personality',role:'system',raw,content:source,evaluation:{raw,output:source,direct:[{name:'per',value:per,direct:true}],controls:[]}},
+   {id:'control',role:'system',raw:controlRaw,content:'',evaluation:{raw:controlRaw,output:'',direct:[],controls:[{name:'weave_ooc_link',value:'1'}]}}],
+  history:new Map(),squashed:true,type:'normal'};
+ const cap=insight.beginCapture(1,'chat',2);
+ cap.add({...entry(1),position:7,order:100,outletName:'per'},per,true,true);
+ cap.add({...entry(2),position:7,order:100,outletName:'weave_ooc_link'},'1',true,true);
+ insight.finish(cap,true,{messages,type:'normal',trace,squashed:true,beforePosition:0,afterPosition:1},c=>{result=c;});
+ const req={type:'normal',messages};observe(req);
+ // The containing system message is copied and rewritten, but its verified
+ // outlet's own source survives in a single text part.
+ req.messages=[before,{...lore,content:[{type:'text',text:source},{type:'text',text:'New sibling output'}]},after];
+ finalize(req);
+ assert.ok(result);assert.deepEqual(verifiedInsightRows(result).map(r=>r.entry.uid),[1]);
+ assert.equal(result.controls.has('["Book",2]'),true);
+ assert.equal(inspectInsight(result).find(r=>r.entry.uid===2).controlReferenced,true);
+ assert.equal(result.diagnostics.sourceCopyProofCount,1);
+ assert.equal(result.diagnostics.multipartProofCount,1);
+ insight.clear();
+});

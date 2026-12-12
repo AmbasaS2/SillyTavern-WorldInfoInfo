@@ -227,10 +227,19 @@ const refs=rows=>rows.map(row=>({key:key(row.entry),text:row.text+'\n',...(row.o
 function addRows(block,rows,sourceText){
     if(!block||!isText(sourceText))return;
     const normalized=sourceText.replace(/\s+/g,' ').trim();
-    block.entries.push(...refs(rows.filter(row=>{
+    const included=rows.filter(row=>{
         const text=row.text.replace(/\s+/g,' ').trim();
         return text&&normalized.includes(text);
-    })));
+    });
+    block.entries.push(...refs(included));
+    // Preserve the actual prepared outlet's own source, not the whole
+    // squashed/depth group. It may survive a later sibling edit or clone.
+    for(const row of included){
+        if(!row.outlet||!isText(row.outletSource)||!row.outletSource.trim())continue;
+        const id=key(row.entry),sources=block.outletSources??=new Map();
+        if(!sources.has(id))sources.set(id,row.outletSource);
+        else if(sources.get(id)!==row.outletSource)sources.set(id,null);
+    }
 }
 function outletGroups(capture,trace){
     const groups=new Map();
@@ -269,22 +278,25 @@ function expandLiteralOutlets(text,trace,outlets,names=trace.names,keepLiteral=f
     if(unsafe||outside.includes('{{')||outside.includes('}}')||renderOutletNames(expanded,names,keepLiteral)===null)return null;
     return {text:expanded,rows:used};
 }
+function withOutletSource(rows,source){
+    return rows.map(row=>({...row,outletSource:source}));
+}
 function preparedOutlets(prompt,trace,outlets){
     if(!isText(prompt.raw))return [];
     const observed=prompt.evaluation;
     if(observed?.raw===prompt.raw&&observed.output===prompt.content)
-        return runtimeOutletRows(observed,trace,outlets);
+        return withOutletSource(runtimeOutletRows(observed,trace,outlets),prompt.content);
     const names=prompt.names??trace.names;
     const expanded=expandLiteralOutlets(prompt.raw,trace,outlets,names);
-    if(expanded?.text===prompt.content)return expanded.rows;
+    if(expanded?.text===prompt.content)return withOutletSource(expanded.rows,prompt.content);
     const literal=expandLiteralOutlets(prompt.raw,trace,outlets,names,true);
-    if(literal?.text===prompt.content)return literal.rows;
+    if(literal?.text===prompt.content)return withOutletSource(literal.rows,prompt.content);
     // Legacy plain inline comments and trim only. Never interpret control
     // flow or custom macros; exact full prepared-output equality is mandatory.
     const cleaned=prompt.raw.replace(/\{\{\/\/[^{}]*\}\}/g,'');
     const trim=s=>s.replace(/(?:\r?\n)*\{\{trim\}\}(?:\r?\n)*/gi,'');
     const simple=expandLiteralOutlets(trim(cleaned),trace,outlets,names);
-    return simple?.text===prompt.content?simple.rows:[];
+    return simple?.text===prompt.content?withOutletSource(simple.rows,prompt.content):[];
 }
 // Raw dedicated slots are recorded before the host prepares their macros.
 // Reconstruct only a complete, correlated native slot and exact known names.
@@ -372,7 +384,7 @@ function nativeDepthChoices(capture,trace,info,outlets,noteRows){
                         if(!prefix)options.push(null);
                         continue;
                     }
-                    const rows=[...sources,...expanded.rows];
+                    const rows=[...sources,...withOutletSource(expanded.rows,expanded.text)];
                     for(const p of included){
                         if(p.id==='2_floating_prompt'&&noteRows.length&&!p.value.includes('{{'))rows.push(...noteRows);
                         if(p.id!==('customDepthWI_'+d+'_'+p.role))continue;
@@ -565,7 +577,8 @@ export function buildTraceEvidence(capture,info,trace){
         for(const block of aligned.blocks){
             if(!block.entries.length)continue;
             const entries=[...new Map(block.entries.map(e=>[e.key,e])).values()];
-            blocks.push({message:block.message,text:block.text,role:block.role,name:block.name,entries});
+            blocks.push({message:block.message,text:block.text,role:block.role,name:block.name,entries,
+                ...(block.outletSources?.size?{outletSources:block.outletSources}:{})});
         }
         diagnostics.variableProofCount=controls.size;
         diagnostics.assembledProofCount=blocks.reduce((n,b)=>n+b.entries.length,0);

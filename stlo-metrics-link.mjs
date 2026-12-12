@@ -250,6 +250,61 @@ function uniqueLineBlock(text,block){
 function sameRoute(message,block){
     return message?.role===block.role&&(message.name||'')===block.name;
 }
+// A backend may wrap a message in text/image parts. Never concatenate
+// disjoint parts or inspect binary/image payloads.
+function proofTextParts(message){
+    const content=message?.content;
+    if(typeof content==='string')return [content];
+    if(!Array.isArray(content)||content.length>4096)return null;
+    const parts=[];let chars=0;
+    for(const part of content){
+        if(part?.type!=='text'&&part?.type!=='input_text')continue;
+        if(typeof part.text!=='string'||(chars+=part.text.length)>PROOF_CHARS)return null;
+        parts.push(part.text);
+    }
+    return parts;
+}
+// Only the slow fallback for a previously proven outlet builds this
+// request-local index. Bound both the inspected bytes and repeated searches.
+const OUTLET_SCAN_CHARS=4*1024*1024,OUTLET_SEARCH_CHARS=32*1024*1024;
+function sourceCatalog(messages){
+    if(!Array.isArray(messages)||messages.length>4096)return null;
+    const parts=[];let chars=0;
+    for(let index=0;index<messages.length;index++){
+        const message=messages[index],texts=proofTextParts(message);
+        if(texts===null){
+            if(message?.content!=null&&message.content!=='')return null;
+            continue;
+        }
+        for(const text of texts){
+            if(text.length>PROOF_CHARS||(chars+=text.length+1)>OUTLET_SCAN_CHARS||parts.length>=4096)return null;
+            const lines=exactLines(text);
+            if(lines)parts.push({message,index,lines});
+        }
+    }
+    return {parts,chars};
+}
+function findUniqueSource(catalog,needle,budget){
+    if(!catalog||!needle||budget.left<catalog.chars){if(catalog&&needle)budget.limited=true;return null;}
+    budget.left-=catalog.chars;
+    let hit=null;
+    for(const part of catalog.parts){
+        if(!part.lines.includes(needle))continue;
+        if(hit||uniqueLineBlock(part.lines,needle)<0)return null;
+        hit=part;
+    }
+    return hit;
+}
+// A final copy can also be tied to the exact original slot by retained
+// immediate neighbors. At an end of the array the boundary itself is an
+// anchor, but at least one real neighboring identity is required.
+function retainsOriginalSlot(originals,messages,oldIndex,newIndex,identities){
+    const left=originals[oldIndex-1]?.origin,right=originals[oldIndex+1]?.origin;
+    if(!left&&!right)return false;
+    if(oldIndex===0?newIndex!==0:!left||identities.get(left)!==1||messages[newIndex-1]!==left)return false;
+    if(oldIndex===originals.length-1?newIndex!==messages.length-1:!right||identities.get(right)!==1||messages[newIndex+1]!==right)return false;
+    return true;
+}
 // A merged native message may have an unrelated sibling edited by a later
 // handler. For already proven outlet entries only, require the whole body
 // at unique line boundaries in both versions of the SAME native object and
@@ -274,12 +329,55 @@ export function confirmStructuredProof(blocks,messages,correlatedOriginals=null,
     const proven=new Map();
     if(!Array.isArray(messages)||messages.length>4096)return proven;
     let spanProofCount=0,copyProofCount=0,changedNativeCount=0,missingNativeCount=0,changedRouteCount=0,spanAttempts=0;
+    let sourceSpanProofCount=0,sourceCopyProofCount=0,sourceSlotProofCount=0,multipartProofCount=0,sourceAttemptCount=0;
+    const searchBudget={left:OUTLET_SEARCH_CHARS,limited:false};
+    let beforeCatalog,afterCatalog,originalIdentities;
+    // Actual source receipts are emitted only after the native macro and
+    // placement were independently proven. A body hit elsewhere is not proof.
+    function retainOutletSource(block,entry,originalLines,identical){
+        if(!correlatedOriginals||sourceAttemptCount>=128||identical>1||!block.outletSources?.has(entry.key))return false;
+        const source=exactLines(block.outletSources.get(entry.key)),body=exactLines(entry.text);
+        if(!source||!body||source===body||uniqueLineBlock(source,body)<0||
+            uniqueLineBlock(originalLines,source)<0||uniqueLineBlock(originalLines,body)<0)return false;
+        sourceAttemptCount++;
+        beforeCatalog??=sourceCatalog(correlatedOriginals)??false;
+        afterCatalog??=sourceCatalog(messages)??false;
+        if(!beforeCatalog||!afterCatalog){searchBudget.limited=true;return false;}
+        originalIdentities??=new Set(correlatedOriginals.map(item=>item?.origin).filter(Boolean));
+        const matchesOriginal=hit=>hit&&sameRoute(hit.message,block)&&
+            (hit.message.origin?hit.message.origin===block.message:hit.message.content===block.text);
+        const matchesFinal=hit=>hit&&sameRoute(hit.message,block)&&
+            (identical===1?hit.message===block.message:!originalIdentities.has(hit.message));
+        let previous=findUniqueSource(beforeCatalog,source,searchBudget);
+        let current=findUniqueSource(afterCatalog,source,searchBudget);
+        // Full prepared source is stronger than an unrelated sibling's
+        // changed text, even when the containing message is a new object.
+        if(matchesOriginal(previous)&&matchesFinal(current)&&uniqueLineBlock(current.lines,body)>=0){
+            if(identical===1)sourceSpanProofCount++;else sourceCopyProofCount++;
+        }else{
+            // If the source wrapper itself changed, require a unique complete
+            // body in both requests, and identity, an intact contextual
+            // witness, or the exact slot between retained original neighbors.
+            previous=findUniqueSource(beforeCatalog,body,searchBudget);
+            current=findUniqueSource(afterCatalog,body,searchBudget);
+            if(!matchesOriginal(previous)||!matchesFinal(current))return false;
+            if(identical===1)sourceSpanProofCount++;
+            else if(retainsNativeOutletSpan(source,current.lines,entry))sourceCopyProofCount++;
+            else if(retainsOriginalSlot(correlatedOriginals,messages,previous.index,current.index,identities))sourceSlotProofCount++;
+            else return false;
+        }
+        if(Array.isArray(current.message.content))multipartProofCount++;
+        return true;
+    }
     // All caches are local to this synchronous confirmation. Count identities
     // once; normalize a message only when the corresponding proof needs it.
     const identities=new Map(),lineCache=new Map(),normalizedCache=new Map();
     for(const message of messages)identities.set(message,(identities.get(message)??0)+1);
     const linesFor=message=>{
-        if(!lineCache.has(message))lineCache.set(message,exactLines(message?.content));
+        if(!lineCache.has(message)){
+            const parts=proofTextParts(message);
+            lineCache.set(message,parts?.length===1?exactLines(parts[0]):null);
+        }
         return lineCache.get(message);
     };
     let routes;
@@ -315,28 +413,33 @@ export function confirmStructuredProof(blocks,messages,correlatedOriginals=null,
             if(copy&&!ambiguous){m=copy;copyProofCount++;}
         }
         if(!m){
-            if(identical!==1){missingNativeCount++;continue;}
-            const native=block.message;
-            if(!sameRoute(native,block)){changedRouteCount++;continue;}
-            changedNativeCount++;
+            if(identical!==1)missingNativeCount++;
+            else if(!sameRoute(block.message,block)){changedRouteCount++;continue;}
+            else changedNativeCount++;
             for(const entry of block.entries){
                 if(entry.outlet!==true||spanAttempts>=128)continue;
                 spanAttempts++;
-                if(retainsNativeOutletSpan(originalLines(),linesFor(native),entry)){
+                if(identical===1&&retainsNativeOutletSpan(originalLines(),linesFor(block.message),entry)){
                     proven.set(entry.key,entry.text);spanProofCount++;
+                }else if(retainOutletSource(block,entry,originalLines(),identical)){
+                    proven.set(entry.key,entry.text);
                 }
             }
             continue;
         }
-        if(typeof m.content!=='string')continue;
-        if(!normalizedCache.has(m))normalizedCache.set(m,m.content.replace(/\s+/g,' ').trim());
+        if(!normalizedCache.has(m)){
+            const text=typeof m.content==='string'?m.content:linesFor(m);
+            normalizedCache.set(m,typeof text==='string'?text.replace(/\s+/g,' ').trim():null);
+        }
         const normalized=normalizedCache.get(m);
+        if(normalized===null)continue;
         for(const entry of block.entries){
             const text=entry.text.replace(/\s+/g,' ').trim();
             if(text&&normalized.includes(text))proven.set(entry.key,entry.text);
         }
     }
-    if(diagnostics)Object.assign(diagnostics,{spanProofCount,copyProofCount,changedNativeCount,missingNativeCount,changedRouteCount});
+    if(diagnostics)Object.assign(diagnostics,{spanProofCount,copyProofCount,changedNativeCount,missingNativeCount,changedRouteCount,
+        sourceSpanProofCount,sourceCopyProofCount,sourceSlotProofCount,multipartProofCount,sourceAttemptCount,isOutletSearchLimited:searchBudget.limited});
     return proven;
 }
 

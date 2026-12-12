@@ -366,7 +366,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                 for(const block of structural)block.message=origins.get(block.message);
             }
             const assembled=Array.isArray(requestInfo.messages)&&requestInfo.messages.length<=4096?
-                requestInfo.messages.map(message=>({content:message?.content,role:message?.role,name:message?.name||''})):null;
+                requestInfo.messages.map(message=>({content:message?.content,role:message?.role,name:message?.name||'',origin:message})):null;
             const correlated=new WeakSet();
             const remember=data=>{if(matches(data))correlated.add(data);};
             try{
