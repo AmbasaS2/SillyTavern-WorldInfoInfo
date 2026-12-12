@@ -250,18 +250,14 @@ function uniqueLineBlock(text,block){
 function sameRoute(message,block){
     return message?.role===block.role&&(message.name||'')===block.name;
 }
-function retainsNativeBlock(message,block){
-    if(!sameRoute(message,block))return false;
-    return uniqueLineBlock(exactLines(message.content),exactLines(block.text))>=0;
-}
 // A merged native message may have an unrelated sibling edited by a later
 // handler. For already proven outlet entries only, require the whole body
 // at unique line boundaries in both versions of the SAME native object and
 // at least one intact adjacent nonempty source line. A bare text hit,
 // repeated body, clone with partial content, or role/name change stays unknown.
-function retainsNativeOutletSpan(message,block,entry){
-    if(entry.outlet!==true||!sameRoute(message,block))return false;
-    const before=exactLines(block.text),after=exactLines(message.content),body=exactLines(entry.text);
+function retainsNativeOutletSpan(before,after,entry){
+    if(entry.outlet!==true)return false;
+    const body=exactLines(entry.text);
     const at=uniqueLineBlock(before,body);
     if(at<0||uniqueLineBlock(after,body)<0)return false;
     const end=at+body.length;
@@ -278,33 +274,63 @@ export function confirmStructuredProof(blocks,messages,correlatedOriginals=null,
     const proven=new Map();
     if(!Array.isArray(messages)||messages.length>4096)return proven;
     let spanProofCount=0,copyProofCount=0,changedNativeCount=0,missingNativeCount=0,changedRouteCount=0,spanAttempts=0;
+    // All caches are local to this synchronous confirmation. Count identities
+    // once; normalize a message only when the corresponding proof needs it.
+    const identities=new Map(),lineCache=new Map(),normalizedCache=new Map();
+    for(const message of messages)identities.set(message,(identities.get(message)??0)+1);
+    const linesFor=message=>{
+        if(!lineCache.has(message))lineCache.set(message,exactLines(message?.content));
+        return lineCache.get(message);
+    };
+    let routes;
+    const routeKey=(role,name)=>JSON.stringify([role,name]);
+    function routeMessages(block){
+        if(!routes){
+            routes=new Map();
+            for(const message of messages){
+                if(!message)continue;
+                const key=routeKey(message.role,message.name||'');
+                if(!routes.has(key))routes.set(key,[]);
+                routes.get(key).push(message);
+            }
+        }
+        return routes.get(routeKey(block.role,block.name))??[];
+    }
     for(const block of blocks){
         const exact=m=>m?.content===block.text&&sameRoute(m,block);
-        const identical=messages.filter(m=>m===block.message);
-        let m=identical.length===1&&(exact(block.message)||retainsNativeBlock(block.message,block))?block.message:null;
-        // A unique intact full block can survive immutable wrapping/copying
-        // after the real request has already been correlated by identity.
-        // Both the original source and final retained block must be unique.
-        if(!m&&identical.length===0&&correlatedOriginals?.filter(exact).length===1){
-            const copies=messages.filter(candidate=>exact(candidate)||retainsNativeBlock(candidate,block));
-            if(copies.length===1){m=copies[0];copyProofCount++;}
+        const identical=identities.get(block.message)??0;
+        let blockLines;
+        const originalLines=()=>blockLines===undefined?(blockLines=exactLines(block.text)):blockLines;
+        const retains=m=>sameRoute(m,block)&&uniqueLineBlock(linesFor(m),originalLines())>=0;
+        let m=identical===1&&(exact(block.message)||retains(block.message))?block.message:null;
+        // Keep the same uniqueness requirement for correlated immutable copies,
+        // including duplicate array occurrences of the same message object.
+        if(!m&&identical===0&&correlatedOriginals?.filter(exact).length===1){
+            let copy=null,ambiguous=false;
+            for(const candidate of routeMessages(block)){
+                if(!exact(candidate)&&!retains(candidate))continue;
+                if(copy){ambiguous=true;break;}
+                copy=candidate;
+            }
+            if(copy&&!ambiguous){m=copy;copyProofCount++;}
         }
         if(!m){
-            if(identical.length!==1){missingNativeCount++;continue;}
-            const native=identical[0];
+            if(identical!==1){missingNativeCount++;continue;}
+            const native=block.message;
             if(!sameRoute(native,block)){changedRouteCount++;continue;}
             changedNativeCount++;
             for(const entry of block.entries){
                 if(entry.outlet!==true||spanAttempts>=128)continue;
                 spanAttempts++;
-                if(retainsNativeOutletSpan(native,block,entry)){
+                if(retainsNativeOutletSpan(originalLines(),linesFor(native),entry)){
                     proven.set(entry.key,entry.text);spanProofCount++;
                 }
             }
             continue;
         }
         if(typeof m.content!=='string')continue;
-        const normalized=m.content.replace(/\s+/g,' ').trim();
+        if(!normalizedCache.has(m))normalizedCache.set(m,m.content.replace(/\s+/g,' ').trim());
+        const normalized=normalizedCache.get(m);
         for(const entry of block.entries){
             const text=entry.text.replace(/\s+/g,' ').trim();
             if(text&&normalized.includes(text))proven.set(entry.key,entry.text);
