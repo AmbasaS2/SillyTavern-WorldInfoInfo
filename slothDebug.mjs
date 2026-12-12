@@ -237,4 +237,4 @@ export function mountSlothDebugPanel(host,log,{getPopup,getLocale,beforeOpen}={}
     return button;
 }
 
-export const slothDebug = createSlothDebugLog("WorldInfo Info", "1.7.1-ambasa.42");
+export const slothDebug = createSlothDebugLog("WorldInfo Info", "1.7.1-ambasa.43");

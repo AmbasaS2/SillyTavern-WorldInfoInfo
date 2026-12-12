@@ -366,7 +366,14 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                 for(const block of structural)block.message=origins.get(block.message);
             }
             const assembled=Array.isArray(requestInfo.messages)&&requestInfo.messages.length<=4096?
-                requestInfo.messages.map(message=>({content:message?.content,role:message?.role,name:message?.name||''})):null;
+                requestInfo.messages.map(message=>{
+                    const content=message?.content;
+                    // Keep text-part values stable if a listener edits the
+                    // same array in place. Never copy attachment payloads.
+                    const proofContent=Array.isArray(content)&&content.length<=4096?
+                        content.filter(part=>part?.type==='text'||part?.type==='input_text').map(part=>({type:part.type,text:part.text})):undefined;
+                    return {content,role:message?.role,name:message?.name||'',origin:message,...(proofContent?{proofContent}:{})};
+                }):null;
             const correlated=new WeakSet();
             const remember=data=>{if(matches(data))correlated.add(data);};
             try{
