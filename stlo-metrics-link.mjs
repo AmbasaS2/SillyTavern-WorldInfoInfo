@@ -253,7 +253,7 @@ function sameRoute(message,block){
 // A backend may wrap a message in text/image parts. Never concatenate
 // disjoint parts or inspect binary/image payloads.
 function proofTextParts(message){
-    const content=message?.content;
+    const content=message?.proofContent??message?.content;
     if(typeof content==='string')return [content];
     if(!Array.isArray(content)||content.length>4096)return null;
     const parts=[];let chars=0;

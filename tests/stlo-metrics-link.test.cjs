@@ -143,3 +143,28 @@ test('correlated immutable wrapper retains a unique full original block, never a
  assert.equal(confirmStructuredProof([block],[copy,{...copy}],[{...original}]).size,0);
  assert.equal(confirmStructuredProof([block],[copy],[{...original},{...original}]).size,0);
 });
+
+test('actual outlet source fallback accepts only the same native object, unique context or anchored single copied slot',async()=>{
+ const {confirmStructuredProof}=await mod();
+ const body='Personality fact.\nSecond line.';
+ const source='Profile header\n'+body;
+ const native={role:'user',content:source+'\nOriginal sibling'};
+ const left={role:'assistant',content:'Previous turn.'},right={role:'assistant',content:'Next turn.'};
+ const before=[left,native,right],original=before.map(message=>({...message,origin:message}));
+ const key='["Book",1]',block={message:native,text:native.content,role:'user',name:'',entries:[{key,text:body+'\n',outlet:true}],outletSources:new Map([[key,source]])};
+ const transformed='New header\n'+body+'\nNew sibling';
+ const copy={role:'user',content:transformed},d={};
+ assert.deepEqual([...confirmStructuredProof([block],[left,copy,right],original,d).keys()],[key]);
+ assert.equal(d.sourceSlotProofCount,1);
+ assert.equal(confirmStructuredProof([block],[{...left},copy,{...right}],original).size,0);
+ assert.equal(confirmStructuredProof([block],[left,copy,{role:'user',content:body},right],original).size,0);
+ assert.equal(confirmStructuredProof([block],[left,{...copy,content:'New header\nPersonality fact.'},right],original).size,0);
+ assert.equal(confirmStructuredProof([block],[left,{...copy,name:'different'},right],original).size,0);
+ assert.equal(confirmStructuredProof([block],[right,copy,left],original).size,0);
+ const changed={...copy,content:[{type:'text',text:'Profile header\nPersonality fact.'},{type:'text',text:'Second line.\nNew sibling'}]};
+ assert.equal(confirmStructuredProof([block],[left,changed,right],original).size,0);
+ native.content=transformed;
+ assert.deepEqual([...confirmStructuredProof([block],[left,native,right],original).keys()],[key]);
+ const decoy={role:'user',content:body},duplicateOriginal=[...original,{...decoy,origin:decoy}];
+ assert.equal(confirmStructuredProof([block],[left,native,right,decoy],duplicateOriginal).size,0);
+});
