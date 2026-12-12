@@ -376,7 +376,8 @@ function rtSourceHash(text) {
     const partB = fnv1a(value + '\u0001cslt', 0x9e3779b1);
     return partA.toString(16).padStart(8, '0') + partB.toString(16).padStart(8, '0');
 }
-async function rtTranslationsForWorld(world) {
+async function rtTranslationsForWorld(world,signal) {
+    if(signal?.aborted)return null;
     const rtSettings = extension_settings['lorebook-translator'];
     if (!rtSettings || !world) return null;
     const index = rtSettings.fileIndex?.[world];
@@ -398,11 +399,11 @@ async function rtTranslationsForWorld(world) {
                 method: 'GET',
                 credentials: 'same-origin',
                 ...(headers ? { headers } : {}),
-                cache: 'no-store',
+                cache: 'no-store',signal,
             });
-            if (!response.ok) return null;
+            if (!response.ok || signal?.aborted) return null;
             const document = await response.json();
-            if (document?.world !== world || !document.cache || typeof document.cache !== 'object') return null;
+            if (signal?.aborted || document?.world !== world || !document.cache || typeof document.cache !== 'object') return null;
             const records = document.cache;
             // Cache only per lorebook, on demand. RT updates fileIndex.updatedAt when it saves.
             rtBookCache.delete(world);
@@ -420,10 +421,10 @@ async function rtTranslationsForWorld(world) {
     // Older RT versions store the data directly in extension settings.
     return rtSettings.cache && typeof rtSettings.cache === 'object' ? rtSettings.cache : null;
 }
-async function rtTranslatedBody(entry) {
+async function rtTranslatedBody(entry,signal) {
     const world = String(entry?.world ?? '');
     const uid = String(entry?.uid ?? '');
-    const records = await rtTranslationsForWorld(world);
+    const records = await rtTranslationsForWorld(world,signal);
     const record = records?.[world + '::' + uid];
     if (typeof record?.content !== 'string' || !record.content.trim() || record.truncated === true) return null;
 
@@ -576,7 +577,13 @@ function describeLoreActivation(entry) {
 // Evaluate the option and the bridge only on an actual entry click.
 // No manager installed, option off, or navigation failure => original viewer.
 let linkedLoreClickSerial = 0;
+let linkedLoreController = null;
+function abortLinkedLoreOpen(){
+    linkedLoreController?.abort();
+    linkedLoreController=null;
+}
 async function showInjectedLore(entry) {
+    abortLinkedLoreOpen();
     const serial = ++linkedLoreClickSerial;
     const enabled = extension_settings.worldInfoInfo?.linkLoreLibrary === true;
     const bridge = window.__slbLoreLibraryBridge;
@@ -584,8 +591,11 @@ async function showInjectedLore(entry) {
         void showLoreViewer(entry);
         return;
     }
-    const opened = await tryOpenInLoreLibrary(entry, true, bridge);
-    if (serial !== linkedLoreClickSerial) return;
+    const controller=new AbortController();
+    linkedLoreController=controller;
+    const opened = await tryOpenInLoreLibrary(entry, true, bridge, controller.signal);
+    if (linkedLoreController===controller)linkedLoreController=null;
+    if (controller.signal.aborted || serial !== linkedLoreClickSerial) return;
     if (opened) closeLoreViewer();
     else void showLoreViewer(entry);
 }
@@ -595,6 +605,7 @@ function closeLoreViewer() {
     const viewer=currentLoreViewer;
     if (!viewer) return;
     currentLoreViewer=null;
+    viewer.controller?.abort();
     document.removeEventListener('keydown',viewer.onKeydown);
     viewer.releaseLayout?.();
     viewer.overlay.close();
@@ -641,7 +652,7 @@ async function showLoreViewer(entry) {
 
     // Native modal top layer, with the same chat-relative layout as Insight.
     // Ignore legacy saved reader coordinates; every new reader is centered.
-    const viewer = { overlay, previousFocus, onKeydown: null, releaseLayout: null };
+    const viewer = { overlay, previousFocus, onKeydown: null, releaseLayout: null, controller:new AbortController() };
 
     const onKeydown=(event)=>{
         if (event.key==='Escape') {event.preventDefault();closeLoreViewer();}
@@ -664,12 +675,13 @@ async function showLoreViewer(entry) {
         // One on-demand, read-only request for this book's current translation
         // snapshot; start beside the existing WorldInfo read, never at startup,
         // or while scanning prompts.
+        const readSignal=currentLoreViewer?.controller?.signal;
         const originalOnly = showOriginalLore();
         const hasManager = !originalOnly && Boolean(extension_settings['simple-lorebook'] || window.__slbLoreManagerActive);
         const [data, translationFile] = await Promise.all([
             loadWorldInfo(entry.world),
             hasManager
-                ? readManagerTranslationBook(entry.world, (url, options) => fetch(url, options),
+                ? readManagerTranslationBook(entry.world, (url, options) => fetch(url, {...options,signal:readSignal}),
                     getContext?.()?.getRequestHeaders?.())
                 : Promise.resolve(null),
         ]);
@@ -684,7 +696,7 @@ async function showLoreViewer(entry) {
         // Prefer an existing, current Lorebook Manager translation. RT supplies
         // the body only when the manager has no usable translated body.
         if (!originalOnly && managerText === source) {
-            const rtText = await rtTranslatedBody(full);
+            const rtText = await rtTranslatedBody(full,readSignal);
             if (currentLoreViewer?.overlay !== overlay) return;
             if (typeof rtText === 'string') renderLorePreview(body,rtText);
         }
@@ -1691,6 +1703,7 @@ const init = ()=>{
     const onChatChanged = () => {
         pendingCapture = null;
         linkedLoreClickSerial++;
+        abortLinkedLoreOpen();
         closeLoreViewer();
         backgroundOverlap = false;
         setConfigPanelOpen(false);
@@ -2909,6 +2922,7 @@ window.STWII.destroy = function() {
     if (STWII.recordStloJevRecall === recordStloJevRecall) delete STWII.recordStloJevRecall;
     jevRecall.reset();
     linkedLoreClickSerial++;
+    abortLinkedLoreOpen();
     closeLoreViewer();
     releaseWorldInfoConsoleCapture();
     releasePromptTrace();noteBeforeScan=null;

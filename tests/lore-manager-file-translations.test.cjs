@@ -124,7 +124,7 @@ test('on-demand integration retains legacy and RT fallback; no background pollin
     assert.match(index, /hasManager[\s\S]*readManagerTranslationBook\(entry\.world/);
     assert.match(index, /displayWiTitle\(full, translationFile\)/);
     assert.match(index, /displayWiBody\(full, translationFile\)/);
-    assert.match(index, /if \(!originalOnly && managerText === source\) \{[\s\S]*rtTranslatedBody\(full\)/);
+    assert.match(index, /if \(!originalOnly && managerText === source\) \{[\s\S]*rtTranslatedBody\(full,readSignal\)/);
     assert.match(index, /linkLoreLibrary === true/);
     assert.doesNotMatch(helper, /MutationObserver|ResizeObserver|setInterval|setTimeout|localStorage|POST|PUT/);
     assert.doesNotMatch(manager, /MutationObserver|ResizeObserver|setInterval|setTimeout/);

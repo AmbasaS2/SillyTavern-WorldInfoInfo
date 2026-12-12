@@ -53,3 +53,22 @@ test('UI toggle is Korean, off by default and click/keyboard paths use the same 
     assert.match(js, /if \(opened\) closeLoreViewer\(\);\s*else void showLoreViewer\(entry\);/);
     assert.doesNotMatch(js, /setInterval\([^)]*__slbLoreLibraryBridge/);
 });
+
+test('cancelled or superseded library navigation does not open a fallback reader',async()=>{
+    const {tryOpenInLoreLibrary}=await loadClient();
+    const controller=new AbortController();
+    let release,seen;
+    const pending=tryOpenInLoreLibrary({world:'Book',uid:7},true,{apiVersion:1,openEntry:target=>{
+        seen=target;return new Promise(resolve=>release=resolve);
+    }},controller.signal);
+    assert.equal(seen.signal,controller.signal);
+    controller.abort();release(false);
+    assert.equal(await pending,true);
+    assert.equal(await tryOpenInLoreLibrary({world:'Book',uid:7},true,{apiVersion:1,openEntry(){throw Error('must not read');}},controller.signal),true);
+});
+test('native reader close aborts only its own optional translation requests',()=>{
+    const js=readFileSync(join(root,'index.js'),'utf8');
+    assert.match(js,/viewer.controller\?\.abort\(\)/);
+    assert.match(js,/readManagerTranslationBook\(entry\.world, \(url, options\) => fetch\(url, \{\.\.\.options,signal:readSignal\}\)/);
+    assert.match(js,/rtTranslatedBody\(full,readSignal\)/);
+});
