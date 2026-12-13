@@ -18,7 +18,7 @@ function fixture() {
         chat_metadata: { note: 'scan note', depth: 4 },
         metadata_keys: { prompt: 'note', depth: 'depth' },
         currentEntryList: [], currentChat: [], currentChatNote: '', currentChatNoteDepth: undefined,
-        panelNeedsRender: false, lastRenderedGenerationEntries: null, tokenFooter: null,
+        generationEvidenceLimited: false, panelNeedsRender: false, lastRenderedGenerationEntries: null, tokenFooter: null,
         panel: { textContent: '', classList: { contains: () => open } },
         syncTokenFooter() {}, clearListTitles() {},wiT:key=>key,
         refreshListTitles(list) { context.renderPanelContents(list); context.panelNeedsRender = false; },
@@ -282,4 +282,13 @@ test('overlapping quiet work followed by native stop releases the real completio
     assert.deepEqual(calls,['console','trace','ready','footer','count']);
     context.complete();
     assert.equal(calls.length,5);
+});
+
+test('unconfirmed capture is distinct from an empty list in the same generation',()=>{
+ const h=fixture();
+ h.activate([]);
+ assert.equal(h.context.panel.textContent,'panel.noneVerified');
+ h.context.generationEvidenceLimited=true;
+ h.activate([]);
+ assert.equal(h.context.panel.textContent,'panel.partial');
 });

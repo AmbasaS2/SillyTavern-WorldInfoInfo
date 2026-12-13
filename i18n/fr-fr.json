@@ -116,6 +116,7 @@
   "worldInfoInfo.insight.evidence.variable": "Référence de variable confirmée",
   "worldInfoInfo.insight.explain.evidence.variable": "La valeur de l’outlet a servi à définir une variable. L’insertion directe de son contenu dans la requête reste non vérifiée.",
   "worldInfoInfo.insight.evidence.textOnly": "Texte correspondant seul",
+  "worldInfoInfo.panel.partial": "Seules les entrées vérifiées sont affichées. La limite a empêché de confirmer certaines entrées.",
   "worldInfoInfo.panel.noneVerified": "Aucun lore inséré confirmé.",
   "worldInfoInfo.insight.excluded": "Activé mais non inséré",
   "worldInfoInfo.insight.excluded.preset": "Section du préréglage désactivée",

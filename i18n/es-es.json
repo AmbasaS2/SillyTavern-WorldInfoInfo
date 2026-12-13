@@ -116,6 +116,7 @@
   "worldInfoInfo.insight.evidence.variable": "Referencia de variable confirmada",
   "worldInfoInfo.insight.explain.evidence.variable": "El valor del outlet se usó para establecer una variable. La inserción directa de su contenido en la solicitud sigue sin verificarse.",
   "worldInfoInfo.insight.evidence.textOnly": "Solo texto coincidente",
+  "worldInfoInfo.panel.partial": "Solo se muestran las entradas verificadas. El límite impidió confirmar algunas entradas.",
   "worldInfoInfo.panel.noneVerified": "No hay lore insertado confirmado.",
   "worldInfoInfo.insight.excluded": "Activado pero no insertado",
   "worldInfoInfo.insight.excluded.preset": "Sección del preset desactivada",

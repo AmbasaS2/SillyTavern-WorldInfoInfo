@@ -83,24 +83,35 @@ export function connectStloMetrics(getBridge=()=>globalThis.STLOMemoryMetrics){
 // listeners can reorder or edit entries. Keep only transient object identity
 // and the fields used by the native assembler; never trust a saved flag.
 const nativeReceiptFields=['world','uid','position','order','depth','role','outletName','content','disable'];
-// A route split by the existing cap cannot be proven. Reuse its slots
-// for later independent routes. No text parsing or unbounded route index.
+// Retain complete routes, never a prefix of a route. Bound the route
+// inventory too, including for books with thousands of unique Outlet names.
 export const nativeRowLimit=256;
 export function boundedNativeEntries(entries){
     if(entries.length<=nativeRowLimit)return entries;
-    const first=entries.slice(0,nativeRowLimit);
-    const split=new Set(first.map(entry=>loreRoute(entry)));
-    const omit=new Set();
-    for(let i=nativeRowLimit;i<entries.length;i++){
+    const groups=new Map();
+    for(let i=0;i<entries.length;i++){
         const route=loreRoute(entries[i]);
-        if(split.has(route))omit.add(route);
+        let group=groups.get(route);
+        if(!group){
+            if(groups.size>=nativeRowLimit)continue;
+            group={count:0,first:i,last:i};
+            groups.set(route,group);
+        }
+        group.count++;group.last=i;
     }
-    if(!omit.size)return first;
-    const kept=first.filter(entry=>!omit.has(loreRoute(entry)));
-    for(let i=nativeRowLimit;i<entries.length&&kept.length<nativeRowLimit;i++){
-        if(!omit.has(loreRoute(entries[i])))kept.push(entries[i]);
+    const keep=new Set();
+    let room=nativeRowLimit;
+    // Protect complete routes in the original window first. Then prefer
+    // independent small groups to dropping every route spanning the cut.
+    for(const [route,g] of groups){
+        if(g.last<nativeRowLimit){keep.add(route);room-=g.count;}
     }
-    return kept;
+    const pending=[...groups].filter(([,g])=>g.last>=nativeRowLimit&&g.count<=room);
+    pending.sort((a,b)=>a[1].count-b[1].count||a[1].first-b[1].first);
+    for(const [route,g] of pending){
+        if(g.count<=room){keep.add(route);room-=g.count;}
+    }
+    return entries.filter(entry=>keep.has(loreRoute(entry)));
 }
 export function captureNativeOrder(entries,count){
     if(!Array.isArray(entries)||entries.length!==count)return null;
@@ -151,7 +162,9 @@ export function matchesNativeLoreGroup(rows,content,format,{outlet=false}={}){
     if(typeof content!=='string'||!rows.length||
         rows.some(row=>!row.text.trim()||!Number.isFinite(row.entry.order)))return false;
     const ordered=rows.slice().sort((a,b)=>b.entry.order-a.entry.order);
-    if(!outlet)ordered.reverse();
+    // ST 1.19.1 uses unshift for native Outlet rows too. Preserve
+    // the forward order of non-native, already assembled Outlet data.
+    if(!outlet||rows.every(row=>row.native===true&&row.entry.position===7))ordered.reverse();
     const joined=ordered.map(row=>row.text).join('\n');
     if(content===format(joined)&&content.includes(joined))return true;
 
@@ -212,7 +225,9 @@ export function resolveNativeLoreGroup(rows,content,format=s=>s,{outlet=false,na
     const indices=new Set(rows.map(row=>row.entry.stwiiNativeOrder));
     if(indices.size!==rows.length)return [];
     const ordered=rows.slice().sort((a,b)=>b.entry.order-a.entry.order||a.entry.stwiiNativeOrder-b.entry.stwiiNativeOrder);
-    if(!outlet)ordered.reverse();
+    // ST 1.19.1 uses unshift for native Outlet rows too. Preserve
+    // the forward order of non-native, already assembled Outlet data.
+    if(!outlet||rows.every(row=>row.native===true&&row.entry.position===7))ordered.reverse();
     const lines=body.split('\n');
     if(lines.length!==ordered.length||lines.some(line=>!line.trim())||
         !ordered.some((row,i)=>row.text===lines[i]))return [];
