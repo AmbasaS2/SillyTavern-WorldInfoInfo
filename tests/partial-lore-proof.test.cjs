@@ -5,7 +5,7 @@ async function verify(entries){
     const {createInsightCapture,verifiedInsightRows}=await import('../lore-insight.mjs');
     const {buildStructuredProof,confirmStructuredProof,buildInjectionRecords}=await import('../stlo-metrics-link.mjs');
     const cap=createInsightCapture(1,'chat',entries.length);
-    for(const entry of entries){
+    for(const entry of cap.boundedEntries(entries)){
         if(cap.full)break;
         cap.add(entry,entry.content,false,true);
     }
@@ -26,14 +26,14 @@ async function verify(entries){
 }
 
 const lore=(uid,position,content='Row '+uid)=>({world:'fixture',uid,position,content,order:100});
-test('255 and 256 verify completely; a 257th candidate only invalidates its own route',async()=>{
-    for(const count of [255,256,257]){
+test('compact native blocks verify across the old 256 boundary',async()=>{
+    for(const count of [255,256,257,400]){
         const entries=[lore(0,0),...Array.from({length:count-1},(_,i)=>lore(i+1,1))];
         const {cap,verified,records}=await verify(entries);
-        assert.equal(cap.rows.length,Math.min(256,count));
-        assert.equal(cap.truncated,count>256);
-        assert.equal(records.complete,count<=256);
-        assert.equal(verified.length,count<=256?count:1);
+        assert.equal(cap.rows.length,count);
+        assert.equal(cap.truncated,false);
+        assert.equal(records.complete,true);
+        assert.equal(verified.length,count);
         assert.equal(verified[0].entry.uid,0);
     }
 });
@@ -48,7 +48,7 @@ test('a 524,289 character body leaves the later independent route verified',asyn
 test('an independent late route survives a full unprovable prefix without increasing the cap', async()=>{
     const {createInsightCapture,createRequestMatcher}=await import('../lore-insight.mjs');
     const {captureNativeOrder,readNativeOrder}=await import('../stlo-metrics-link.mjs');
-    const rows=[...Array.from({length:257},(_,i)=>lore(i,1)),lore(257,0)];
+    const rows=[...Array.from({length:257},(_,i)=>lore(i,1,'x'.repeat(1100))),lore(257,0)];
     const cap=createInsightCapture(1,'chat',rows.length);
     const order=captureNativeOrder(rows,rows.length);
     for(const entry of cap.boundedEntries(rows))cap.add(entry,entry.content,false,true);
@@ -71,6 +71,8 @@ test('interleaved overflow keeps whole independent routes under the same cap',as
     const {boundedNativeEntries}=await import('../stlo-metrics-link.mjs');
     const entries=Array.from({length:400},(_,i)=>lore(i,i%20===1||i%20===2?7:i%2));
     for(const e of entries)if(e.position===7)e.outletName='slot'+(e.uid%40);
+    assert.equal(boundedNativeEntries(entries),entries);
+    for(const e of entries)e.content='x'.repeat(400);
     const kept=boundedNativeEntries(entries);
     assert.equal(kept.length,220);
     assert.equal(kept.filter(e=>e.position===7).length,40);
@@ -86,4 +88,26 @@ test('native Outlet proof uses complete unshift order for odd and even groups',a
         for(const r of result)assert.equal(r.text,'line '+r.entry.uid);
         assert.deepEqual(resolveNativeLoreGroup(rows,native.split('\n').slice(1).join('\n'),s=>s,{outlet:true,nativeSlot:true}),[]);
     }
+});
+
+test('compact native path charges empty rows and never indexes unbounded distinct routes',async()=>{
+    const {boundedNativeEntries,captureNativeOrder,readNativeOrder}=await import('../stlo-metrics-link.mjs');
+    const rows=Array.from({length:10000},(_,i)=>lore(i,1,''));
+    assert.equal(boundedNativeEntries(rows).length,0);
+    const distinct=rows.slice(0,400).map(e=>({...e,position:7,outletName:'k'+e.uid}));
+    assert.equal(boundedNativeEntries(distinct).length,256);
+    const sample=rows.slice(0,400);
+    const order=captureNativeOrder(sample,400);
+    assert.equal(readNativeOrder(order,sample[399]),399);
+    sample[399].content='changed';
+    assert.equal(readNativeOrder(order,sample[399]),undefined);
+});
+
+test('a duplicate identity beyond 256 makes its route unprovable, other routes remain independent',async()=>{
+    const all=[lore(0,0),...Array.from({length:399},(_,i)=>lore(i+1,1))];
+    all.at(-1).uid=1;
+    const {cap,verified,records}=await verify(all);
+    assert.equal(cap.rows.length,400);
+    assert.deepEqual(verified.map(r=>r.entry.uid),[0]);
+    assert.equal(records.complete,false);
 });

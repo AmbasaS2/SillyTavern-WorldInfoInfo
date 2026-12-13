@@ -2399,7 +2399,7 @@ function startBuildSession(startedFromScan = false) {
             stwiiCurrentLoopEventIds = [];
             stwiiActiveLoopIndex = -1;
         }
-        stwiiCurrentBuild = { runId: STWII.currentRunId, startedFromScan, finished: false, finalCount: null, added: [], logs: [], nativeOmitted: new WeakSet(), nativeOrder: null };
+        stwiiCurrentBuild = { runId: STWII.currentRunId, startedFromScan, finished: false, finalCount: null, added: [], logs: [], nativeOmitted: new WeakSet(), nativeOrder: null, processing: new WeakMap() };
     }
 function endBuildSession() {
         if (!stwiiCurrentBuild) return;
@@ -2458,7 +2458,30 @@ function endBuildSession() {
 
         const finalScan=typeof a0==='string'&&/^\[WI\] Adding (\d+) entries to prompt$/.exec(a0);
         if(finalScan&&stwiiCurrentBuild?.startedFromScan&&nativeOrderCaptureReady?.()){
-            stwiiCurrentBuild.nativeOrder=captureNativeOrder(args[1],Number(finalScan[1]));
+            const build=stwiiCurrentBuild;
+            build.nativeOrder=captureNativeOrder(args[1],Number(finalScan[1]));
+            // Loop summaries can include over-budget rows. Only join the same
+            // native object, book and UID in the final assembler's own list.
+            if(Array.isArray(args[1])&&args[1].length===Number(finalScan[1])){
+                for(const entry of args[1]){
+                    const receipt=build.processing?.get(entry);
+                    if(receipt?.accepted&&receipt.world===entry.world&&receipt.uid===entry.uid){
+                        commitActivation(entry);
+                        build.processing.delete(entry);
+                    }
+                }
+            }
+            build.processing=null;
+            return;
+        }
+
+        const summary=typeof a0==='string'&&/^\[WI\] Successfully activated (\d+) new entries to prompt\. \d+ total entries activated\.$/.exec(a0);
+        if(summary&&Array.isArray(args[1])&&args[1].length===Number(summary[1])){
+            for(const entry of args[1]){
+                const receipt=stwiiCurrentBuild?.processing?.get(entry);
+                if(receipt&&receipt.uid===entry.uid&&receipt.world===entry.world)receipt.accepted=true;
+            }
+            return;
         }
 
         if (typeof a0 === 'string' && /^\[WI\] Entry \d+$/.test(a0) &&
@@ -2469,7 +2492,13 @@ function endBuildSession() {
         }
 
         const header=typeof args[1]==='string'&&args[1].includes(' processing')?args[2]:null;
-        if(header&&typeof header.world==='string'&&header.uid!=null)lastWorldByUid.set(Number(header.uid),header.world);
+        if(header&&typeof header.world==='string'&&header.uid!=null){
+            lastWorldByUid.set(Number(header.uid),header.world);
+            if(a0==='[WI] Entry '+header.uid&&args[1]==="from '"+header.world+"' processing"){
+                stwiiCurrentBuild?.processing?.set(header,{world:header.world,uid:header.uid,accepted:false});
+                return;
+            }
+        }
 
         // The vector extension reports its own matches before issuing the
         // generic force-activation event. An entry's vectorized flag alone
@@ -2491,7 +2520,10 @@ function endBuildSession() {
                 if (typeof entryObj.world === 'string' && entryObj.world.length) {
                     lastWorldByUid.set(forceUid, entryObj.world);
                 }
-                const d = upsertDraft(forceUid, entryObj.world);
+                if(a0==='[WI] WORLDINFO_FORCE_ACTIVATE added entry'){
+                stwiiCurrentBuild?.processing?.set(entryObj,{world:entryObj.world,uid:entryObj.uid,accepted:false});
+            }
+            const d = upsertDraft(forceUid, entryObj.world);
                 d.primary = null;
                 d.secondary = [];
                 d.secondaryNon = [];
@@ -2517,6 +2549,12 @@ function endBuildSession() {
         } catch {}
         if (worldFromLine) {
             lastWorldByUid.set(uid, worldFromLine);
+        }
+
+        // Ordinary split-argument lines have no inline reason.
+        if (a0 === '[WI] Entry ' + uid && a1 === 'activated by primary key match' && typeof a2 === 'string') {
+            upsertDraft(uid).primary = a2;
+            return;
         }
 
         // Support single-line formats to capture primary/secondary/logic from a0
@@ -2658,58 +2696,61 @@ function endBuildSession() {
             return;
         }
 
-        // Final activation commit
+        // Legacy single-line diagnostics without a native processing header.
         if (typeof a0 === 'string' && a0.includes('activation successful, adding to prompt')) {
-            const entryObj = args[1];
-            if (!entryObj || typeof entryObj !== 'object') return;
-            const compKey = makeDraftKey(entryObj.uid, entryObj.world);
-            const placeholderKey = makeDraftKey(entryObj.uid, null);
-            const d = activationDrafts.get(compKey) || activationDrafts.get(placeholderKey) || { primary: null, secondary: [], secondaryNon: [], logic: null };
-
-            // Fallback: if AND_ALL but no captured secondaries, include all entry secondaries
-            const sec = (d.logic === 'AND_ALL' && (!d.secondary || d.secondary.length === 0) && Array.isArray(entryObj.keysecondary))
-                ? [...entryObj.keysecondary]
-                : (d.secondary || []);
-
-            const ev = {
-                ts: Date.now(),
-                world: entryObj.world,
-                uid: entryObj.uid,
-                comment: entryObj.comment ?? '',
-                constant: entryObj.constant === true,
-                vectorized: entryObj.vectorized === true,
-                keys: Array.isArray(entryObj.key) ? [...entryObj.key] : [],
-                primary: d.primary,
-                secondary: sec,
-                logic: d.logic,
-                // Proven by the vector extension's own selected-entry log.
-                vectorConfirmed: vectorActivatedIds.has(compKey),
-                reason: (() => {
-                    if (entryObj.constant === true) return 'constant';
-                    if (d.logic === 'FORCE_ACTIVATE') return 'force_activate';
-                    if (typeof d.primary === 'string' && d.primary.length) return 'primary';
-                    if (['AND_ANY','AND_ALL','NOT_ANY','NOT_ALL'].includes(d.logic)) return 'secondary';
-                    if (entryObj.vectorized === true) return 'vector';
-                    if (d.logic === 'PRIO_WINNER') return 'prio_winner';
-                    return 'other';
-                })(),
-            };
-
-            ev.runId = (stwiiCurrentBuild && stwiiCurrentBuild.runId) ? stwiiCurrentBuild.runId : (window.STWII?.currentRunId ?? null);
-
-            // Track per-loop event IDs if inside a loop
-            if (Array.isArray(stwiiCurrentLoopEventIds) && stwiiActiveLoopIndex >= 0) {
-                while (stwiiCurrentLoopEventIds.length <= stwiiActiveLoopIndex) stwiiCurrentLoopEventIds.push([]);
-                stwiiCurrentLoopEventIds[stwiiActiveLoopIndex].push(`${entryObj.world}:${entryObj.uid}`);
-            }
-
-            // Track in current build session if present
-            if (stwiiCurrentBuild) stwiiCurrentBuild.added.push(ev);
-
-            activationDrafts.delete(compKey);
-            activationDrafts.delete(placeholderKey);
-            return;
+            stwiiCurrentBuild?.processing?.delete(args[1]);
+            commitActivation(args[1]);
         }
+    }
+
+    function commitActivation(entryObj) {
+        if (!entryObj || typeof entryObj !== 'object') return;
+        const compKey = makeDraftKey(entryObj.uid, entryObj.world);
+        const placeholderKey = makeDraftKey(entryObj.uid, null);
+        const d = activationDrafts.get(compKey) || activationDrafts.get(placeholderKey) || { primary: null, secondary: [], secondaryNon: [], logic: null };
+
+        // Fallback: if AND_ALL but no captured secondaries, include all entry secondaries
+        const sec = (d.logic === 'AND_ALL' && (!d.secondary || d.secondary.length === 0) && Array.isArray(entryObj.keysecondary))
+            ? [...entryObj.keysecondary]
+            : (d.secondary || []);
+
+        const ev = {
+            ts: Date.now(),
+            world: entryObj.world,
+            uid: entryObj.uid,
+            comment: entryObj.comment ?? '',
+            constant: entryObj.constant === true,
+            vectorized: entryObj.vectorized === true,
+            keys: Array.isArray(entryObj.key) ? [...entryObj.key] : [],
+            primary: d.primary,
+            secondary: sec,
+            logic: d.logic,
+            // Proven by the vector extension's own selected-entry log.
+            vectorConfirmed: vectorActivatedIds.has(compKey),
+            reason: (() => {
+                if (entryObj.constant === true) return 'constant';
+                if (d.logic === 'FORCE_ACTIVATE') return 'force_activate';
+                if (typeof d.primary === 'string' && d.primary.length) return 'primary';
+                if (['AND_ANY','AND_ALL','NOT_ANY','NOT_ALL'].includes(d.logic)) return 'secondary';
+                if (entryObj.vectorized === true) return 'vector';
+                if (d.logic === 'PRIO_WINNER') return 'prio_winner';
+                return 'other';
+            })(),
+        };
+
+        ev.runId = (stwiiCurrentBuild && stwiiCurrentBuild.runId) ? stwiiCurrentBuild.runId : (window.STWII?.currentRunId ?? null);
+
+        // Track per-loop event IDs if inside a loop
+        if (Array.isArray(stwiiCurrentLoopEventIds) && stwiiActiveLoopIndex >= 0) {
+            while (stwiiCurrentLoopEventIds.length <= stwiiActiveLoopIndex) stwiiCurrentLoopEventIds.push([]);
+            stwiiCurrentLoopEventIds[stwiiActiveLoopIndex].push(`${entryObj.world}:${entryObj.uid}`);
+        }
+
+        // Track in current build session if present
+        if (stwiiCurrentBuild) stwiiCurrentBuild.added.push(ev);
+
+        activationDrafts.delete(compKey);
+        activationDrafts.delete(placeholderKey);
     }
 
     const worldInfoLogSources = [
@@ -2736,6 +2777,13 @@ function endBuildSession() {
         // capture WI activation details
         try { handleWiDebugArgs(args); } catch {}
 
+        // Split entry diagnostics are not scan/loop boundaries. Keep the
+        // same diagnostic text, without parsing it as a control message.
+        if (/^\[WI\] Entry \d+$/.test(firstArg)) {
+            if (stwiiCurrentBuild) pushBounded(stwiiCurrentBuild.logs,
+                args.map(a => typeof a === 'string' ? a : '').join(' '), STWII.MAX_BUILD_LOGS);
+            return original_debug.apply(console, args);
+        }
         // Track build session boundaries and capture counts (ignore DRY RUNs)
         try {
             const first = String(args[0] ?? '');
@@ -2883,6 +2931,13 @@ function endBuildSession() {
             const capture = function captureWorldInfoConsole(...args) {
                 const first = args[0];
                 const interceptorAbort = method === 'debug' && first === 'Generation aborted by extension interceptors';
+                // Ignore (never trust) individual success lines for native
+                // rows. Header, loop summary and final list each retain the
+                // caller check. A matching UID or a neighbouring log is insufficient.
+                if(realGenerationInProgress&&method==='debug'&&typeof first==='string'&&
+                    first.endsWith(' activation successful, adding to prompt')&&
+                    typeof stwiiCurrentBuild!=='undefined'&&stwiiCurrentBuild?.processing?.has(args[1])&&
+                    nativeOrderCaptureReady?.())return descriptor.value.apply(console,args);
                 // These native diagnostics contain no evidence used by the reader.
                 // Forward them untouched, without accepting anything on their authority.
                 if (realGenerationInProgress && typeof first === 'string' && (

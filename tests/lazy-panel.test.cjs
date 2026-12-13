@@ -166,6 +166,35 @@ test('console capture checks source stacks only for potential World Info message
  ctx.releaseWorldInfoConsoleCapture();assert.equal(fakeConsole.log,originalLog);assert.equal(fakeConsole.debug,originalDebug);
 });
 
+test('skipped success lines cannot authorize foreign summaries, headers, reasons or final arrays',()=>{
+    const forwarded=[],accepted=[];let reads=0,caller='https://host/foreign-extension.js:2';
+    const entry={uid:9,world:'W'},processing=new WeakMap([[entry,{accepted:false}]]);
+    const log=(...args)=>forwarded.push(args);
+    const collect=(fn,...args)=>{accepted.push(args);fn(...args);};
+    const ctx=vm.createContext({console:{debug:log,log},realGenerationInProgress:true,
+        stwiiCurrentBuild:{processing},stopConsoleCapture:null,worldInfoLogSources:['https://host/world-info.js'],
+        captureDebug:collect,captureLog:collect,releaseWorldInfoConsoleCapture(){},
+        Error:class {get stack(){reads++;return 'Error\n    at captureWorldInfoConsole (extension.js:1)\n    at '+caller;}},
+    });
+    vm.runInContext(extract('    function startWorldInfoConsoleCapture()', '// Optional teardown')+'\nstartWorldInfoConsoleCapture();',ctx);
+    ctx.console.debug('[WI] Entry 9 activation successful, adding to prompt',entry);
+    assert.equal(reads,0);
+    assert.equal(accepted.length,0);
+    ctx.console.debug('[WI] Entry 9 activation successful, adding to prompt',{...entry});
+    ctx.console.debug('[WI] Entry 9',"from 'W' processing",entry);
+    ctx.console.debug('[WI] Entry 9','activated by primary key match','decoy');
+    const summary='[WI] Successfully activated 1 new entries to prompt. 1 total entries activated.';
+    ctx.console.debug(summary,[entry]);
+    ctx.console.log('[WI] Adding 1 entries to prompt',[entry]);
+    assert.equal(reads,5);
+    assert.equal(accepted.length,0);
+    caller='https://host/world-info.js:10';
+    ctx.console.debug(summary,[entry]);
+    assert.equal(accepted.length,1);
+    assert.equal(forwarded.length,7);
+    ctx.stopConsoleCapture();
+});
+
 test('only the native interceptor-abort diagnostic releases the console capture',()=>{
     const entries=[];
     const fakeConsole={log(){},debug(message){entries.push(message);}};

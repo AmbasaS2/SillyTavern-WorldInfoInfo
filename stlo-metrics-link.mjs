@@ -85,9 +85,25 @@ export function connectStloMetrics(getBridge=()=>globalThis.STLOMemoryMetrics){
 const nativeReceiptFields=['world','uid','position','order','depth','role','outletName','content','disable'];
 // Retain complete routes, never a prefix of a route. Bound the route
 // inventory too, including for books with thousands of unique Outlet names.
+// General-purpose diagnostics still have 256 slots. Compact native blocks
+// share the existing text budget with a fixed charge for each row, including
+// empty rows. Only whole, small route sets can take the all-rows path.
 export const nativeRowLimit=256;
+export const captureCharLimit=524288;
+const nativeRowCharge=1024;
+function fitsNativeBlock(entries){
+    let cost=entries.length*nativeRowCharge;
+    if(cost>captureCharLimit)return false;
+    const routes=new Set();
+    for(const entry of entries){
+        if(typeof entry.content!=='string'||(cost+=entry.content.length)>captureCharLimit)return false;
+        routes.add(loreRoute(entry));
+        if(routes.size>nativeRowLimit)return false;
+    }
+    return true;
+}
 export function boundedNativeEntries(entries){
-    if(entries.length<=nativeRowLimit)return entries;
+    if(entries.length<=nativeRowLimit||fitsNativeBlock(entries))return entries;
     const groups=new Map();
     for(let i=0;i<entries.length;i++){
         const route=loreRoute(entries[i]);
@@ -115,7 +131,8 @@ export function boundedNativeEntries(entries){
 }
 export function captureNativeOrder(entries,count){
     if(!Array.isArray(entries)||entries.length!==count)return null;
-    const keep=count>nativeRowLimit?new Set(boundedNativeEntries(entries)):null;
+    const selected=boundedNativeEntries(entries);
+    const keep=selected===entries?null:new Set(selected);
     const receipts=new WeakMap();
     for(let i=0;i<entries.length;i++){
         const entry=entries[i];

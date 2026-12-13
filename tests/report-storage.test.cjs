@@ -250,3 +250,26 @@ test('report and book list exclude unverified activated entries and preserve pre
     assert.equal(h.ctx.visible.length,1);assert.equal(h.ctx.lastLiveReport.added.length,1);
     assert.equal(h.ctx.lastLiveReport.incomplete,true);assert.deepEqual(h.metadata,before);
 });
+
+test('native summary joins final assembly by identity, not UID, before request proof',async()=>{
+    for(const variant of ['exact','missing','copy','edited','budget']){
+        const h=await harness();
+        const e={...sampleEvents(1)[0],content:'Lore',position:0};
+        h.debug('[WI] --- START WI SCAN (on 12 messages, trigger = normal) ---');
+        h.debug('[WI] Entry '+e.uid,"from '"+e.world+"' processing",e);
+        h.debug('[WI] Entry '+e.uid,'activated by primary key match','bell');
+        if(variant!=='missing')h.debug('[WI] Successfully activated 1 new entries to prompt. 1 total entries activated.',[e]);
+        const final=variant==='copy'?{...e}:e;
+        if(variant==='edited')final.world+='2';
+        const rows=variant==='budget'?[]:[final];
+        h.log('[WI] Adding '+rows.length+' entries to prompt',rows);
+        h.debug('[WI] --- DONE ---');
+        assert.equal(h.ctx.lastReportBuild.added.length,variant==='exact'?1:0);
+        assert.equal(h.ctx.visible,undefined);
+        if(variant==='exact'){
+            h.activate(rows);h.assemble();h.send();
+            assert.equal(h.ctx.lastLiveReport.incomplete,false);
+            assert.equal(h.metadata.stwiiLastReport.added[0].primary,'bell');
+        }
+    }
+});
