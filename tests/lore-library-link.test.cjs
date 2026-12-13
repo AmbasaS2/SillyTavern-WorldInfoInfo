@@ -45,7 +45,7 @@ test('navigation refusal, async error and non-true results fall back to native r
 test('UI toggle is Korean, off by default and click/keyboard paths use the same fallback', () => {
     const js = readFileSync(join(root, 'index.js'), 'utf8');
     const ko = JSON.parse(readFileSync(join(root, 'i18n/ko-kr.json'), 'utf8'));
-    assert.equal(ko['worldInfoInfo.settings.library.label'], '로어북 서가 연동');
+    assert.equal(ko['worldInfoInfo.settings.library.label'], '로북매 독립 서재 연동');
     assert.match(js, /linkLoreLibrary === true/);
     assert.match(js, /worldInfoInfo\.linkLoreLibrary = cb\.checked/);
     assert.match(js, /e\.addEventListener\('click', \(\) => void showInjectedLore\(entry\)\)/);
