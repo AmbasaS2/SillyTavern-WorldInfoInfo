@@ -1,4 +1,4 @@
-import { nativeRowLimit, boundedNativeEntries, connectStloMetrics, metricsKey, loreRoute, isNativeOmitted, nativeProofRows, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
+import { captureCharLimit, nativeRowLimit, boundedNativeEntries, connectStloMetrics, metricsKey, loreRoute, isNativeOmitted, nativeProofRows, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
 import { anchoredCopies, buildTraceEvidence } from './prompt-inclusion.mjs';
 import { buildTextProof } from './text-prompt-inclusion.mjs';
 import { mountChatPopupLayout } from './popup-layout.mjs';
@@ -6,7 +6,7 @@ import { mountChatPopupLayout } from './popup-layout.mjs';
 // Lore Insight: bounded, session-only capture from existing visible RP hooks.
 // No AI request, polling, storage, or lorebook reload.
 const MAX_ROWS = nativeRowLimit;
-const MAX_CHARS = 524288;
+const MAX_CHARS = captureCharLimit;
 const MAX_MEASURE = 64;
 const MAX_CACHE_CHARS = 1048576;
 const normalize = s => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -22,12 +22,16 @@ function boundedParts(parts) {
 }
 
 export function createInsightCapture(serial,chatId,observed,scope=null) {
-    let chars=0;
+    let chars=0,rowLimit=MAX_ROWS;
     const capture={
         serial,chatId,observed,scope,rows:[],parts:null,source:'assembled',promptLimited:false,truncated:false,measurement:null,
         proven:new Map(),excluded:new Map(),controls:new Set(),inspection:null,requestProofChecked:false,
-        boundedEntries:boundedNativeEntries,
-        get full(){return capture.rows.length>=MAX_ROWS;},
+        boundedEntries(entries){
+            const selected=boundedNativeEntries(entries);
+            rowLimit=Math.max(MAX_ROWS,selected.length);
+            return selected;
+        },
+        get full(){return capture.rows.length>=rowLimit;},
         setPrompt(parts,_normalized,source='assembled') {
             capture.source=source;
             capture.parts=boundedParts(parts);
@@ -36,7 +40,7 @@ export function createInsightCapture(serial,chatId,observed,scope=null) {
         },
         add(entry,rendered,outlet=false,native=false) {
             if(typeof rendered!=='string')rendered='';
-            if(capture.rows.length>=MAX_ROWS||chars+rendered.length>MAX_CHARS){capture.truncated=true;return;}
+            if(capture.rows.length>=rowLimit||chars+rendered.length>MAX_CHARS){capture.truncated=true;return;}
             chars+=rendered.length;
             capture.rows.push({entry,text:rendered,outlet,...(native?{native:true}:{})});
         },
