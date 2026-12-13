@@ -39,7 +39,7 @@ Tap the book button after an RP reply. Right-click it (long-press on mobile) for
 
 - 채팅에서 벗어나지 않고 주입 확인 로어 읽기
 - 로어 인사이트에서 발동 이유, 제외 및 미확인 항목, 토큰 추정량 확인
-- 저장된 번역문 열람 및 호환 로어북 매니저 독립 서재 연동
+- 저장된 번역문 열람 및 로어북 매니저의 독립 서재 연동
 
 ## 설치
 
