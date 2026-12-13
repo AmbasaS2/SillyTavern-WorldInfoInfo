@@ -83,11 +83,32 @@ export function connectStloMetrics(getBridge=()=>globalThis.STLOMemoryMetrics){
 // listeners can reorder or edit entries. Keep only transient object identity
 // and the fields used by the native assembler; never trust a saved flag.
 const nativeReceiptFields=['world','uid','position','order','depth','role','outletName','content','disable'];
+// A route split by the existing cap cannot be proven. Reuse its slots
+// for later independent routes. No text parsing or unbounded route index.
+export const nativeRowLimit=256;
+export function boundedNativeEntries(entries){
+    if(entries.length<=nativeRowLimit)return entries;
+    const first=entries.slice(0,nativeRowLimit);
+    const split=new Set(first.map(entry=>loreRoute(entry)));
+    const omit=new Set();
+    for(let i=nativeRowLimit;i<entries.length;i++){
+        const route=loreRoute(entries[i]);
+        if(split.has(route))omit.add(route);
+    }
+    if(!omit.size)return first;
+    const kept=first.filter(entry=>!omit.has(loreRoute(entry)));
+    for(let i=nativeRowLimit;i<entries.length&&kept.length<nativeRowLimit;i++){
+        if(!omit.has(loreRoute(entries[i])))kept.push(entries[i]);
+    }
+    return kept;
+}
 export function captureNativeOrder(entries,count){
-    if(!Array.isArray(entries)||entries.length!==count||count>256)return null;
+    if(!Array.isArray(entries)||entries.length!==count)return null;
+    const keep=count>nativeRowLimit?new Set(boundedNativeEntries(entries)):null;
     const receipts=new WeakMap();
     for(let i=0;i<entries.length;i++){
         const entry=entries[i];
+        if(keep&&!keep.has(entry))continue;
         if(!entry||typeof entry!=='object'||receipts.has(entry))return null;
         receipts.set(entry,{index:i,fields:nativeReceiptFields.map(field=>entry[field])});
     }

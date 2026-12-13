@@ -727,7 +727,7 @@ function captureWiCandidates(entryList,generationData,capture){
     if(!capture)return;
     const prompt=generationData?.prompt??generationData?.input;
     capture.setPrompt(Array.isArray(prompt)?requestTextParts(prompt):promptTextParts(prompt),null);
-    for(const entry of entryList){
+    for(const entry of capture.boundedEntries(entryList)){
         if(capture.full)break;
         // The scan event exposes stored text. Native assembly establishes
         // the rendered text without running Regex or macros again.

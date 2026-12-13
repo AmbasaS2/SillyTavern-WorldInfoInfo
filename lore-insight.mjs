@@ -1,11 +1,11 @@
-import { connectStloMetrics, metricsKey, loreRoute, isNativeOmitted, nativeProofRows, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
-import { buildTraceEvidence } from './prompt-inclusion.mjs';
+import { nativeRowLimit, boundedNativeEntries, connectStloMetrics, metricsKey, loreRoute, isNativeOmitted, nativeProofRows, buildStructuredProof, confirmStructuredProof, buildInjectionRecords } from './stlo-metrics-link.mjs';
+import { anchoredCopies, buildTraceEvidence } from './prompt-inclusion.mjs';
 import { buildTextProof } from './text-prompt-inclusion.mjs';
 import { mountChatPopupLayout } from './popup-layout.mjs';
 
 // Lore Insight: bounded, session-only capture from existing visible RP hooks.
 // No AI request, polling, storage, or lorebook reload.
-const MAX_ROWS = 256;
+const MAX_ROWS = nativeRowLimit;
 const MAX_CHARS = 524288;
 const MAX_MEASURE = 64;
 const MAX_CACHE_CHARS = 1048576;
@@ -26,6 +26,7 @@ export function createInsightCapture(serial,chatId,observed,scope=null) {
     const capture={
         serial,chatId,observed,scope,rows:[],parts:null,source:'assembled',promptLimited:false,truncated:false,measurement:null,
         proven:new Map(),excluded:new Map(),controls:new Set(),inspection:null,requestProofChecked:false,
+        boundedEntries:boundedNativeEntries,
         get full(){return capture.rows.length>=MAX_ROWS;},
         setPrompt(parts,_normalized,source='assembled') {
             capture.source=source;
@@ -55,6 +56,8 @@ export function createInsightCapture(serial,chatId,observed,scope=null) {
                 for(const entry of entries){
                     const route=loreRoute(entry);
                     if(counts.has(route))counts.set(route,counts.get(route)-1);
+                    const key=metricsKey(entry);
+                    if(keys.has(key)&&keys.get(key)!==route)incomplete.add(keys.get(key));
                 }
                 for(const [route,remaining] of counts)if(remaining!==0)incomplete.add(route);
             }
@@ -68,8 +71,9 @@ export function createInsightCapture(serial,chatId,observed,scope=null) {
 // Require type and ordered identity evidence, not the next arbitrary AI call.
 export function createRequestMatcher(messages,type) {
     const known=new WeakMap();
-    let count=0;
+    let count=0,originals;
     if(Array.isArray(messages)&&messages.length<=4096&&typeof type==='string'){
+        originals=messages.slice();
         for(const msg of messages)if(msg&&typeof msg==='object'&&!known.has(msg))known.set(msg,count++);
     }
     return data=>{
@@ -81,7 +85,7 @@ export function createRequestMatcher(messages,type) {
             if(index<=last)return false;
             last=index;matches++;
         }
-        return matches>=Math.ceil(count/2);
+        return matches>=Math.ceil(count/2)||matches>0&&anchoredCopies(originals,data.messages);
     };
 }
 
@@ -385,7 +389,7 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
                         capture.setPrompt(requestTextParts(data.messages),null,'request');
                         capture.scope=readScope();
                         {
-                            capture.proven=confirmStructuredProof(structural,data.messages,correlated.has(data)?assembled:null,capture.diagnostics);
+                            capture.proven=confirmStructuredProof(structural,data.messages,correlated.has(data)||anchoredCopies(requestInfo.messages,data.messages,assembled)?assembled:null,capture.diagnostics);
                             capture.requestProofChecked=true;
                             const unchanged=assembled&&data.messages.length===assembled.length&&assembled.every((item,i)=>
                                 data.messages[i]?.content===item.content&&data.messages[i].role===item.role&&(data.messages[i].name||'')===item.name);
