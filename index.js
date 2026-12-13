@@ -163,6 +163,7 @@ const WI_UI_EN = {
     "insight.evidence.textOnly": "Matching text only",
     "insight.evidence.variable": "Variable reference confirmed",
     "insight.explain.evidence.variable": "The outlet value was used to set a variable. Direct insertion of its body into the request remains unverified.",
+    "panel.partial": "Only verified entries are shown. Further injections could not be confirmed.",
     "panel.noneVerified": "No verified injected lore",
     "insight.excluded": "Activated but not inserted",
     "insight.excluded.preset": "Disabled preset section",
@@ -1615,14 +1616,14 @@ const init = ()=>{
     let generationEvidenceLimited = false;
     // Publish only the verified request result; defer hidden detail DOM construction.
     function renderGenerationEntries(list) {
-        const signature = generationSerial + ':' + list.map(entry =>
+        const signature = generationSerial + ':' + Number(generationEvidenceLimited) + ':' + list.map(entry =>
             String(entry.world) + '§§§' + String(entry.uid) + '§§§' + String(entry.sticky || 0) + '§§§' + (entry.stwiiJevRecall === true ? 'jev' : '')).join('|');
         currentEntryList = [...list];
         if (signature === lastRenderedGenerationEntries) return;
         lastRenderedGenerationEntries = signature;
         void updateBadge(list.map(entry => String(entry.world) + '§§§' + String(entry.uid)));
         if (list.length) updatePanel(list);
-        else { clearListTitles(); panelNeedsRender = false; panel.textContent = wiT('panel.noneVerified'); tokenFooter = null; }
+        else { clearListTitles(); panelNeedsRender = false; panel.textContent = wiT(generationEvidenceLimited ? 'panel.partial' : 'panel.noneVerified'); tokenFooter = null; }
         syncTokenFooter();
     }
 
@@ -1722,6 +1723,7 @@ const init = ()=>{
         stwiiCurrentScanMessageCount = null;
         clearListTitles();
         currentEntryList = [];
+        generationEvidenceLimited = false;
         currentChat = [];
         currentDepths = new Map();
         currentChatNote = '';
@@ -1914,6 +1916,7 @@ const init = ()=>{
         resetJevRecall();
         releaseWorldInfoConsoleCapture();
         releasePromptTrace();noteBeforeScan=null;
+        generationEvidenceLimited = false;
         renderGenerationEntries([]);
         realGenerationInProgress = false;
         pendingEntries = [];
@@ -2054,6 +2057,11 @@ const init = ()=>{
             title.textContent=wiT('panel.dock.title');
             header.append(title);
             panel.append(header);
+        }
+        if(typeof generationEvidenceLimited!=='undefined'&&generationEvidenceLimited){
+            const note=document.createElement('small');
+            note.textContent=wiT('panel.partial');
+            panel.append(note);
         }
         const adminBypass = isAdmin();
 
@@ -2875,6 +2883,14 @@ function endBuildSession() {
             const capture = function captureWorldInfoConsole(...args) {
                 const first = args[0];
                 const interceptorAbort = method === 'debug' && first === 'Generation aborted by extension interceptors';
+                // These native diagnostics contain no evidence used by the reader.
+                // Forward them untouched, without accepting anything on their authority.
+                if (realGenerationInProgress && typeof first === 'string' && (
+                    (typeof stwiiDryRunActive !== 'undefined' && stwiiDryRunActive && !interceptorAbort &&
+                        !first.includes('[WI] --- START WI SCAN')) ||
+                    /^\[WI\] (?:--- (?:PROBABILITY CHECKS|BUDGET OVERFLOW CHECK) ---|Search done\. Found \d+ possible entries\.|Scan state|Setting scan state|No probability checks to do|No new entries activated\.)$/.test(first) ||
+                    (/^\[WI\] Entry \d+$/.test(first) && (args[1] === 'disabled' || args[1] === 'has no keys defined, skipped'))
+                )) return descriptor.value.apply(console, args);
                 if (realGenerationInProgress && typeof first === 'string' && (
                     interceptorAbort || first.includes('[WI]') || first.includes('--- BUILDING PROMPT ---')
                     || first.includes('--- DONE ---') || first.startsWith('Vectors: Activated ')

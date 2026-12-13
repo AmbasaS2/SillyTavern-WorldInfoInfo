@@ -66,3 +66,24 @@ test('an independent late route survives a full unprovable prefix without increa
     copy[2].role='user';
     assert.ok(!match({type:'normal',messages:copy}));
 });
+
+test('interleaved overflow keeps whole independent routes under the same cap',async()=>{
+    const {boundedNativeEntries}=await import('../stlo-metrics-link.mjs');
+    const entries=Array.from({length:400},(_,i)=>lore(i,i%20===1||i%20===2?7:i%2));
+    for(const e of entries)if(e.position===7)e.outletName='slot'+(e.uid%40);
+    const kept=boundedNativeEntries(entries);
+    assert.equal(kept.length,220);
+    assert.equal(kept.filter(e=>e.position===7).length,40);
+    assert.deepEqual(kept,entries.filter(e=>e.position===7||e.position===kept[0].position));
+});
+test('native Outlet proof uses complete unshift order for odd and even groups',async()=>{
+    const {resolveNativeLoreGroup}=await import('../stlo-metrics-link.mjs');
+    for(const n of [6,7]){
+        const rows=Array.from({length:n},(_,i)=>({entry:{...lore(i,7),order:100-i,stwiiNativeOrder:i},text:'line '+i,native:true,outlet:true}));
+        const native=rows.slice().reverse().map(r=>r.text).join('\n');
+        const result=resolveNativeLoreGroup(rows,native,s=>s,{outlet:true,nativeSlot:true});
+        assert.equal(result.length,n);
+        for(const r of result)assert.equal(r.text,'line '+r.entry.uid);
+        assert.deepEqual(resolveNativeLoreGroup(rows,native.split('\n').slice(1).join('\n'),s=>s,{outlet:true,nativeSlot:true}),[]);
+    }
+});
