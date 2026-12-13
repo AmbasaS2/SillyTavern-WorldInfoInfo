@@ -50,3 +50,15 @@ test('modified postprocessor and dynamic outlet overrides cannot create receipts
   o.release();
  }
 });
+
+test('overflow retains independent earlier sources but not an ambiguous repeated evaluation',async()=>{
+ const {observeOutletEvaluation}=await mod(),h=host();
+ const o=observeOutletEvaluation(h.macros),mark=o.mark();
+ for(let i=0;i<129;i++)h.macros.engine.evaluate(h.raw+' '+i,{});
+ assert.ok(o.stats().isMacroOverflow);
+ assert.equal(o.since(mark).length,128);
+ h.macros.engine.evaluate(h.raw+' 0',{});
+ assert.equal(o.since(mark).length,127);
+ assert.equal(o.since(o.mark()).length,0);
+ o.release();
+});

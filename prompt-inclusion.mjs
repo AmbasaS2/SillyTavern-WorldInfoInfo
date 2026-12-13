@@ -184,9 +184,8 @@ export function observePromptAssembly(manager,readExtensions,type,noteBase=null,
                 if(!result&&Array.isArray(messages)&&messages.length>0&&messages.length<=LIMIT){
                     // Some host paths replace the array before GENERATE_AFTER_DATA.
                     // Keep native source proof only for a unique current assembly
-                    // with the same message objects in the same order.
-                    const matches=recentRequests.filter(({originals})=>originals.length===messages.length
-                        &&originals.every((message,i)=>message===messages[i]));
+                    // with an ordered, identity-anchored copy.
+                    const matches=recentRequests.filter(request=>anchoredCopies(request.originals,messages,request.messages));
                     if(matches.length===1)result=matches[0];
                 }
                 release();return result;
@@ -584,4 +583,20 @@ export function buildTraceEvidence(capture,info,trace){
         diagnostics.assembledProofCount=blocks.reduce((n,b)=>n+b.entries.length,0);
         return location?{blocks,excluded,controls,location,diagnostics}:{blocks,excluded,controls,diagnostics};
     }catch{return {blocks:[],excluded:new Map(),diagnostics:{...diagnostics,isTraceProofFailed:true}};}
+}
+
+// An identical text payload alone cannot bind a new call to the RP.
+// Keep at least one native identity and require every copied slot to
+// retain its exact text, role and name. Attachment copies are not evidence.
+export function anchoredCopies(originals,messages,snapshot=originals){
+    if(!originals?.length||originals.length!==messages?.length)return false;
+    let anchored=false;
+    for(let i=0;i<messages.length;i++){
+        const before=snapshot[i],after=messages[i];
+        if(!after||typeof after!=='object')return false;
+        if(originals[i]===after){anchored=true;continue;}
+        if(typeof before?.content!=='string'||before.content!==after.content||
+           before.role!==after.role||before.name!==after.name)return false;
+    }
+    return anchored;
 }

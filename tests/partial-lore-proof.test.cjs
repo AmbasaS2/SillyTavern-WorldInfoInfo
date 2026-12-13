@@ -44,3 +44,25 @@ test('a 524,289 character body leaves the later independent route verified',asyn
     assert.deepEqual(verified.map(r=>r.entry.uid),[1]);
     assert.equal(records.complete,false);
 });
+
+test('an independent late route survives a full unprovable prefix without increasing the cap', async()=>{
+    const {createInsightCapture,createRequestMatcher}=await import('../lore-insight.mjs');
+    const {captureNativeOrder,readNativeOrder}=await import('../stlo-metrics-link.mjs');
+    const rows=[...Array.from({length:257},(_,i)=>lore(i,1)),lore(257,0)];
+    const cap=createInsightCapture(1,'chat',rows.length);
+    const order=captureNativeOrder(rows,rows.length);
+    for(const entry of cap.boundedEntries(rows))cap.add(entry,entry.content,false,true);
+    cap.seal(rows);
+    assert.deepEqual(cap.rows.map(r=>r.entry.uid),[257]);
+    assert.ok(cap.truncated);
+    assert.equal(cap.incompleteRoutes.has('position:0'),false);
+    assert.ok(Number.isInteger(readNativeOrder(order,rows[257])));
+    assert.equal(readNativeOrder(order,rows[0]),undefined);
+    const m=['one','two','three'].map(content=>({role:'system',content}));
+    const match=createRequestMatcher(m,'normal');
+    const copy=[{...m[0]},m[1],{...m[2]}];
+    assert.ok(match({type:'normal',messages:copy}));
+    assert.ok(!match({type:'normal',messages:structuredClone(m)}));
+    copy[2].role='user';
+    assert.ok(!match({type:'normal',messages:copy}));
+});

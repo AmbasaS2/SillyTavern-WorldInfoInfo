@@ -20,9 +20,16 @@ export function observeOutletEvaluation(macros){
     if(!engine||!walker)return null;
     let active=true,frame=null,level=0,size=0,overflow=false;
     const records=[],restorers=[];
+    // After overflow a repeated source might have a conflicting evaluation.
+    // Invalidate just that source. Never retain any new source beyond LIMIT.
+    let retained;
+    function omit(raw){
+        for(const record of retained.get(raw)??[])record.omitted=true;
+        retained.delete(raw);
+    }
     const counts={macroRootCount:0,macroWalkCount:0,macroPreprocessedCount:0,macroDirectCount:0,macroControlCount:0,macroChangedOutputCount:0};
     function release(){
-        active=false;frame=null;records.length=0;
+        active=false;frame=null;records.length=0;retained?.clear();
         for(const restore of restorers.reverse())try{restore();}catch{}
         restorers.length=0;
     }
@@ -64,6 +71,7 @@ export function observeOutletEvaluation(macros){
         }));
         restorers.push(install(engine,'evaluate',original=>function(raw,env,options,...rest){
             const previous=frame;
+            if(active&&overflow&&level===0&&typeof raw==="string"&&raw.length<=CHARS)omit(raw);
             const root=active&&!overflow&&level===0&&hasOutlet(raw)&&raw.length<=CHARS&&(options?.contextOffset??0)===0
                 ?{raw,calls:[],controls:[],chars:0,walked:false,invalid:false}:null;
             if(root)counts.macroRootCount++;
@@ -80,15 +88,23 @@ export function observeOutletEvaluation(macros){
                     const direct=exact?root.calls.filter(r=>r.direct&&corePost(r.value)===r.value&&output.includes(r.value.trim())):[];
                     counts.macroDirectCount+=direct.length;counts.macroControlCount+=root.controls.length;
                     if(direct.length||root.controls.length){
-                        if(records.length>=LIMIT||(size+=raw.length+output.length+root.chars)>TOTAL){overflow=true;records.length=0;}
+                        if(records.length>=LIMIT||(size+=raw.length+output.length+root.chars)>TOTAL){
+                            overflow=true;
+                            retained=new Map();
+                            for(const record of records){
+                                if(!retained.has(record.raw))retained.set(record.raw,[]);
+                                retained.get(record.raw).push(record);
+                            }
+                            omit(raw);
+                        }
                         else records.push({raw,output,direct,controls:root.controls});
                     }
                 }
             }catch{}
             return output;
         }));
-        return {mark:()=>records.length,since:mark=>active&&!overflow?records.slice(mark):[],
-            stats:()=>({...counts,hasMacroObserver:true,macroReceiptCount:records.length,isMacroOverflow:overflow}),release};
+        return {mark:()=>records.length,since:mark=>active?records.slice(mark).filter(r=>!r.omitted):[],
+            stats:()=>({...counts,hasMacroObserver:true,macroReceiptCount:overflow?records.filter(r=>!r.omitted).length:records.length,isMacroOverflow:overflow}),release};
     }catch{release();return null;}
 }
 export function uniqueEvaluation(records,raw,output){
