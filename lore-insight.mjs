@@ -306,11 +306,17 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
         const {records,complete}=buildInjectionRecords(capture,isVisible,capture.scanComplete);
         capture.stlo.publish(records,complete);
     }
-    function selectionLabels(entry){
+    function currentSelection(entry){
         if(!entry?.stwiiJevRecall||!latest||latest.chatId!==getChatId()||
             readScope()!==latest.scope||!isVisible(entry.world)||
-            !latest.rows.some(row=>row.entry===entry))return [];
-        const selected=latest.stlo?.selection(entry);
+            !latest.rows.some(row=>row.entry===entry))return null;
+        return latest.stlo?.selection(entry);
+    }
+    function selectionScoreFor(entry){
+        return currentSelection(entry)?.score ?? null;
+    }
+    function selectionLabels(entry){
+        const selected=currentSelection(entry);
         if(!selected)return [];
         const labels=[];
         if(selected.source){
@@ -622,5 +628,5 @@ export function createLoreInsight({t,countText,getScope,getChatId,getReason,titl
             view.timer=setTimeout(()=>{view.timer=null;void calculate();},0);
         }
     }
-    return {start,clear,ready,close,open,finish,beginCapture,selectionFor};
+    return {start,clear,ready,close,open,finish,beginCapture,selectionFor,selectionScoreFor};
 }

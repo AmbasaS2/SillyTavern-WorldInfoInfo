@@ -68,6 +68,13 @@ test('chat/generation reset clears receipts but preserves displayed snapshots', 
     assert.equal(marked(displayed), true);
 });
 
+test('saved entry properties cannot supply a reader excerpt or Jev receipt',async()=>{
+    const r=await create();
+    const copy=r.annotate(entry('Book',37,{stwiiJevRecall:true,stwiiExcerptSource:'untrusted'}));
+    assert.equal(copy.stwiiJevRecall,undefined);
+    assert.equal(copy.stwiiExcerptSource,undefined);
+});
+
 test('production bridge is event-scoped, tears down all activation hooks, and adds no background work',()=>{
     const fs=require('node:fs'), path=require('node:path');
     const code=fs.readFileSync(path.join(__dirname,'../index.js'),'utf8');
@@ -79,4 +86,18 @@ test('production bridge is event-scoped, tears down all activation hooks, and ad
     }
     assert.doesNotMatch(code,/\.difference\(/);
     assert.doesNotMatch(helper,/MutationObserver|ResizeObserver|setInterval|setTimeout|fetch\(/);
+});
+
+test('plain Jev passages require exact ordered paragraphs on the accepted native copy',async()=>{
+    const r=await create(),lists={},processing=new WeakMap();
+    const a=entry('A',7,{content:'First reason.\n\nAn unrelated detail.\n\nFinal consequence.'});
+    r.record(lists,new Set([key('A',7)]));
+    r.consume(lists);
+    processing.set(a,{accepted:true});
+    r.rememberAccepted(processing,a);
+    const copy={...a,content:'First reason.\n\n[…]\n\nFinal consequence.'};
+    assert.equal(r.excerptOrigin(processing,copy),a);
+    for(const bad of [{uid:8},{decorators:[...a.decorators]},{content:'First reason.'},
+        {content:'First reason.\n\n[…]\n\nFinal'},{content:'Final consequence.\n\n[…]\n\nFirst reason.'}])
+        assert.equal(r.excerptOrigin(processing,{...copy,...bad}),undefined);
 });

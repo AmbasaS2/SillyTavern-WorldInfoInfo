@@ -251,6 +251,49 @@ test('report and book list exclude unverified activated entries and preserve pre
     assert.equal(h.ctx.lastLiveReport.incomplete,true);assert.deepEqual(h.metadata,before);
 });
 
+test('a Jev excerpt carries its native activation only into an independently verified request',async()=>{
+    const {createJevRecallReceipts}=await import('../jev-recall-display.js');
+    for(const variant of ['excerpt','middle-only','missing-proof','different-book','different-uid','unrelated',
+        'not-accepted','no-jev','reset','altered','reordered','constant','outlet','unchanged-copy']){
+        const h=await harness(), lists={};
+        const bridge=h.ctx.jevRecall=createJevRecallReceipts();
+        const e={...sampleEvents(1)[0],constant:variant==='constant',position:variant==='outlet'?7:0,
+            content:'Timeline: Today\n\nScene\nSetup\n\nAn omitted paragraph\n\nTurn\n\nAnother paragraph\n\nEnd\n\nResult: Done',decorators:['@@activate']};
+        h.debug('[WI] --- START WI SCAN (on 12 messages, trigger = normal) ---');
+        bridge.consume(lists);
+        if(variant!=='no-jev')bridge.record(lists,new Set([JSON.stringify([e.world,e.uid])]));
+        h.debug('[WI] Entry '+e.uid,"from '"+e.world+"' processing",e);
+        if(variant!=='not-accepted')h.debug('[WI] Successfully activated 1 new entries to prompt. 1 total entries activated.',[e]);
+        const final={...e,content:'Timeline: Today\n\nScene\nSetup\n\n[…]\n\nTurn\n\n[…]\n\nEnd\n\nResult: Done'};
+        if(variant==='middle-only')final.content='Timeline: Today\n\nScene\n[…]\n\nTurn\n\nResult: Done';
+        if(variant==='reset')bridge.reset();
+        if(variant==='different-book')final.world+='2';
+        if(variant==='different-uid')final.uid++;
+        if(variant==='unrelated')final.decorators=[...e.decorators];
+        if(variant==='altered')final.content=final.content.replace('Turn','Modified');
+        if(variant==='reordered')final.content='Timeline: Today\n\nScene\nSetup\n\n[…]\n\nEnd\n\nTurn\n\nResult: Done';
+        if(variant==='unchanged-copy')final.content=e.content;
+        h.log('[WI] Adding 1 entries to prompt',[final]);
+        h.debug('[WI] --- DONE ---');
+        const linked=['excerpt','middle-only','missing-proof'].includes(variant);
+        assert.equal(h.ctx.lastReportBuild.added.length,linked?1:0,variant);
+        if(!linked)continue;
+        const before=structuredClone(h.metadata);
+        h.activate([final]);h.assemble();h.send(variant==='missing-proof'?[]:null);
+        if(variant==='missing-proof'){
+            assert.deepEqual(h.metadata,before);
+            assert.equal(h.ctx.visible.length,0);
+        }else{
+            assert.equal(h.ctx.lastLiveReport.incomplete,false);
+            assert.equal(h.metadata.stwiiLastReport.added[0].reason,'jev');
+            assert.equal(h.ctx.visible[0].content,final.content);
+            assert.equal(h.ctx.confirmedRenderedEntries.get(h.ctx.visible[0]),final.content);
+            assert.equal(h.ctx.visible[0].stwiiExcerptSource,e.content);
+            assert.ok(!Object.keys(h.ctx.visible[0]).includes('stwiiExcerptSource'));
+            assert.ok(!JSON.stringify(h.metadata).includes('An omitted paragraph'));
+        }
+    }
+});
 test('native summary joins final assembly by identity, not UID, before request proof',async()=>{
     for(const variant of ['exact','missing','copy','edited','budget']){
         const h=await harness();
