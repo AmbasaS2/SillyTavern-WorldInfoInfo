@@ -8,6 +8,8 @@ A SillyTavern extension that shows which lorebook entries were actually verified
 
 ## Features
 
+Right-click or hold the book button and choose Quick guide to learn how to read the injection list and Insights.
+
 - Read verified inserted lore directly from the chat.
 - Check activation reasons, excluded and unverified entries, and estimated lore token usage in Lore Insight.
 - Read supported saved translations and optionally open entries in the compatible Lorebook Manager library.
@@ -36,6 +38,8 @@ Tap the book button after an RP reply. Right-click it (long-press on mobile) for
 [기억 확장 4종 연동 가이드](https://ambasas2.github.io/ko/sloth-guide.html)
 
 ## 주요 기능
+
+책 버튼을 우클릭하거나 길게 누른 뒤 빠른 안내를 열어 주입 목록과 인사이트를 읽는 방법을 확인하세요.
 
 - 채팅에서 벗어나지 않고 주입 확인 로어 읽기
 - 로어 인사이트에서 발동 이유, 제외 및 미확인 항목, 토큰 추정량 확인
