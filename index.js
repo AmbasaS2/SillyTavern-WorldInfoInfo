@@ -1082,6 +1082,16 @@ const init = ()=>{
             STWII.loreInsight?.open();
         });
         configPanel.append(insightButton);
+        const guide = document.createElement('button');
+        guide.type = 'button';
+        guide.className = 'menu_button stwii--insight-button';
+        guide.innerHTML = '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
+        guide.append(/^ko/i.test(getContext().getCurrentLocale?.()) ? '빠른 안내' : 'Quick guide');
+        guide.onclick = () => {
+            setConfigPanelOpen(false);
+            return openQuickGuide();
+        };
+        configPanel.append(guide);
         typeof mountSlothDebugPanel !== "undefined" && mountSlothDebugPanel(configPanel, slothDebug, {getPopup:()=>({Popup,POPUP_TYPE}),beforeOpen:()=>setConfigPanelOpen(false)});
         document.body.append(configPanel);
         STWII.trigger = trigger; STWII.panel = panel; STWII.configPanel = configPanel;
@@ -3643,3 +3653,32 @@ window.STWII.destroy = function() {
     eventSource.once(event_types.APP_READY,syncBookDock);
 };
 init();
+
+function openQuickGuide() {
+    const ko = /^ko/i.test(getContext().getCurrentLocale?.());
+    const [heading, ...lines] = [
+        ko ? "주입된 로어 확인" : "Check injected lore",
+        ko ? "답변 생성 후 책 버튼을 누르고 목록의 항목을 여세요. 활성화 보고서에서 발동 이유를, 인사이트에서 최종 요청에 포함된 근거를 볼 수 있습니다." : "After a reply, open the book and select an entry. The activation report explains what triggered it. Insights shows the evidence in the final request.",
+        ko ? "부분 주입 항목에서는 원문 전체와 실제 주입 내용을 바꿔 볼 수 있습니다. 확인 불가는 주입 여부를 판별할 근거가 부족하다는 뜻입니다." : "For partial entries, switch between the full text and the injected passages. Unconfirmed means there was too little evidence to tell whether the entry was used.",
+        ko ? "독립 서재가 연결돼 있으면 열람창의 펼친 책 아이콘으로 같은 항목을 열 수 있습니다." : "When the library is connected, the open-book icon in the reader takes you to the same entry.",
+    ];
+    const panel = document.createElement('section');
+    panel.dataset.quickGuide = 'worldinfo-info';
+    const title = document.createElement('h3');
+    title.textContent = heading;
+    panel.append(title);
+    for (const line of lines) {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = line;
+        panel.append(paragraph);
+    }
+    const manual = document.createElement('a');
+    manual.href = 'https://ambasas2.github.io/' + (ko ? 'ko' : 'en') + '/worldinfo-info.html';
+    manual.target = '_blank';
+    manual.rel = 'noopener noreferrer';
+    manual.textContent = ko ? '사용 설명서' : 'User guide';
+    panel.append(manual);
+    return new Popup(panel, POPUP_TYPE.TEXT, '', {
+        leftAlign: true, allowVerticalScrolling: true, okButton: ko ? '닫기' : 'Close',
+    }).show();
+}
