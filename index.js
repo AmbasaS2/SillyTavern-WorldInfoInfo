@@ -1086,7 +1086,7 @@ const init = ()=>{
         guide.type = 'button';
         guide.className = 'menu_button stwii--insight-button';
         guide.innerHTML = '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
-        guide.append(/^ko/i.test(getContext().getCurrentLocale?.()) ? '빠른 안내' : 'Quick guide');
+        guide.append(/^ko/i.test(getContext().getCurrentLocale?.()) ? '사용 안내' : 'User guide');
         guide.onclick = () => {
             setConfigPanelOpen(false);
             return openQuickGuide();
@@ -3656,29 +3656,395 @@ init();
 
 function openQuickGuide() {
     const ko = /^ko/i.test(getContext().getCurrentLocale?.());
-    const [heading, ...lines] = [
-        ko ? "주입된 로어 확인" : "Check injected lore",
-        ko ? "답변 생성 후 책 버튼을 누르고 목록의 항목을 여세요. 활성화 보고서에서 발동 이유를, 인사이트에서 최종 요청에 포함된 근거를 볼 수 있습니다." : "After a reply, open the book and select an entry. The activation report explains what triggered it. Insights shows the evidence in the final request.",
-        ko ? "부분 주입 항목에서는 원문 전체와 실제 주입 내용을 바꿔 볼 수 있습니다. 확인 불가는 주입 여부를 판별할 근거가 부족하다는 뜻입니다." : "For partial entries, switch between the full text and the injected passages. Unconfirmed means there was too little evidence to tell whether the entry was used.",
-        ko ? "독립 서재가 연결돼 있으면 열람창의 펼친 책 아이콘으로 같은 항목을 열 수 있습니다." : "When the library is connected, the open-book icon in the reader takes you to the same entry.",
-    ];
-    const panel = document.createElement('section');
-    panel.dataset.quickGuide = 'worldinfo-info';
-    const title = document.createElement('h3');
-    title.textContent = heading;
-    panel.append(title);
-    for (const line of lines) {
-        const paragraph = document.createElement('p');
-        paragraph.textContent = line;
-        panel.append(paragraph);
+    const panel = buildAmbasaGuide(document, {
+  "title": [
+    "월드인포인포 사용 안내",
+    "WorldInfo Info guide"
+  ],
+  "starts": {
+    "wi": "list",
+    "settings": "settings"
+  },
+  "pages": [
+    {
+      "key": "list",
+      "nav": [
+        "주입 목록",
+        "Injection list"
+      ],
+      "heading": [
+        "실제로 들어간 로어 확인하기",
+        "Check what was actually injected"
+      ],
+      "lead": [
+        "일반 RP 답변을 생성한 뒤 책 버튼을 누르세요. 숫자는 실제 주입을 확인한 로어 항목 수입니다.",
+        "Generate a normal RP reply, then press the book. Its number counts entries with confirmed injection."
+      ],
+      "steps": [
+        {
+          "icon": "book-open",
+          "label": [
+            "로어 제목",
+            "Entry title"
+          ],
+          "body": [
+            "목록의 제목을 눌러 원문을 열람합니다. 책과 항목 순서를 확인할 수 있습니다.",
+            "Select an entry to read it and inspect its book and order."
+          ]
+        },
+        {
+          "icon": "circle",
+          "label": [
+            "발동 방식 아이콘",
+            "Activation icons"
+          ],
+          "body": [
+            "파랑은 상시, 초록은 키워드 등 저장된 주입 방식입니다. Jev 호출은 수정 구슬 표시로 구분합니다.",
+            "Blue means Always on, green Keywords, and other icons show stored recall modes. Jev has its own recall marker."
+          ],
+          "color": "#5995ed"
+        },
+        {
+          "icon": "thumbtack",
+          "label": [
+            "Sticky와 토큰",
+            "Sticky and tokens"
+          ],
+          "body": [
+            "Sticky의 남은 유지 횟수와 계측된 로어 토큰 합계도 확인할 수 있습니다.",
+            "Check remaining Sticky turns and measured lore token totals."
+          ]
+        },
+        {
+          "icon": "circle-info",
+          "label": [
+            "확인 불가",
+            "Unconfirmed"
+          ],
+          "body": [
+            "주입을 증명할 근거가 부족하다는 뜻입니다. 선택됐다는 사실만으로 실제 주입을 인정하지 않습니다.",
+            "There is insufficient evidence of injection. A selected entry alone is not proof of injection."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "reader",
+      "nav": [
+        "로어 열람",
+        "Reader"
+      ],
+      "heading": [
+        "원문과 실제 주입 내용은 다를 수 있어요",
+        "Original and injected content can differ"
+      ],
+      "lead": [
+        "부분 주입이 증명된 엔트리에서만 원문 전체와 실제 주입 내용 전환 기능이 나타납니다.",
+        "The full-text/injected-content switch appears only for entries with proven partial injection."
+      ],
+      "steps": [
+        {
+          "icon": "book-open",
+          "label": [
+            "원문 전체",
+            "Full entry"
+          ],
+          "body": [
+            "로어북에 저장된 원문을 그대로 확인합니다.",
+            "Read the original saved entry."
+          ]
+        },
+        {
+          "icon": "scissors",
+          "label": [
+            "실제 주입 내용",
+            "Injected content"
+          ],
+          "body": [
+            "이번 요청에 포함된 발췌 본문을 읽습니다. 토큰 집계도 실제 주입 내용 기준입니다.",
+            "Read the passages included in this request. Token counts use the injected content."
+          ]
+        },
+        {
+          "icon": "brain",
+          "label": [
+            "Jev 선택 점수",
+            "Jev selection score"
+          ],
+          "body": [
+            "열람창의 점수는 Jev의 선택 점수입니다. 부분 주입 여부는 별도로 표시됩니다.",
+            "The reader shows the Jev selection score. Partial injection is indicated separately."
+          ]
+        },
+        {
+          "icon": "book-open",
+          "label": [
+            "독립 서재 바로가기",
+            "Open in library"
+          ],
+          "body": [
+            "로북매 연동이 가능할 때만 펼친 책 버튼이 나타납니다. 누르면 해당 엔트리를 독립 서재에서 엽니다.",
+            "The open-book button appears only when Lorebook Manager integration is available. It opens that exact entry."
+          ]
+        }
+      ],
+      "demo": {
+        "type": "choices",
+        "title": [
+          "부분 주입 예시",
+          "Partial injection example"
+        ],
+        "options": [
+          {
+            "label": [
+              "원문 전체",
+              "Full entry"
+            ],
+            "body": [
+              "1. 첫 만남\n2. 장미를 건넴\n3. 이유를 털어놓음\n4. 카페를 나섬\n5. 기차를 탐\n6. 다음 만남을 약속함",
+              "1. First meeting\n2. Gives a rose\n3. Explains the reason\n4. Leaves the cafe\n5. Boards the train\n6. Promises to meet again"
+            ],
+            "icon": "book-open"
+          },
+          {
+            "label": [
+              "실제 주입 내용",
+              "Injected passages"
+            ],
+            "body": [
+              "2. 장미를 건넴\n3. 이유를 털어놓음\n6. 다음 만남을 약속함\n\n예시에서는 2, 3, 6번만 전달됩니다. 원문은 그대로 보존됩니다.",
+              "2. Gives a rose\n3. Explains the reason\n6. Promises to meet again\n\nOnly these passages are sent in this example. The saved entry remains intact."
+            ],
+            "icon": "scissors"
+          }
+        ]
+      }
+    },
+    {
+      "key": "insights",
+      "nav": [
+        "인사이트",
+        "Insights"
+      ],
+      "heading": [
+        "왜 발동했는지, 실제로 들어갔는지",
+        "Why it triggered and whether it entered"
+      ],
+      "lead": [
+        "책 버튼을 우클릭하거나 길게 누르고 로어 인사이트를 여세요.",
+        "Right-click or hold the book button and open Lore Insight."
+      ],
+      "steps": [
+        {
+          "icon": "list",
+          "label": [
+            "활성화 보고서",
+            "Activation report"
+          ],
+          "body": [
+            "키워드나 재귀 발동 등 확인 가능한 발동 경로를 살펴봅니다.",
+            "Inspect available activation paths, including keywords and recursion."
+          ]
+        },
+        {
+          "icon": "chart-simple",
+          "label": [
+            "최종 요청과 토큰",
+            "Final request and tokens"
+          ],
+          "body": [
+            "어떤 로어가 주입되었는지, 어떤 책이 공간을 얼마나 사용했는지 확인합니다.",
+            "Check confirmed entries and how much space each book used."
+          ]
+        },
+        {
+          "icon": "shield-halved",
+          "label": [
+            "근거가 없는 경우",
+            "Missing evidence"
+          ],
+          "body": [
+            "Outlet이나 확장 경로도 증거를 확인할 수 있을 때만 주입으로 표시됩니다.",
+            "Outlets and extension paths count as injected only when evidence is available."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "settings",
+      "nav": [
+        "설정과 연동",
+        "Settings"
+      ],
+      "heading": [
+        "읽기 편한 곳에 책 버튼 두기",
+        "Put the book where it is easy to reach"
+      ],
+      "lead": [
+        "책 버튼의 우클릭 또는 길게 누르기로 설정을 엽니다.",
+        "Right-click or hold the book button to open settings."
+      ],
+      "steps": [
+        {
+          "icon": "gear",
+          "label": [
+            "챗탑바 표시",
+            "Chat top bar"
+          ],
+          "body": [
+            "챗탑바를 사용한다면 책 버튼을 상단에 표시하도록 선택할 수 있습니다.",
+            "If you use the chat top bar, place the book button there."
+          ]
+        },
+        {
+          "icon": "language",
+          "label": [
+            "번역문 열람",
+            "Read translations"
+          ],
+          "body": [
+            "지원되는 번역 확장에 저장된 번역을 표시할 수 있습니다. 패널을 닫으면 번역 조회도 중단합니다.",
+            "Read saved translations from supported extensions. Closing the panel stops translation lookup."
+          ]
+        },
+        {
+          "icon": "book",
+          "label": [
+            "독립 서재 연동",
+            "Library integration"
+          ],
+          "body": [
+            "로북매 독립 서재 연동을 켜면 목록에서 항목을 직접 서재로 열 수 있습니다. 열람창의 바로가기와는 다른 선택입니다.",
+            "Enable the integration to open entries directly from the list. This is separate from the reader shortcut."
+          ]
+        },
+        {
+          "icon": "circle-info",
+          "label": [
+            "주입 경로 확인",
+            "Activation path"
+          ],
+          "body": [
+            "서재에서 바로 열면 월드인포인포 자체 열람창의 주입 경로 정보는 볼 수 없습니다.",
+            "Opening directly in the library bypasses the WorldInfo Info reader's activation details."
+          ]
+        }
+      ]
     }
-    const manual = document.createElement('a');
-    manual.href = 'https://ambasas2.github.io/' + (ko ? 'ko' : 'en') + '/worldinfo-info.html';
-    manual.target = '_blank';
-    manual.rel = 'noopener noreferrer';
-    manual.textContent = ko ? '사용 설명서' : 'User guide';
-    panel.append(manual);
+  ]
+}, ko, 'list', 'worldinfo-info');
     return new Popup(panel, POPUP_TYPE.TEXT, '', {
         leftAlign: true, allowVerticalScrolling: true, okButton: ko ? '닫기' : 'Close',
     }).show();
 }
+
+function buildAmbasaGuide(doc, guide, ko, topic, slug, options = {}) {
+    const lang = ko ? 0 : 1, tr = pair => pair[lang], pages = guide.pages;
+    const start = guide.starts?.[topic] || topic;
+    let active = Math.max(0, pages.findIndex(p => p.key === start));
+    const panel = doc.createElement("section");
+    panel.dataset.quickGuide = slug;
+    panel.className = "ambasa-guide";
+    const add = (parent, tag, cls, text) => {
+        const el = doc.createElement(tag);
+        if (cls) el.className = cls;
+        if (text != null) el.textContent = text;
+        if (parent) parent.append(el);
+        return el;
+    };
+    const btn = (parent, label, cls, action) => {
+        const b = add(parent, "button", cls, label); b.type = "button"; b.addEventListener("click", action); return b;
+    };
+    const icons = {"wand-magic-sparkles":"\ue2ca","book-open":"\uf518","book":"\uf02d","brain":"\uf5dc","sliders":"\uf1de","circle-info":"\uf05a","magnifying-glass":"\uf002","link":"\uf0c1","circle":"\uf111","ban":"\uf05e","code-merge":"\uf387","scissors":"\uf0c4","compress":"\uf066","pen":"\uf304","floppy-disk":"\uf0c7","arrow-rotate-left":"\uf2ea","clock":"\uf017","file-lines":"\uf15c","users":"\uf0c0","user":"\uf007","user-plus":"\uf234","globe":"\uf0ac","language":"\uf1ab","calendar-days":"\uf073","comment":"\uf075","comments":"\uf086","shuffle":"\uf074","map-location-dot":"\uf5a0","location-dot":"\uf3c5","rotate":"\uf2f1","list":"\uf03a","tag":"\uf02b","thumbtack":"\uf08d","gear":"\uf013","display":"\ue163","shield-halved":"\uf3ed","bars":"\uf0c9","calculator":"\uf1ec","chart-simple":"\ue473","scale-balanced":"\uf24e","plug":"\uf1e6","code-branch":"\uf126","gift":"\uf06b","eye":"\uf06e","font":"\uf031","sort":"\uf0dc","external-link":"\uf35d","chevron-left":"\uf053","chevron-right":"\uf054"};
+    const icon = (parent, name, color) => {
+        if (!name) return;
+        const i = add(parent, options.web ? "span" : "i", options.web ? "ag-glyph" : "fa-solid fa-" + name);
+        if (options.web) i.textContent = icons[name] || "\uf05a";
+        i.setAttribute("aria-hidden", "true"); if (color) i.style.color = color;
+        return i;
+    };
+    const style = add(panel, "style");
+    style.textContent = (options.web ? "@font-face{font-family:AmbasaGuideGlyphs;src:url('../assets/iriver-native/webfonts/fa-solid-900.woff2') format('woff2');font-weight:900}.ambasa-guide .ag-glyph{font-family:AmbasaGuideGlyphs;font-weight:900;font-style:normal}" : "") +
+        `.ambasa-guide{width:100%;max-width:36rem;box-sizing:border-box;margin:0 auto;text-align:start;line-height:1.5;overflow-wrap:anywhere;--ag-line:color-mix(in srgb,currentColor 20%,transparent);--ag-soft:color-mix(in srgb,currentColor 6%,transparent)}
+        .ambasa-guide *{box-sizing:border-box}
+        .ambasa-guide :is(h3,h4,p){margin:0}
+        .ambasa-guide .ag-title{font-size:1.13em;font-weight:650;text-align:start;margin:0 0 .6em}
+        .ambasa-guide .ag-nav{display:flex;flex-wrap:wrap;gap:3px 5px;border-bottom:1px solid var(--ag-line);padding-bottom:7px;margin-bottom:12px}
+        .ambasa-guide .ag-button{appearance:none;font:inherit;color:inherit;background:transparent;border:1px solid transparent;box-shadow:none;border-radius:5px;padding:4px 8px;min-height:30px;min-width:30px;max-width:100%;cursor:pointer;text-align:center}
+        .ambasa-guide .ag-nav .ag-button,.ambasa-guide .ag-demo-choices .ag-button{font-size:.88em;line-height:1.3;white-space:normal}
+        .ambasa-guide .ag-button:is(:hover,:focus-visible){background:var(--ag-soft);border-color:var(--ag-line)}
+        .ambasa-guide .ag-button[aria-pressed=true]{background:var(--ag-soft);border-color:var(--ag-line);font-weight:650}
+        .ambasa-guide .ag-button:disabled{opacity:.35;cursor:default}
+        .ambasa-guide .ag-body{display:grid;gap:10px;min-width:0}
+        .ambasa-guide .ag-body h4{font-size:1.06em;line-height:1.35;font-weight:650}
+        .ambasa-guide .ag-lead{opacity:.87;font-size:.94em}
+        .ambasa-guide .ag-steps{display:grid;gap:0;min-width:0}
+        .ambasa-guide .ag-step{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:start;gap:8px;padding:9px 0;border-top:1px solid var(--ag-line)}
+        .ambasa-guide .ag-step:first-child{border-top:0}
+        .ambasa-guide .ag-step-icon{display:grid;place-items:center;border-radius:5px;background:var(--ag-soft);height:27px}
+        .ambasa-guide .ag-step strong{display:block;font-weight:650;font-size:.95em;margin:0 0 2px}
+        .ambasa-guide .ag-step p{font-size:.92em;line-height:1.48}
+        .ambasa-guide .ag-demo{border:1px solid var(--ag-line);padding:10px;border-radius:7px;display:grid;gap:8px;min-width:0}
+        .ambasa-guide .ag-demo strong{font-size:.93em}
+        .ambasa-guide .ag-demo-choices{display:flex;flex-wrap:wrap;gap:4px}
+        .ambasa-guide .ag-demo-choices i,.ambasa-guide .ag-demo-choices .ag-glyph{margin-inline-end:5px}
+        .ambasa-guide .ag-example{white-space:pre-line;background:var(--ag-soft);padding:8px;border-radius:5px;font-size:.92em;line-height:1.5;min-width:0}
+        .ambasa-guide .ag-demo-note{font-size:.79em;opacity:.68}
+        .ambasa-guide .ag-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px solid var(--ag-line);padding-top:9px}
+        .ambasa-guide .ag-manual{display:inline-flex;align-items:center;gap:5px;color:inherit;font-size:.87em;text-decoration:underline;text-underline-offset:2px}
+        .ambasa-guide .ag-controls{display:flex;align-items:center;gap:4px;margin-inline-start:auto;flex-shrink:0}
+        .ambasa-guide .ag-count{font-size:.82em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:center;opacity:.8}
+        .ambasa-guide .ag-budget-bar{height:12px;border-radius:4px;display:flex;overflow:hidden;background:var(--ag-soft)}
+        .ambasa-guide .ag-budget-bar>span:first-child{background:#5995ed}
+        .ambasa-guide .ag-budget-bar>span:last-child{flex:1;background:#36a269}
+        .ambasa-guide input[type=range]{width:100%;max-width:100%;margin:0}
+        .ambasa-guide .ag-budget-caption{font-variant-numeric:tabular-nums;font-size:.88em;white-space:pre-line}
+        @media(max-width:360px){.ambasa-guide .ag-button{padding:4px 6px}.ambasa-guide .ag-step{grid-template-columns:24px minmax(0,1fr);gap:6px}.ambasa-guide .ag-step-icon{height:24px}}`;
+    add(panel,"h3","ag-title",tr(guide.title));
+    const nav = add(panel,"nav","ag-nav"); nav.setAttribute("aria-label",ko?"사용 안내 목차":"Guide contents");
+    const body = add(panel,"div","ag-body");
+    const footer = add(panel,"div","ag-footer");
+    const manual = add(footer,"a","ag-manual");
+    manual.href = "https://ambasas2.github.io/"+(ko?"ko":"en")+"/"+slug+".html";
+    manual.target="_blank"; manual.rel="noopener noreferrer"; icon(manual,"external-link");
+    manual.append(doc.createTextNode(ko?"사용설명서 바로가기":"Open user guide"));
+    const controls = add(footer,"div","ag-controls");
+    const previous = btn(controls,"","ag-button",()=>show(active-1)); icon(previous,"chevron-left"); previous.setAttribute("aria-label",ko?"이전 페이지":"Previous page");
+    const count = add(controls,"span","ag-count"); count.setAttribute("role","status");
+    const next = btn(controls,"","ag-button",()=>show(active+1)); icon(next,"chevron-right"); next.setAttribute("aria-label",ko?"다음 페이지":"Next page");
+    const tabs = pages.map((p,i)=>{const b=btn(nav,tr(p.nav),"ag-button",()=>show(i)); b.dataset.guidePage=p.key; return b;});
+    function renderDemo(parent,demo) {
+        const sample=add(parent,"section","ag-demo"); add(sample,"strong","",tr(demo.title));
+        if(demo.type==="choices"){
+            const group=add(sample,"div","ag-demo-choices"); group.setAttribute("role","group"); group.setAttribute("aria-label",tr(demo.title));
+            const example=add(sample,"div","ag-example"); example.setAttribute("aria-live","polite");
+            const buttons=demo.options.map((o,i)=>{const b=btn(group,"","ag-button",()=>select(i)); b.dataset.guideDemoChoice=String(i); icon(b,o.icon,o.color); b.append(doc.createTextNode(tr(o.label))); return b;});
+            function select(i){buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));example.textContent=tr(demo.options[i].body);}
+            select(0);
+        } else if(demo.type==="budget"){
+            add(sample,"p","ag-lead",tr(demo.lead));
+            const range=add(sample,"input"); range.type="range";range.min="2000";range.max="6000";range.step="500";range.value="3000";range.setAttribute("aria-label",ko?"책별 예산 예시":"Example book cap");
+            const bar=add(sample,"div","ag-budget-bar"); bar.setAttribute("aria-hidden","true"); const used=add(bar,"span"); add(bar,"span");
+            const caption=add(sample,"p","ag-budget-caption"); caption.setAttribute("aria-live","polite");
+            const render=()=>{const n=Number(range.value);used.style.width=(2000/n*100)+"%";caption.textContent=ko?`최대 ${n.toLocaleString("ko-KR")}토큰\n상시 2,000 / 추가 가능 ${(n-2000).toLocaleString("ko-KR")}`:`Cap ${n.toLocaleString("en-US")} tokens\nAlways on 2,000 / Remaining ${(n-2000).toLocaleString("en-US")}`;};
+            range.addEventListener("input",render);render();
+        }
+        add(sample,"small","ag-demo-note",ko?"연습용 예시입니다. 실제 설정이나 데이터는 바뀌지 않습니다.":"Practice example. No actual settings or data are changed.");
+    }
+    function show(index){
+        if(index<0||index>=pages.length)return;
+        active=index;const p=pages[index];panel.dataset.guideActive=p.key;
+        tabs.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+        body.replaceChildren();add(body,"h4","",tr(p.heading));add(body,"p","ag-lead",tr(p.lead));
+        const steps=add(body,"div","ag-steps");
+        for(const step of p.steps){
+            const item=add(steps,"div","ag-step");icon(add(item,"span","ag-step-icon"),step.icon,step.color);
+            const text=add(item,"div");add(text,"strong","",tr(step.label));add(text,"p","",tr(step.body));
+        }
+        if(p.demo)renderDemo(body,p.demo);
+        previous.disabled=index===0;next.disabled=index===pages.length-1;count.textContent=(index+1)+" / "+pages.length;
+    }
+    show(active);
+    return panel;
+}
+
