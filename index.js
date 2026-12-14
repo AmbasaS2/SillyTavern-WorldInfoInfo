@@ -92,6 +92,10 @@ const WI_UI_EN = {
     "reader.reason.vector": "Vector search",
     "reader.reason.constant": "Always active",
     "reader.reason.jev": "Jev memory recall",
+    "reader.partial": "Partial injection",
+    "reader.full": "Full entry",
+    "reader.injected": "Injected text",
+    "reader.library": "Open this entry in Lorebook Manager’s standalone library",
     "reader.reason.sticky": "Sticky continuation",
     "reader.reason.external": "External activation",
     "reader.reason.decorator": "@@activate directive",
@@ -543,9 +547,10 @@ function describeLoreActivation(entry) {
     const outletSuffix = confirmedOutletEntries.has(entry) ? ' · ' + wiT('reader.route.outlet') : '';
     // Jev evidence belongs to this displayed entry, not the saved constant flag.
     if (entry?.stwiiJevRecall === true) {
-        let selection='';
-        try{selection=globalThis.STWII?.loreInsight?.selectionFor(entry)||'';}catch{}
-        return '🔮 ' + wiT('reader.reason.jev') + (selection?' · '+selection:'') + outletSuffix;
+        let score;
+        try{score=globalThis.STWII?.loreInsight?.selectionScoreFor(entry);}catch{}
+        const value=Number.isFinite(score)?' · '+score.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:3}):'';
+        return '🔮 ' + wiT('reader.reason.jev') + value + outletSuffix;
     }
     const events = chat_metadata.stwiiLastReport?.added;
     const ev = displayedActivationEvents.has(entry) ? displayedActivationEvents.get(entry) :
@@ -613,6 +618,38 @@ function closeLoreViewer() {
     viewer.overlay.remove();
     viewer.previousFocus?.focus?.();
 }
+function addReaderSwitch(activation, body, injected) {
+    const reason=document.createElement('span');
+    const partial=document.createElement('span');
+    partial.textContent='· '+wiT('reader.partial');
+    reason.append(activation.textContent+' ',partial);
+    const toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='stwii--reader-switch';
+    toggle.textContent=wiT('reader.injected');
+    activation.classList.add('stwii--reader-partial');
+    activation.replaceChildren(reason,toggle);
+    let excerpt, fullTop=0, excerptTop=0;
+    toggle.addEventListener('click',()=>{
+        if (!excerpt) {
+            // The existing translation handlers only ever write to the full body.
+            excerpt=body.cloneNode(false);
+            excerpt.setAttribute('aria-label',wiT('reader.injected'));
+            renderLorePreview(excerpt,injected);
+        }
+        if (body.isConnected) {
+            fullTop=body.scrollTop;
+            body.replaceWith(excerpt);
+            excerpt.scrollTop=excerptTop;
+            toggle.textContent=wiT('reader.full');
+        } else {
+            excerptTop=excerpt.scrollTop;
+            excerpt.replaceWith(body);
+            body.scrollTop=fullTop;
+            toggle.textContent=wiT('reader.injected');
+        }
+    });
+}
 async function showLoreViewer(entry) {
     closeLoreViewer();
     const overlay=document.createElement('dialog');
@@ -654,6 +691,30 @@ async function showLoreViewer(entry) {
     // Native modal top layer, with the same chat-relative layout as Insight.
     // Ignore legacy saved reader coordinates; every new reader is centered.
     const viewer = { overlay, previousFocus, onKeydown: null, releaseLayout: null, controller:new AbortController() };
+    const bridge=window.__slbLoreLibraryBridge;
+    if (bridge?.apiVersion===1 && typeof bridge.openEntry==='function' && entry.world && /^\d+$/.test(String(entry.uid))) {
+        const library=document.createElement('button');
+        library.type='button';
+        library.className='stwii--reader-library';
+        library.title=wiT('reader.library');
+        library.setAttribute('aria-label',library.title);
+        const icon=document.createElement('i');
+        icon.className='fa-solid fa-book-open';
+        icon.setAttribute('aria-hidden','true');
+        library.append(icon);
+        library.addEventListener('click',async()=>{
+            if (library.disabled) return;
+            library.disabled=true;
+            const {signal}=viewer.controller;
+            const opened=await tryOpenInLoreLibrary(entry,true,window.__slbLoreLibraryBridge,signal);
+            if (signal.aborted || currentLoreViewer!==viewer) return;
+            if (opened) closeLoreViewer();
+            else library.disabled=false;
+        });
+        close.before(library);
+    }
+    const injected=entry.stwiiExcerptSource && confirmedRenderedEntries.get(entry);
+    if (injected) addReaderSwitch(activation,body,injected);
 
     const onKeydown=(event)=>{
         if (event.key==='Escape') {event.preventDefault();closeLoreViewer();}
@@ -680,7 +741,7 @@ async function showLoreViewer(entry) {
         const originalOnly = showOriginalLore();
         const hasManager = !originalOnly && Boolean(extension_settings['simple-lorebook'] || window.__slbLoreManagerActive);
         const [data, translationFile] = await Promise.all([
-            loadWorldInfo(entry.world),
+            entry.stwiiExcerptSource ? null : loadWorldInfo(entry.world),
             hasManager
                 ? readManagerTranslationBook(entry.world, (url, options) => fetch(url, {...options,signal:readSignal}),
                     getContext?.()?.getRequestHeaders?.())
@@ -688,7 +749,8 @@ async function showLoreViewer(entry) {
         ]);
         if (currentLoreViewer?.overlay!==overlay) return;
         const current=data?.entries?.[Number(entry.uid)];
-        const full=current ? {...current,world:entry.world,uid:entry.uid} : entry;
+        const full=entry.stwiiExcerptSource ? {...entry,content:entry.stwiiExcerptSource}
+            : current ? {...current,world:entry.world,uid:entry.uid} : entry;
         const label=displayWiTitle(full, translationFile);
         if (title.textContent !== label) title.textContent=label;
         const source=String(full?.content ?? '');
@@ -705,7 +767,7 @@ async function showLoreViewer(entry) {
         if (currentLoreViewer?.overlay!==overlay) return;
         const label=displayWiTitle(entry);
         if (title.textContent !== label) title.textContent=label;
-        renderLorePreview(body,String(entry?.content ?? ''));
+        renderLorePreview(body,String(entry.stwiiExcerptSource ?? entry?.content ?? ''));
     }
 }
 
@@ -1767,6 +1829,10 @@ const init = ()=>{
                 const remaining = Number.isInteger(scanned) && scanned >= 0
                     && Number.isFinite(end) ? Math.max(0, Math.trunc(end - scanned)) : 0;
                 const snapshot = jevRecall.annotate(entry);
+                const source=lastReportBuild?.excerptSources?.get(entry);
+                if (source && snapshot.stwiiJevRecall) {
+                    Object.defineProperty(snapshot,'stwiiExcerptSource',{value:source});
+                }
                 // A native empty-content skip is tied to this exact scan object, never a saved flag or UID alone.
                 snapshot.stwiiNativeOmitted = lastReportBuild?.nativeOmitted?.has(entry) === true;
                 snapshot.stwiiNativeOrder = readNativeOrder(lastReportBuild?.nativeOrder,entry);
@@ -2464,10 +2530,15 @@ function endBuildSession() {
             // native object, book and UID in the final assembler's own list.
             if(Array.isArray(args[1])&&args[1].length===Number(finalScan[1])){
                 for(const entry of args[1]){
-                    const receipt=build.processing?.get(entry);
+                    let origin=entry, receipt=build.processing?.get(entry);
+                    if(!receipt&&entry?.decorators?.includes('@@activate')){
+                        origin=jevRecall.excerptOrigin(build.processing,entry);
+                        receipt=build.processing?.get(origin);
+                    }
                     if(receipt?.accepted&&receipt.world===entry.world&&receipt.uid===entry.uid){
+                        if(origin!==entry)(build.excerptSources??=new WeakMap()).set(entry,origin.content);
                         commitActivation(entry);
-                        build.processing.delete(entry);
+                        build.processing.delete(origin);
                     }
                 }
             }
@@ -2479,7 +2550,10 @@ function endBuildSession() {
         if(summary&&Array.isArray(args[1])&&args[1].length===Number(summary[1])){
             for(const entry of args[1]){
                 const receipt=stwiiCurrentBuild?.processing?.get(entry);
-                if(receipt&&receipt.uid===entry.uid&&receipt.world===entry.world)receipt.accepted=true;
+                if(receipt&&receipt.uid===entry.uid&&receipt.world===entry.world){
+                    receipt.accepted=true;
+                    if(entry.decorators?.includes('@@activate'))jevRecall.rememberAccepted(stwiiCurrentBuild.processing,entry);
+                }
             }
             return;
         }

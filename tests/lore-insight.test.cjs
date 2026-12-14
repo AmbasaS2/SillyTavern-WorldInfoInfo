@@ -250,6 +250,8 @@ test('STLO consumer publishes structural evidence when closed and counts only wh
   insight.open();await tick();
   assert.equal(calls.length,1);assert.equal(local,2);assert.equal(publications.length,2);
   assert.match(insight.selectionFor(a),/adaptive-role/);
+  assert.equal(insight.selectionScoreFor(a),0.91);
+  assert.equal(insight.selectionScoreFor({...a}),null);
   for(const section of document.body.walk().filter(x=>['matched','excluded'].includes(x.dataset.insightSection)))expand(section);
   assert.match(document.body.textContent,/insight.jev.score/);
   assert.match(document.body.textContent,/insight.evidence.summary/);
