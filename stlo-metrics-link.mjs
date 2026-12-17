@@ -179,7 +179,7 @@ export function matchesNativeLoreGroup(rows,content,format,{outlet=false}={}){
     if(typeof content!=='string'||!rows.length||
         rows.some(row=>!row.text.trim()||!Number.isFinite(row.entry.order)))return false;
     const ordered=rows.slice().sort((a,b)=>b.entry.order-a.entry.order);
-    // ST 1.19.1 uses unshift for native Outlet rows too. Preserve
+    // Hosts with #6165 use unshift for native Outlet rows too. Preserve
     // the forward order of non-native, already assembled Outlet data.
     if(!outlet||rows.every(row=>row.native===true&&row.entry.position===7))ordered.reverse();
     const joined=ordered.map(row=>row.text).join('\n');
@@ -242,8 +242,9 @@ export function resolveNativeLoreGroup(rows,content,format=s=>s,{outlet=false,na
     const indices=new Set(rows.map(row=>row.entry.stwiiNativeOrder));
     if(indices.size!==rows.length)return [];
     const ordered=rows.slice().sort((a,b)=>b.entry.order-a.entry.order||a.entry.stwiiNativeOrder-b.entry.stwiiNativeOrder);
-    // ST 1.19.1 uses unshift for native Outlet rows too. Preserve
-    // the forward order of non-native, already assembled Outlet data.
+    // Before #6165 the host appended Outlet entries. Only accept the
+    // complete, unchanged legacy block, never guess a different UID order.
+    if(outlet&&ordered.every(row=>row.entry.position===7)&&ordered.map(row=>row.text).join('\n')===body)return rows;
     if(!outlet||rows.every(row=>row.native===true&&row.entry.position===7))ordered.reverse();
     const lines=body.split('\n');
     if(lines.length!==ordered.length||lines.some(line=>!line.trim())||

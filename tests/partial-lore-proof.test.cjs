@@ -111,3 +111,17 @@ test('a duplicate identity beyond 256 makes its route unprovable, other routes r
     assert.deepEqual(verified.map(r=>r.entry.uid),[0]);
     assert.equal(records.complete,false);
 });
+
+test('native Outlet slot accepts both complete host orders without reassigning UIDs',async()=>{
+    const {resolveNativeLoreGroup}=await import('../stlo-metrics-link.mjs');
+    for(const count of [3,4]){
+        const rows=Array.from({length:count},(_,i)=>({native:true,text:'proof'+i,
+            entry:{uid:i,position:7,order:100-i,stwiiNativeOrder:i}}));
+        const prove=body=>resolveNativeLoreGroup(rows,body,s=>s,{outlet:true,nativeSlot:true});
+        const texts=rows.map(row=>row.text);
+        assert.deepEqual(prove(texts.join('\n')),rows);
+        assert.deepEqual(prove(texts.slice().reverse().join('\n')),rows);
+        assert.deepEqual(prove(texts.slice(1).join('\n')),[]);
+        assert.deepEqual(prove('unrelated\n'+texts.join('\n')),[]);
+    }
+});
